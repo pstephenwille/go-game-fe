@@ -1,3 +1,5 @@
+import { useRef, useState } from "react";
+import { Message } from "../message.tsx";
 import type { GameRecord, Point } from "../services/gameplay.ts";
 import type { Color } from "../services/players.ts";
 
@@ -11,9 +13,14 @@ const STAR_POINTS_BY_BOARD_SIZE: Record<number, Point[]> = {
   ],
 };
 
-const STONE_COLORS: Record<Color, string> = {
-  black: "fill-stone-black",
-  white: "fill-stone-white",
+const STONE_FILLS: Record<Color, string> = {
+  black: "url(#black-stone)",
+  white: "url(#white-stone)",
+};
+
+const MARK_COLORS: Record<Color, string> = {
+  black: "#f4f2ed",
+  white: "#2b2826",
 };
 
 function isSamePoint(left: Point, right: Point): boolean {
@@ -31,27 +38,73 @@ function allPoints(boardSize: number): Point[] {
 const LINE_START = -0.05;
 const LINE_END = 2.05;
 
+interface Preview {
+  point: Point;
+  moveCount: number;
+}
+
 interface BoardProps {
   game: GameRecord;
+  /** The Color the Player may place now. None while they have to wait. */
+  colorToPlace?: Color;
   onChoose: (point: Point) => void;
 }
 
-export function Board({ game: { boardSize, moves }, onChoose }: BoardProps) {
+export function Board({ game, colorToPlace, onChoose }: BoardProps) {
+  const { boardSize, moves } = game;
+  const [preview, setPreview] = useState<Preview>();
+  const pressedWith = useRef<string>(undefined);
+  const lastPoint = moves.at(-1)?.point;
+  const isPreviewCurrent =
+    colorToPlace !== undefined && preview?.moveCount === moves.length;
+  const previewedPoint = isPreviewCurrent ? preview?.point : undefined;
+
+  const stoneAt = (point: Point) =>
+    moves.find((move) => isSamePoint(move.point, point))?.color;
+  const isPreviewed = (point: Point) =>
+    previewedPoint !== undefined && isSamePoint(previewedPoint, point);
+
+  function choose(point: Point) {
+    const isTouch = pressedWith.current === "touch";
+    pressedWith.current = undefined;
+    const needsPreview = colorToPlace && !stoneAt(point) && !isPreviewed(point);
+    if (isTouch && needsPreview) {
+      setPreview({ point, moveCount: moves.length });
+      return;
+    }
+    setPreview(undefined);
+    onChoose(point);
+  }
+
   return (
-    <div
-      className="grid w-full max-w-xl bg-board p-2 shadow-md"
-      style={{ gridTemplateColumns: `repeat(${boardSize}, 1fr)` }}
-    >
-      {allPoints(boardSize).map((point) => (
-        <BoardPoint
-          key={`${point.column}-${point.row}`}
-          point={point}
-          boardSize={boardSize}
-          stone={moves.find((move) => isSamePoint(move.point, point))?.color}
-          onChoose={onChoose}
-        />
-      ))}
-    </div>
+    <>
+      <StoneShading />
+      <div
+        className="wood grid w-full rounded-md p-1"
+        style={{ gridTemplateColumns: `repeat(${boardSize}, 1fr)` }}
+        onPointerDown={({ pointerType }) => {
+          pressedWith.current = pointerType;
+        }}
+      >
+        {allPoints(boardSize).map((point) => (
+          <BoardPoint
+            key={`${point.column}-${point.row}`}
+            point={point}
+            boardSize={boardSize}
+            stone={stoneAt(point)}
+            isLastPlaced={
+              lastPoint !== undefined && isSamePoint(lastPoint, point)
+            }
+            colorToPlace={colorToPlace}
+            isPreviewed={isPreviewed(point)}
+            onChoose={choose}
+          />
+        ))}
+      </div>
+      {previewedPoint && (
+        <Message>Tap the same Point again to place your Stone.</Message>
+      )}
+    </>
   );
 }
 
@@ -59,12 +112,24 @@ interface BoardPointProps {
   point: Point;
   boardSize: number;
   stone?: Color;
+  isLastPlaced: boolean;
+  colorToPlace?: Color;
+  isPreviewed: boolean;
   onChoose: (point: Point) => void;
 }
 
-function BoardPoint({ point, boardSize, stone, onChoose }: BoardPointProps) {
+function BoardPoint({
+  point,
+  boardSize,
+  stone,
+  isLastPlaced,
+  colorToPlace,
+  isPreviewed,
+  onChoose,
+}: BoardPointProps) {
   const { column, row } = point;
   const contents = stone ? `${stone} stone` : "empty";
+  const lastPlacedLabel = isLastPlaced ? ", last placed" : "";
   const isStarPoint = STAR_POINTS_BY_BOARD_SIZE[boardSize]?.some((starPoint) =>
     isSamePoint(starPoint, point),
   );
@@ -74,8 +139,8 @@ function BoardPoint({ point, boardSize, stone, onChoose }: BoardPointProps) {
   return (
     <button
       type="button"
-      aria-label={`Column ${column}, row ${row}, ${contents}`}
-      className="aspect-square cursor-pointer focus-visible:outline-2 focus-visible:outline-focus"
+      aria-label={`Column ${column}, row ${row}, ${contents}${lastPlacedLabel}`}
+      className="group aspect-square cursor-pointer focus-visible:outline-2 focus-visible:outline-focus"
       onClick={() => onChoose(point)}
     >
       <svg
@@ -83,7 +148,7 @@ function BoardPoint({ point, boardSize, stone, onChoose }: BoardPointProps) {
         aria-hidden="true"
         className="size-full overflow-visible"
       >
-        <g className="stroke-board-line stroke-[0.05]">
+        <g className="stroke-board-line stroke-[0.05] [shape-rendering:crispEdges]">
           <line
             x1={isFirst(column) ? 1 : LINE_START}
             x2={isLast(column) ? 1 : LINE_END}
@@ -107,9 +172,57 @@ function BoardPoint({ point, boardSize, stone, onChoose }: BoardPointProps) {
           />
         )}
         {stone && (
-          <circle cx={1} cy={1} r={0.92} className={STONE_COLORS[stone]} />
+          <>
+            <circle
+              cx={1.05}
+              cy={1.08}
+              r={0.9}
+              className="fill-black opacity-25"
+            />
+            <circle cx={1} cy={1} r={0.92} fill={STONE_FILLS[stone]} />
+          </>
+        )}
+        {!stone && colorToPlace && (
+          <circle
+            data-testid="preview"
+            cx={1}
+            cy={1}
+            r={0.92}
+            fill={STONE_FILLS[colorToPlace]}
+            className={
+              isPreviewed ? "opacity-55" : "opacity-0 group-hover:opacity-55"
+            }
+          />
+        )}
+        {stone && isLastPlaced && (
+          <circle
+            data-testid="last-placed-mark"
+            cx={1}
+            cy={1}
+            r={0.3}
+            fill={MARK_COLORS[stone]}
+          />
         )}
       </svg>
     </button>
+  );
+}
+
+function StoneShading() {
+  return (
+    <svg aria-hidden="true" className="absolute size-0">
+      <defs>
+        <radialGradient id="black-stone" cx="34%" cy="28%" r="75%">
+          <stop offset="0%" stopColor="#77736f" />
+          <stop offset="45%" stopColor="#2b2826" />
+          <stop offset="85%" stopColor="#0e0d0c" />
+        </radialGradient>
+        <radialGradient id="white-stone" cx="34%" cy="28%" r="75%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="55%" stopColor="#f4f2ed" />
+          <stop offset="100%" stopColor="#cfcac1" />
+        </radialGradient>
+      </defs>
+    </svg>
   );
 }

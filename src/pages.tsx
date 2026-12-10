@@ -1,4 +1,3 @@
-import { Button } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
@@ -14,6 +13,7 @@ import { ChallengePage } from "./challenges/challenge-page.tsx";
 import { HomePage } from "./challenges/home-page.tsx";
 import { GamePage } from "./game/game-page.tsx";
 import { Message } from "./message.tsx";
+import { NavMenu } from "./nav-menu.tsx";
 import { type Services, ServicesContext } from "./services/services.ts";
 
 interface RouterContext {
@@ -47,15 +47,13 @@ function Layout() {
   const { signOut } = rootRoute.useRouteContext();
   return (
     <>
-      <header className="flex items-center justify-between border-b border-border px-6 py-3">
-        <Link to="/" className="text-xl font-bold">
+      <header className="flex items-center justify-between border-b border-border bg-surface py-2 pr-1 pl-3 sm:px-8">
+        <Link to="/" className="text-2xl font-bold tracking-tight">
           Go
         </Link>
-        <Button variant="ghost" onPress={signOut}>
-          Sign out
-        </Button>
+        <NavMenu signOut={signOut} />
       </header>
-      <main className="mx-auto flex max-w-2xl flex-col items-start gap-6 p-6">
+      <main className="mx-auto flex max-w-5xl flex-col items-start gap-6 px-3 py-6 sm:px-8 sm:py-10">
         <Outlet />
       </main>
     </>

@@ -2,8 +2,68 @@
 @import "@heroui/styles";
 
 @theme {
-  --color-board: oklch(82% 0.09 80);
-  --color-board-line: oklch(35% 0.04 80);
-  --color-stone-black: oklch(20% 0 0);
-  --color-stone-white: oklch(98% 0 0);
+  --font-sans: Inter, system-ui, sans-serif;
+  --color-wood-light: #e3b873;
+  --color-wood-dark: #d9a95f;
+  --color-wood-edge: #a87b3a;
+  --color-board-line: #4a3418;
+}
+
+:root {
+  --background: #f2f0ec;
+  --foreground: #2a2420;
+  --muted: #635a50;
+  --surface: #fbfaf8;
+  --border: #dfdad2;
+  --accent: #3f332a;
+  --accent-foreground: #ffffff;
+  --default: #e6e2db;
+  --default-foreground: #2a2420;
+  --focus: #1d5fa8;
+}
+
+/* Amplify resolves its colors on :root and loads later, so this must outrank it. */
+:root:root {
+  --amplify-fonts-default-variable: var(--font-sans);
+  --amplify-fonts-default-static: var(--font-sans);
+  --amplify-colors-primary-10: var(--background);
+  --amplify-colors-primary-20: var(--default);
+  --amplify-colors-primary-80: var(--accent);
+  --amplify-colors-primary-90: var(--foreground);
+  --amplify-colors-primary-100: var(--foreground);
+  --amplify-colors-font-primary: var(--foreground);
+  --amplify-colors-font-secondary: var(--foreground);
+  --amplify-colors-font-tertiary: var(--muted);
+  --amplify-colors-background-primary: var(--surface);
+  --amplify-colors-background-secondary: var(--default);
+  --amplify-colors-border-primary: #8c8378;
+  --amplify-colors-border-secondary: var(--border);
+  --amplify-colors-border-focus: var(--focus);
+  --amplify-components-authenticator-modal-background-color: var(--background);
+  --amplify-components-authenticator-router-border-color: var(--border);
+}
+
+@layer base {
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+}
+
+@utility wood {
+  background-image:
+    repeating-linear-gradient(
+      91deg,
+      rgb(120 72 20 / 0.07) 0 1px,
+      transparent 2px 7px
+    ),
+    linear-gradient(
+      100deg,
+      var(--color-wood-light),
+      var(--color-wood-dark) 45%,
+      var(--color-wood-light)
+    );
+  box-shadow:
+    0 2px 0 var(--color-wood-edge),
+    0 10px 24px rgb(60 40 15 / 0.22);
 }

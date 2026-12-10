@@ -12,6 +12,7 @@ import { useServices } from "../services/services.ts";
 import { Board } from "./board.tsx";
 import type { GameFollower, Refusal } from "./game-follower.ts";
 import { useGame } from "./use-game.ts";
+import { useTurnTitle } from "./use-turn-title.ts";
 
 const REFUSALS: Record<Refusal, string> = {
   "not-your-game": "You don't play in this Game.",
@@ -59,7 +60,9 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
   const { gameId, moves } = game;
   const isBlack = playerId === game.blackPlayerId;
   const isBlackNext = moves.length % 2 === 0;
+  const myColor = isBlack ? "black" : "white";
   const isMyTurn = isBlack === isBlackNext;
+  useTurnTitle(isMyTurn);
 
   const placement = useMutation({
     mutationFn: (point: Point) =>
@@ -71,23 +74,33 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
     },
   });
 
+  const canPlace = isMyTurn && !placement.isPending;
+
   function choose(point: Point) {
-    if (!isMyTurn || placement.isPending) return;
+    if (!canPlace) return;
     const problem = engine.checkPlacement(game, point);
     setNotice(problem && PLACEMENT_PROBLEMS[problem]);
     if (!problem) placement.mutate(point);
   }
 
   return (
-    <>
-      <div>
-        <p>You play {isBlack ? "Black" : "White"}.</p>
-        <Message>
-          {isMyTurn ? "It's your turn." : "It's your opponent's turn."}
-        </Message>
+    <div className="flex w-full flex-col gap-5 lg:flex-row-reverse lg:justify-center lg:gap-14">
+      <div className="px-1 lg:w-72 lg:pt-2">
+        <p className="text-muted">You play {isBlack ? "Black" : "White"}.</p>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">
+          <span role="status">
+            {isMyTurn ? "It's your turn." : "It's your opponent's turn."}
+          </span>
+        </h1>
       </div>
-      <Board game={game} onChoose={choose} />
-      {notice && <Message>{notice}</Message>}
-    </>
+      <div className="flex w-full min-w-72 max-w-[min(40rem,calc(100dvh-9rem))] flex-col gap-4 self-center lg:self-start">
+        <Board
+          game={game}
+          colorToPlace={canPlace ? myColor : undefined}
+          onChoose={choose}
+        />
+        {notice && <Message>{notice}</Message>}
+      </div>
+    </div>
   );
 }
