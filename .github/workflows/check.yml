@@ -29,3 +29,8 @@ jobs:
       - run: pnpm check
       - run: pnpm playwright install --with-deps chromium
       - run: pnpm test
+      - name: Typecheck the two-player test
+        working-directory: e2e
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm check

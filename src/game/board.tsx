@@ -27,6 +27,10 @@ function allPoints(boardSize: number): Point[] {
   }));
 }
 
+/** Reaches just past the Point's edge, to hide gaps between neighbors' lines. */
+const LINE_START = -0.05;
+const LINE_END = 2.05;
+
 interface BoardProps {
   game: GameRecord;
   onChoose: (point: Point) => void;
@@ -74,19 +78,23 @@ function BoardPoint({ point, boardSize, stone, onChoose }: BoardPointProps) {
       className="aspect-square cursor-pointer focus-visible:outline-2 focus-visible:outline-focus"
       onClick={() => onChoose(point)}
     >
-      <svg viewBox="0 0 2 2" aria-hidden="true" className="size-full">
+      <svg
+        viewBox="0 0 2 2"
+        aria-hidden="true"
+        className="size-full overflow-visible"
+      >
         <g className="stroke-board-line stroke-[0.05]">
           <line
-            x1={isFirst(column) ? 1 : 0}
-            x2={isLast(column) ? 1 : 2}
+            x1={isFirst(column) ? 1 : LINE_START}
+            x2={isLast(column) ? 1 : LINE_END}
             y1={1}
             y2={1}
           />
           <line
             x1={1}
             x2={1}
-            y1={isFirst(row) ? 1 : 0}
-            y2={isLast(row) ? 1 : 2}
+            y1={isFirst(row) ? 1 : LINE_START}
+            y2={isLast(row) ? 1 : LINE_END}
           />
         </g>
         {isStarPoint && (
