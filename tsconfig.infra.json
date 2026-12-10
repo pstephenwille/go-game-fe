@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ESNext", "DOM"],
+    "verbatimModuleSyntax": false,
+    "types": ["node"]
+  },
+  "include": ["sst.config.ts"],
+  "exclude": []
+}

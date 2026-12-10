@@ -1,0 +1,17 @@
+{
+  "name": "go-game-two-player-test",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.11.2",
+  "scripts": {
+    "check": "tsc",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-cognito-identity-provider": "3.1187.0",
+    "@aws-sdk/client-ssm": "3.1187.0",
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2"
+  }
+}

@@ -1,0 +1,109 @@
+import { vi } from "vitest";
+import type { Settings } from "../../src/settings.ts";
+import {
+  assertRequest,
+  assertResponse,
+  assertStonePlaced,
+} from "./contracts.ts";
+import { FakeConnection } from "./fake-connection.ts";
+
+const HOSTS = {
+  "players.test": "players",
+  "gameplay.test": "gameplay",
+} as const;
+
+type Service = (typeof HOSTS)[keyof typeof HOSTS];
+
+export const FAKE_SETTINGS: Settings = {
+  playersApiUrl: "https://players.test",
+  gameplayApiUrl: "https://gameplay.test",
+  gameplayWebsocketUrl: "wss://live.test",
+  userPoolId: "us-east-1_test",
+  webClientId: "test-client",
+};
+
+interface Answer {
+  status: number;
+  body: object;
+}
+
+interface ReceivedRequest {
+  name: string;
+  body: unknown;
+  authorization: string | null;
+}
+
+export function problem(status: number, code: string): Answer {
+  return { status, body: { title: code, status, code } };
+}
+
+/** Stands in for Players and Gameplay, and holds both sides to the contracts. */
+export class FakeServices {
+  readonly requests: ReceivedRequest[] = [];
+  readonly connections: FakeConnection[] = [];
+  acceptsConnections = true;
+  private readonly answers = new Map<string, Answer>();
+
+  constructor() {
+    const connections = this.connections;
+    const acceptsConnections = () => this.acceptsConnections;
+    vi.stubGlobal(
+      "WebSocket",
+      class extends FakeConnection {
+        constructor(url: string) {
+          super(url, acceptsConnections());
+          connections.push(this);
+        }
+      },
+    );
+    const realFetch = window.fetch.bind(window);
+    vi.stubGlobal(
+      "fetch",
+      (input: RequestInfo | URL, options?: RequestInit) => {
+        const request = new Request(input, options);
+        return new URL(request.url).origin === location.origin
+          ? realFetch(request)
+          : this.respond(request);
+      },
+    );
+  }
+
+  answer(request: string, { status, body }: Answer): void {
+    this.answers.set(request, { status, body });
+  }
+
+  received(name: string): ReceivedRequest[] {
+    return this.requests.filter((request) => request.name === name);
+  }
+
+  announce(event: object): void {
+    assertStonePlaced(event);
+    for (const connection of this.connections) connection.receive(event);
+  }
+
+  dropConnections(): void {
+    for (const connection of this.connections) connection.close();
+  }
+
+  private async respond(request: Request): Promise<Response> {
+    const { host, pathname } = new URL(request.url);
+    const service: Service | undefined = HOSTS[host as keyof typeof HOSTS];
+    if (!service) throw new Error(`Nothing is at ${request.url}`);
+
+    const name = `${request.method} ${pathname}`;
+    const text = await request.text();
+    const requestBody = text ? JSON.parse(text) : undefined;
+    assertRequest(service, request.method, pathname, requestBody);
+    this.requests.push({
+      name,
+      body: requestBody,
+      authorization: request.headers.get("authorization"),
+    });
+
+    const answer = this.answers.get(name);
+    if (!answer) throw new Error(`No answer was set for ${name}`);
+    const { status, body } = answer;
+    assertResponse(service, request.method, pathname, status, body);
+    return Response.json(body, { status });
+  }
+}

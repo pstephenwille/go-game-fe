@@ -1,0 +1,82 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "SstStateAndPublishedUrl",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameters",
+        "ssm:GetParametersByPath",
+        "ssm:PutParameter",
+        "ssm:DeleteParameter",
+        "ssm:AddTagsToResource",
+        "ssm:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/sst/*",
+        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/go-game/*/web/*"
+      ]
+    },
+    {
+      "Sid": "ReadServiceParameters",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameters",
+        "ssm:GetParametersByPath",
+        "ssm:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/go-game/*/players",
+        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/go-game/*/players/*",
+        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/go-game/*/gameplay",
+        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/go-game/*/gameplay/*"
+      ]
+    },
+    {
+      "Sid": "DescribeParameters",
+      "Effect": "Allow",
+      "Action": "ssm:DescribeParameters",
+      "Resource": "*"
+    },
+    {
+      "Sid": "SiteAndSstBuckets",
+      "Effect": "Allow",
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::go-game-fe-*",
+        "arn:aws:s3:::sst-state-*",
+        "arn:aws:s3:::sst-asset-*"
+      ]
+    },
+    {
+      "Sid": "ListBuckets",
+      "Effect": "Allow",
+      "Action": "s3:ListAllMyBuckets",
+      "Resource": "*"
+    },
+    {
+      "Sid": "SiteDelivery",
+      "Effect": "Allow",
+      "Action": ["cloudfront:*", "cloudfront-keyvaluestore:*"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "TemporaryAccountsForTests",
+      "Effect": "Allow",
+      "Action": [
+        "cognito-idp:AdminCreateUser",
+        "cognito-idp:AdminSetUserPassword",
+        "cognito-idp:AdminDeleteUser"
+      ],
+      "Resource": "arn:aws:cognito-idp:us-east-1:ACCOUNT_ID:userpool/*"
+    },
+    {
+      "Sid": "Identify",
+      "Effect": "Allow",
+      "Action": ["sts:GetCallerIdentity", "tag:GetResources"],
+      "Resource": "*"
+    }
+  ]
+}
