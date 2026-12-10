@@ -14,7 +14,8 @@ The website where people sign up, challenge a friend and play Go. A React app bu
 - Lint and typecheck: `pnpm check`
 - Test: `pnpm test`
 - Run locally against the `dev` services: `scripts/use-dev-services.sh` once, then `pnpm dev`
-- Deploy: merging to `master` deploys the shared `dev` stage.
+- Deploy: merging to `master` deploys the shared `dev` stage to https://d29ndho0eukeqh.cloudfront.net, then runs the two-player test.
+- Two-player test: `e2e/` plays a Game on the deployed site in two browsers. It runs after every deploy here, in `go-game-players` and in `go-game-gameplay`, and once a day. To try a local copy of the site, run `pnpm build && pnpm vite preview`, then `SITE_URL=http://localhost:4173 pnpm test` in `e2e`.
 
 ## Domain
 

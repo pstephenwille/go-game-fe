@@ -19,12 +19,12 @@ Each behavior is built test-first: one failing test, then the code that passes i
 ## 3. Deploy
 
 - [x] 3.1 Define the infrastructure in SST; verify the typecheck passes
-- [ ] 3.2 Write the deploy role's policy files and script; verify the user has created the role
-- [ ] 3.3 Deploy to `dev` on merge to `master`; verify the site loads and a link to a Game opens the app
+- [x] 3.2 Write the deploy role's policy files and script; verify the user has created the role
+- [x] 3.3 Deploy to `dev` on merge to `master`; verify the site loads and a link to a Game opens the app
 
 ## 4. The done test
 
-- [ ] 4.1 Write the two-player test; verify it passes against `dev`
+- [x] 4.1 Write the two-player test; verify it passes against `dev`
 - [ ] 4.2 Run it after each deploy here and once a day; verify a run of each
 - [ ] 4.3 Run it after Players' and Gameplay's deploys; verify a run from each
 - [ ] 4.4 The user signs up with a real email address; verify both scenarios under "Create an account" in Players' `player-identity` spec

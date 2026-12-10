@@ -36,3 +36,7 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
       - run: pnpm sst deploy --stage dev
+
+  two-player-test:
+    needs: deploy
+    uses: ./.github/workflows/two-player-test.yml
