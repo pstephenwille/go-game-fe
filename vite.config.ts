@@ -1,20 +1,8 @@
-import tailwindcss from '@tailwindcss/vite';
-import { devtools } from '@tanstack/devtools-vite';
-import { tanstackRouter } from '@tanstack/router-plugin/vite';
-import viteReact from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
 
-const config = defineConfig({
-	envPrefix: ['APP_'],
-	build: {
-		sourcemap: true,
-	},
-	resolve: { tsconfigPaths: true },
-	plugins: [
-		tailwindcss(),
-		tanstackRouter({ target: 'react', autoCodeSplitting: true }),
-		viteReact(),
-	],
+export default defineConfig({
+  plugins: [tailwindcss(), react()],
+  optimizeDeps: { exclude: ["@pstephenwille/go-game-engine"] },
 });
-
-export default config;

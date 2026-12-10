@@ -1,0 +1,90 @@
+import { Button } from "@heroui/react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Navigate, useNavigate, useParams } from "@tanstack/react-router";
+import { Message } from "../message.tsx";
+import { isProblem, ServiceProblem } from "../services/request.ts";
+import { useServices } from "../services/services.ts";
+
+const ACCEPTANCE_CHECK_MILLISECONDS = 2000;
+const NETWORK_RETRIES = 3;
+
+export function ChallengePage() {
+  const { challengeId } = useParams({ from: "/challenges/$challengeId" });
+  const { players } = useServices();
+  const { data: challenge, error } = useQuery({
+    queryKey: ["challenge", challengeId],
+    queryFn: () => players.readChallenge(challengeId),
+    refetchInterval: ({ state }) =>
+      state.data?.status === "pending" && ACCEPTANCE_CHECK_MILLISECONDS,
+    retry: (failureCount, failure) =>
+      !(failure instanceof ServiceProblem) && failureCount < NETWORK_RETRIES,
+  });
+
+  if (challenge?.status === "accepted") {
+    const { gameId } = challenge;
+    return <Navigate to="/games/$gameId" params={{ gameId }} replace />;
+  }
+  if (challenge) return <WaitForFriend challengeId={challengeId} />;
+  if (isProblem(error, "not-your-challenge")) {
+    return <AcceptChallenge challengeId={challengeId} />;
+  }
+  if (isProblem(error, "challenge-not-found")) {
+    return <Message>There is no such Challenge.</Message>;
+  }
+  if (error) {
+    return <Message>The Challenge didn't load. Reload the page.</Message>;
+  }
+  return <Message>Loading…</Message>;
+}
+
+interface ChallengeProps {
+  challengeId: string;
+}
+
+function WaitForFriend({ challengeId }: ChallengeProps) {
+  const link = `${location.origin}/challenges/${challengeId}`;
+  return (
+    <>
+      <h1 className="text-3xl font-bold">Send this link to your friend</h1>
+      <div className="flex gap-2">
+        <input
+          aria-label="Link for your friend"
+          className="grow rounded border border-border bg-surface px-3 py-2"
+          readOnly
+          value={link}
+          onFocus={(event) => event.target.select()}
+        />
+        <Button onPress={() => navigator.clipboard.writeText(link)}>
+          Copy
+        </Button>
+      </div>
+      <Message>Waiting for your friend to accept…</Message>
+    </>
+  );
+}
+
+function AcceptChallenge({ challengeId }: ChallengeProps) {
+  const { players } = useServices();
+  const navigate = useNavigate();
+  const acceptance = useMutation({
+    mutationFn: () => players.acceptChallenge(challengeId),
+    onSuccess: ({ gameId }) =>
+      navigate({ to: "/games/$gameId", params: { gameId }, replace: true }),
+  });
+
+  if (isProblem(acceptance.error, "challenge-already-accepted")) {
+    return <Message>Someone else has already accepted this Challenge.</Message>;
+  }
+  return (
+    <>
+      <h1 className="text-3xl font-bold">A friend has challenged you to Go</h1>
+      <Button
+        isDisabled={acceptance.isPending}
+        onPress={() => acceptance.mutate()}
+      >
+        Accept
+      </Button>
+      {acceptance.isError && <Message>That didn't work. Try again.</Message>}
+    </>
+  );
+}

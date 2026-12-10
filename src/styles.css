@@ -1,4 +1,3 @@
-
 @import "tailwindcss";
 @import "@heroui/styles";
 
@@ -26,25 +25,25 @@
   --field-background: oklch(100.00% 0.0008 251.22);
   --field-border: transparent;
   --field-foreground: oklch(21.03% 0.0015 251.22);
-  --field-placeholder: oklch(55.17% 0.0030 251.22);
+  --field-placeholder: oklch(55.17% 0.003 251.22);
   --focus: oklch(51.00% 0.1168 251.22);
   --foreground: oklch(21.03% 0.0015 251.22);
-  --muted: oklch(55.17% 0.0030 251.22);
+  --muted: oklch(55.17% 0.003 251.22);
   --overlay: oklch(100.00% 0.0004 251.22);
   --overlay-foreground: oklch(21.03% 0.0015 251.22);
   --scrollbar: oklch(87.10% 0.0015 251.22);
   --segment: oklch(100.00% 0.0015 251.22);
   --segment-foreground: oklch(21.03% 0.0015 251.22);
   --separator: oklch(92.00% 0.0015 251.22);
-  --success: oklch(73.29% 0.1941 150.50);
-  --success-foreground: oklch(21.03% 0.0059 150.50);
+  --success: oklch(73.29% 0.1941 150.5);
+  --success-foreground: oklch(21.03% 0.0059 150.5);
   --surface: oklch(100.00% 0.0008 251.22);
   --surface-foreground: oklch(21.03% 0.0015 251.22);
   --surface-secondary: oklch(95.24% 0.0012 251.22);
   --surface-secondary-foreground: oklch(21.03% 0.0015 251.22);
   --surface-tertiary: oklch(93.73% 0.0012 251.22);
   --surface-tertiary-foreground: oklch(21.03% 0.0015 251.22);
-  --warning: oklch(78.19% 0.1590 72.02);
+  --warning: oklch(78.19% 0.159 72.02);
   --warning-foreground: oklch(21.03% 0.0059 72.02);
 
   /* Border Radius */
@@ -68,22 +67,22 @@
   --danger-foreground: oklch(99.11% 0 0);
   --default: oklch(27.40% 0.0015 251.22);
   --default-foreground: oklch(99.11% 0 0);
-  --field-background: oklch(21.03% 0.0030 251.22);
+  --field-background: oklch(21.03% 0.003 251.22);
   --field-border: transparent;
   --field-foreground: oklch(99.11% 0.0015 251.22);
-  --field-placeholder: oklch(70.50% 0.0030 251.22);
+  --field-placeholder: oklch(70.50% 0.003 251.22);
   --focus: oklch(51.00% 0.1168 251.22);
   --foreground: oklch(99.11% 0.0015 251.22);
-  --muted: oklch(70.50% 0.0030 251.22);
-  --overlay: oklch(21.03% 0.0030 251.22);
+  --muted: oklch(70.50% 0.003 251.22);
+  --overlay: oklch(21.03% 0.003 251.22);
   --overlay-foreground: oklch(99.11% 0.0015 251.22);
   --scrollbar: oklch(70.50% 0.0015 251.22);
   --segment: oklch(39.64% 0.0015 251.22);
   --segment-foreground: oklch(99.11% 0.0015 251.22);
   --separator: oklch(25.00% 0.0015 251.22);
-  --success: oklch(73.29% 0.1941 150.50);
-  --success-foreground: oklch(21.03% 0.0059 150.50);
-  --surface: oklch(21.03% 0.0030 251.22);
+  --success: oklch(73.29% 0.1941 150.5);
+  --success-foreground: oklch(21.03% 0.0059 150.5);
+  --surface: oklch(21.03% 0.003 251.22);
   --surface-foreground: oklch(99.11% 0.0015 251.22);
   --surface-secondary: oklch(25.70% 0.0023 251.22);
   --surface-secondary-foreground: oklch(99.11% 0.0015 251.22);
