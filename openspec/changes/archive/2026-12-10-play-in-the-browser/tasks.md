@@ -9,7 +9,7 @@ Each behavior is built test-first: one failing test, then the code that passes i
 
 ## 2. Pages
 
-- [ ] 2.1 Replace the old code with a scaffold, CLAUDE.md and CI; verify CI passes
+- [x] 2.1 Replace the old code with a scaffold, CLAUDE.md and CI; verify CI passes
 - [x] 2.2 Sign in, sign up and sign out; verify a test that a signed-out visitor sees the sign-in screen and stays on the same address
 - [x] 2.3 Create a Challenge and wait for the opponent; verify a test for each scenario under "Challenge a friend"
 - [x] 2.4 Accept a Challenge; verify a test for each scenario under "Accept a Challenge"
@@ -25,9 +25,9 @@ Each behavior is built test-first: one failing test, then the code that passes i
 ## 4. The done test
 
 - [x] 4.1 Write the two-player test; verify it passes against `dev`
-- [ ] 4.2 Run it after each deploy here and once a day; verify a run of each
-- [ ] 4.3 Run it after Players' and Gameplay's deploys; verify a run from each
-- [ ] 4.4 The user signs up with a real email address; verify both scenarios under "Create an account" in Players' `player-identity` spec
+- [x] 4.2 Run it after each deploy here and once a day; verify a run of each
+- [x] 4.3 Run it after Players' and Gameplay's deploys; verify a run from each
+- [x] 4.4 The user signs up with a real email address; verify both scenarios under "Create an account" in Players' `player-identity` spec
 
 ## Workflow follow-up
 
