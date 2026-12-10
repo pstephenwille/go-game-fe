@@ -1,0 +1,138 @@
+import { beforeEach, describe, expect, test } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { FakeServices, problem } from "./support/fake-services.ts";
+import { openPage } from "./support/open-page.tsx";
+import { useComputerScreen, usePhoneScreen } from "./support/screens.ts";
+
+const challengeId = crypto.randomUUID();
+const challengePath = `/challenges/${challengeId}`;
+
+let services: FakeServices;
+
+beforeEach(() => {
+  services = new FakeServices();
+  services.answer(`GET ${challengePath}`, problem(404, "challenge-not-found"));
+});
+
+describe("on a computer", () => {
+  beforeEach(useComputerScreen);
+
+  test("Home leads to the home page", async () => {
+    const app = await openPage(challengePath);
+
+    await page.getByRole("link", { name: "Home" }).click();
+
+    expect(app.path()).toBe("/");
+  });
+
+  test("Sign out signs the Player out", async () => {
+    const app = await openPage(challengePath);
+
+    await page.getByRole("button", { name: "Sign out" }).click();
+
+    expect(app.signOut).toHaveBeenCalledOnce();
+  });
+});
+
+describe("on a phone", () => {
+  beforeEach(usePhoneScreen);
+
+  function expectNoSidewaysScroll(): void {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+  }
+
+  test("the home page fits", async () => {
+    await openPage("/");
+    await expect.element(menuButton()).toBeVisible();
+
+    expectNoSidewaysScroll();
+  });
+
+  test("a Challenge to send fits", async () => {
+    services.answer(`GET ${challengePath}`, {
+      status: 200,
+      body: { challengeId, status: "pending" },
+    });
+    await openPage(challengePath);
+    await expect
+      .element(page.getByLabelText("Link for your friend"))
+      .toBeVisible();
+
+    expectNoSidewaysScroll();
+  });
+
+  test("a Challenge to accept fits", async () => {
+    services.answer(`GET ${challengePath}`, problem(403, "not-your-challenge"));
+    await openPage(challengePath);
+    await expect
+      .element(page.getByRole("button", { name: "Accept" }))
+      .toBeVisible();
+
+    expectNoSidewaysScroll();
+  });
+
+  test("a Game fits", async () => {
+    const gameId = crypto.randomUUID();
+    const playerId = crypto.randomUUID();
+    services.answer(`GET /games/${gameId}`, {
+      status: 200,
+      body: {
+        gameId,
+        blackPlayerId: crypto.randomUUID(),
+        whitePlayerId: playerId,
+        boardSize: 9,
+        moves: [],
+      },
+    });
+    await openPage(`/games/${gameId}`, playerId);
+    await expect
+      .element(page.getByText("It's your opponent's turn."))
+      .toBeVisible();
+
+    expectNoSidewaysScroll();
+  });
+
+  const menuButton = () => page.getByRole("button", { name: "Menu" });
+
+  test("the choices are hidden until the menu is opened", async () => {
+    await openPage(challengePath);
+    await expect.element(menuButton()).toBeVisible();
+    expect(page.getByText("Sign out").query()).not.toBeVisible();
+
+    await menuButton().click();
+
+    await expect
+      .element(page.getByRole("menuitem", { name: "Sign out" }))
+      .toBeVisible();
+  });
+
+  test("Home leads to the home page", async () => {
+    const app = await openPage(challengePath);
+
+    await menuButton().click();
+    await page.getByRole("menuitem", { name: "Home" }).click();
+
+    await expect.poll(() => app.path()).toBe("/");
+  });
+
+  test("Sign out signs the Player out", async () => {
+    const app = await openPage(challengePath);
+
+    await menuButton().click();
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
+
+    await expect.poll(() => app.signOut.mock.calls.length).toBe(1);
+  });
+
+  test("Escape closes the menu and returns to its button", async () => {
+    await openPage(challengePath);
+    await menuButton().click();
+    await expect.element(page.getByRole("menu")).toBeVisible();
+
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+    await expect.element(menuButton()).toHaveFocus();
+  });
+});

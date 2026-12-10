@@ -15,7 +15,9 @@ export function HomePage() {
 
   return (
     <>
-      <h1 className="text-3xl font-bold">Play Go with a friend</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">
+        Play Go with a friend
+      </h1>
       <Button
         isDisabled={challenge.isPending}
         onPress={() => challenge.mutate()}

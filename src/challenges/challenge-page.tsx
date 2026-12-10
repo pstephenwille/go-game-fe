@@ -45,11 +45,13 @@ function WaitForFriend({ challengeId }: ChallengeProps) {
   const link = `${location.origin}/challenges/${challengeId}`;
   return (
     <>
-      <h1 className="text-3xl font-bold">Send this link to your friend</h1>
-      <div className="flex gap-2">
+      <h1 className="text-3xl font-semibold tracking-tight">
+        Send this link to your friend
+      </h1>
+      <div className="flex w-full max-w-xl gap-2">
         <input
           aria-label="Link for your friend"
-          className="grow rounded border border-border bg-surface px-3 py-2"
+          className="min-w-0 grow rounded-lg border border-border bg-surface px-3 py-2"
           readOnly
           value={link}
           onFocus={(event) => event.target.select()}
@@ -77,7 +79,9 @@ function AcceptChallenge({ challengeId }: ChallengeProps) {
   }
   return (
     <>
-      <h1 className="text-3xl font-bold">A friend has challenged you to Go</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">
+        A friend has challenged you to Go
+      </h1>
       <Button
         isDisabled={acceptance.isPending}
         onPress={() => acceptance.mutate()}

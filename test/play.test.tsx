@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { type Locator, page, userEvent } from "vitest/browser";
 import { FakeServices, problem } from "./support/fake-services.ts";
 import { openPage } from "./support/open-page.tsx";
 
@@ -52,15 +52,33 @@ function openAsWhite() {
 
 function point(column: number, row: number, contents: string) {
   return page.getByRole("button", {
-    name: `Column ${column}, row ${row}, ${contents}`,
+    name: new RegExp(
+      `^Column ${column}, row ${row}, ${contents}(, last placed)?$`,
+    ),
   });
 }
 
 const allPoints = () => page.getByRole("button", { name: /^Column/ });
-const allStones = () => page.getByRole("button", { name: /stone$/ });
+const allStones = () => page.getByRole("button", { name: /stone/ });
+const lastPlaced = () => page.getByRole("button", { name: /last placed$/ });
 
 async function expectText(text: string): Promise<void> {
   await expect.element(page.getByText(text)).toBeVisible();
+}
+
+const TAP_AGAIN = "Tap the same Point again to place your Stone.";
+const PREVIEW_OPACITY = "0.55";
+
+function previewAt(column: number, row: number) {
+  return point(column, row, "empty").getByTestId("preview");
+}
+
+/** The test browser has no touchscreen, so this sends what one would. */
+function touch(locator: Locator): void {
+  const element = locator.element();
+  const press = { bubbles: true, pointerType: "touch" };
+  element.dispatchEvent(new PointerEvent("pointerdown", press));
+  element.dispatchEvent(new PointerEvent("click", press));
 }
 
 beforeEach(() => {
@@ -256,4 +274,146 @@ test("leaving a Game closes its connection", async () => {
   await page.getByRole("link", { name: "Go" }).click();
 
   await expect.poll(() => onClose.mock.calls.length).toBeGreaterThan(0);
+});
+
+test("only the last Stone placed is marked", async () => {
+  setGame(first);
+  await openAsBlack();
+  await expect
+    .element(lastPlaced())
+    .toHaveAccessibleName("Column 5, row 5, black stone, last placed");
+
+  announce(second);
+
+  await expect
+    .element(lastPlaced())
+    .toHaveAccessibleName("Column 6, row 5, white stone, last placed");
+  expect(page.getByTestId("last-placed-mark").elements()).toHaveLength(1);
+});
+
+test("nothing is marked in a new Game", async () => {
+  setGame();
+  await openAsBlack();
+  await expectText(YOUR_TURN);
+
+  expect(lastPlaced().elements()).toHaveLength(0);
+});
+
+test("the tab title says when it is the Player's turn", async () => {
+  setGame();
+  await openAsWhite();
+  await expectText(OPPONENTS_TURN);
+  expect(document.title).not.toContain("Your turn");
+
+  announce(first);
+
+  await expect.poll(() => document.title).toBe("Your turn – Go");
+});
+
+test("the tab title stops saying so once the turn passes", async () => {
+  setGame();
+  services.answer(placeStone, { status: 201, body: first });
+  await openAsBlack();
+  await expect.poll(() => document.title).toBe("Your turn – Go");
+
+  await point(5, 5, "empty").click();
+
+  await expect.poll(() => document.title).not.toContain("Your turn");
+});
+
+test("the tab title stops saying so after leaving the Game", async () => {
+  setGame();
+  await openAsBlack();
+  await expect.poll(() => document.title).toBe("Your turn – Go");
+
+  await page.getByRole("link", { name: "Go" }).click();
+
+  await expect.poll(() => document.title).not.toContain("Your turn");
+});
+
+test("touching an empty Point previews a Stone without placing it", async () => {
+  setGame();
+  await openAsBlack();
+  await expectText(YOUR_TURN);
+
+  touch(point(2, 2, "empty"));
+
+  await expectText(TAP_AGAIN);
+  await expect
+    .element(previewAt(2, 2))
+    .toHaveStyle({ opacity: PREVIEW_OPACITY });
+  expect(services.received(placeStone)).toEqual([]);
+});
+
+test("touching the same Point again places the Stone", async () => {
+  setGame();
+  services.answer(placeStone, { status: 201, body: first });
+  await openAsBlack();
+  await expectText(YOUR_TURN);
+
+  touch(point(5, 5, "empty"));
+  await expectText(TAP_AGAIN);
+  touch(point(5, 5, "empty"));
+
+  await expect.element(point(5, 5, "black stone")).toBeVisible();
+  await expect.element(page.getByText(TAP_AGAIN)).not.toBeInTheDocument();
+});
+
+test("touching another Point moves the preview there", async () => {
+  setGame();
+  await openAsBlack();
+  await expectText(YOUR_TURN);
+
+  touch(point(2, 2, "empty"));
+  await expectText(TAP_AGAIN);
+  touch(point(3, 8, "empty"));
+
+  await expect
+    .element(previewAt(3, 8))
+    .toHaveStyle({ opacity: PREVIEW_OPACITY });
+  await expect.element(previewAt(2, 2)).toHaveStyle({ opacity: "0" });
+  expect(services.received(placeStone)).toEqual([]);
+});
+
+test("touching a Point on the opponent's turn previews nothing", async () => {
+  setGame();
+  await openAsWhite();
+  await expectText(OPPONENTS_TURN);
+
+  touch(point(2, 2, "empty"));
+
+  await expect.element(page.getByText(TAP_AGAIN)).not.toBeInTheDocument();
+  expect(previewAt(2, 2).elements()).toHaveLength(0);
+});
+
+test("touching an occupied Point says why a Stone can't go there", async () => {
+  setGame(first);
+  await openAsWhite();
+  await expectText(YOUR_TURN);
+
+  touch(point(5, 5, "black stone"));
+
+  await expectText("There is already a Stone on that Point.");
+});
+
+test("an empty Point under the mouse previews a Stone", async () => {
+  setGame();
+  await openAsBlack();
+  await expectText(YOUR_TURN);
+
+  await point(4, 4, "empty").hover();
+
+  await expect
+    .element(previewAt(4, 4))
+    .toHaveStyle({ opacity: PREVIEW_OPACITY });
+});
+
+test("nothing is previewed under the mouse on the opponent's turn", async () => {
+  setGame();
+  await openAsWhite();
+  await expectText(OPPONENTS_TURN);
+
+  await point(4, 4, "empty").hover();
+
+  expect(previewAt(4, 4).elements()).toHaveLength(0);
 });
