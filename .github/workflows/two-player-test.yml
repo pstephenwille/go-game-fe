@@ -1,0 +1,46 @@
+name: Two-player test
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 13 * * *"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  two-player-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: dev
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: pstephenwille/go-game-fe
+          ref: master
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: e2e/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm playwright install --with-deps chromium
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - run: pnpm test
+        env:
+          SITE_URL: https://d29ndho0eukeqh.cloudfront.net
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: two-player-test-report
+          path: e2e/playwright-report/
+          retention-days: 14
