@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type { Settings } from "../settings.ts";
+import { createGameplay, type Gameplay } from "./gameplay.ts";
 import { createPlayers, type Players } from "./players.ts";
 import { createSender } from "./request.ts";
 
@@ -11,15 +12,21 @@ export interface Identity {
 export interface Services {
   playerId: string;
   players: Players;
+  gameplay: Gameplay;
 }
 
 export function createServices(
-  { playersApiUrl }: Settings,
+  { playersApiUrl, gameplayApiUrl, gameplayWebsocketUrl }: Settings,
   { playerId, identityToken }: Identity,
 ): Services {
   return {
     playerId,
     players: createPlayers(createSender(playersApiUrl, identityToken)),
+    gameplay: createGameplay(
+      createSender(gameplayApiUrl, identityToken),
+      gameplayWebsocketUrl,
+      identityToken,
+    ),
   };
 }
 

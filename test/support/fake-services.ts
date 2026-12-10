@@ -1,6 +1,11 @@
 import { vi } from "vitest";
 import type { Settings } from "../../src/settings.ts";
-import { assertRequest, assertResponse } from "./contracts.ts";
+import {
+  assertRequest,
+  assertResponse,
+  assertStonePlaced,
+} from "./contracts.ts";
+import { FakeConnection } from "./fake-connection.ts";
 
 const HOSTS = {
   "players.test": "players",
@@ -35,11 +40,31 @@ export function problem(status: number, code: string): Answer {
 /** Stands in for Players and Gameplay, and holds both sides to the contracts. */
 export class FakeServices {
   readonly requests: ReceivedRequest[] = [];
+  readonly connections: FakeConnection[] = [];
+  acceptsConnections = true;
   private readonly answers = new Map<string, Answer>();
 
   constructor() {
-    vi.stubGlobal("fetch", (url: string, options?: RequestInit) =>
-      this.respond(new Request(url, options)),
+    const connections = this.connections;
+    const acceptsConnections = () => this.acceptsConnections;
+    vi.stubGlobal(
+      "WebSocket",
+      class extends FakeConnection {
+        constructor(url: string) {
+          super(url, acceptsConnections());
+          connections.push(this);
+        }
+      },
+    );
+    const realFetch = window.fetch.bind(window);
+    vi.stubGlobal(
+      "fetch",
+      (input: RequestInfo | URL, options?: RequestInit) => {
+        const request = new Request(input, options);
+        return new URL(request.url).origin === location.origin
+          ? realFetch(request)
+          : this.respond(request);
+      },
     );
   }
 
@@ -49,6 +74,15 @@ export class FakeServices {
 
   received(name: string): ReceivedRequest[] {
     return this.requests.filter((request) => request.name === name);
+  }
+
+  announce(event: object): void {
+    assertStonePlaced(event);
+    for (const connection of this.connections) connection.receive(event);
+  }
+
+  dropConnections(): void {
+    for (const connection of this.connections) connection.close();
   }
 
   private async respond(request: Request): Promise<Response> {

@@ -13,12 +13,12 @@ Each behavior is built test-first: one failing test, then the code that passes i
 - [x] 2.2 Sign in, sign up and sign out; verify a test that a signed-out visitor sees the sign-in screen and stays on the same address
 - [x] 2.3 Create a Challenge and wait for the opponent; verify a test for each scenario under "Challenge a friend"
 - [x] 2.4 Accept a Challenge; verify a test for each scenario under "Accept a Challenge"
-- [ ] 2.5 Show a Game and place a Stone; verify a test for each scenario under "Show a Game" and "Place a Stone"
-- [ ] 2.6 Show Stones live and reconnect; verify a test for each scenario under "Show Stones live"
+- [x] 2.5 Show a Game and place a Stone; verify a test for each scenario under "Show a Game" and "Place a Stone"
+- [x] 2.6 Show Stones live and reconnect; verify a test for each scenario under "Show Stones live"
 
 ## 3. Deploy
 
-- [ ] 3.1 Define the infrastructure in SST; verify the typecheck passes
+- [x] 3.1 Define the infrastructure in SST; verify the typecheck passes
 - [ ] 3.2 Write the deploy role's policy files and script; verify the user has created the role
 - [ ] 3.3 Deploy to `dev` on merge to `master`; verify the site loads and a link to a Game opens the app
 
