@@ -49,6 +49,16 @@ function resignation(moveNumber: number): StonelessMove {
 const first = placement(1, 5, 5);
 const second = placement(2, 6, 5);
 
+/** Black surrounds one corner Point and White the opposite one. */
+const endedGame = [
+  placement(1, 1, 2),
+  placement(2, 9, 8),
+  placement(3, 2, 1),
+  placement(4, 8, 9),
+  pass(5),
+  pass(6),
+];
+
 let services: FakeServices;
 
 function setGame(...moves: (Placement | StonelessMove)[]): void {
@@ -683,14 +693,30 @@ test("the opponent's Resignation is announced", async () => {
   await expectText("Your opponent resigned. You won!");
 });
 
-test("the Game ends when White passes after Black", async () => {
+test("the Game ends when White passes after Black, and the winner is told", async () => {
   setGame(pass(1));
-  await openAsBlack();
-  await expectText("You passed. It's your opponent's turn.");
+  await openAsWhite();
+  await expectText("Your opponent passed. It's your turn.");
 
   announcePass(pass(2));
 
-  await expectText("Both Players passed. The Game has ended.");
+  await expectText("You won by 7.5 points.");
+});
+
+test("the loser is told who won", async () => {
+  setGame(...endedGame);
+
+  await openAsBlack();
+
+  await expectText("Your opponent won by 7.5 points.");
+});
+
+test("Black wins when ahead by more than Komi", async () => {
+  setGame(first, pass(2), pass(3), pass(4));
+
+  await openAsBlack();
+
+  await expectText("You won by 73.5 points.");
 });
 
 test("the Game goes on when Black passes after White", async () => {
@@ -708,7 +734,7 @@ test("no Move can be made once the Game has ended", async () => {
   setGame(pass(1), pass(2));
   const usualTitle = document.title;
   await openAsBlack();
-  await expectText("Both Players passed. The Game has ended.");
+  await expectText("Your opponent won by 7.5 points.");
 
   await point(5, 5, "empty").click();
 
@@ -720,4 +746,68 @@ test("no Move can be made once the Game has ended", async () => {
     .not.toBeInTheDocument();
   expect(services.received(placeStone)).toEqual([]);
   expect(document.title).toBe(usualTitle);
+});
+
+test("a Game that ended by Passes shows how the score was reached", async () => {
+  setGame(...endedGame);
+
+  await openAsBlack();
+
+  for (const row of [
+    "Stones Surrounded Points Komi Total",
+    "Black 2 1 – 3",
+    "White 2 1 7.5 10.5",
+  ]) {
+    await expect
+      .element(page.getByRole("row", { name: row, exact: true }))
+      .toBeVisible();
+  }
+});
+
+test("a Game that ended by Resignation shows no score", async () => {
+  setGame(...endedGame.slice(0, 4), resignation(5));
+
+  await openAsBlack();
+
+  await expectText("You resigned. Your opponent won.");
+  await expect.element(page.getByRole("table")).not.toBeInTheDocument();
+});
+
+test("a Game in progress shows no score", async () => {
+  setGame(...endedGame.slice(0, 5));
+
+  await openAsBlack();
+
+  await expectText("You passed. It's your opponent's turn.");
+  await expect.element(page.getByRole("table")).not.toBeInTheDocument();
+});
+
+test("each surrounded Point is marked with the Color it counts toward", async () => {
+  setGame(...endedGame);
+
+  await openAsBlack();
+
+  const blackPoint = page.getByRole("button", {
+    name: "Column 1, row 1, empty, counts toward Black",
+  });
+  const whitePoint = page.getByRole("button", {
+    name: "Column 9, row 9, empty, counts toward White",
+  });
+  const mark = page.getByTestId("surrounded-mark");
+  await expect
+    .element(blackPoint.getByTestId("surrounded-mark"))
+    .toHaveAttribute("data-color", "black");
+  await expect
+    .element(whitePoint.getByTestId("surrounded-mark"))
+    .toHaveAttribute("data-color", "white");
+  expect(mark.elements()).toHaveLength(2);
+});
+
+test("no Point is marked once a Player has resigned", async () => {
+  setGame(...endedGame.slice(0, 4), resignation(5));
+
+  await openAsBlack();
+
+  await expect.element(point(1, 1, "empty")).toBeVisible();
+  expect(page.getByTestId("surrounded-mark").elements()).toHaveLength(0);
 });

@@ -13,6 +13,7 @@ import { Board } from "./board.tsx";
 import { colorToMove, describeGame } from "./describe-game.ts";
 import type { GameFollower, Refusal } from "./game-follower.ts";
 import { MoveButtons } from "./move-buttons.tsx";
+import { ScoreTable } from "./score-table.tsx";
 import { useGame } from "./use-game.ts";
 import { useMakeMove } from "./use-make-move.ts";
 import { useTurnTitle } from "./use-turn-title.ts";
@@ -65,6 +66,7 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
   const isBlack = playerId === game.blackPlayerId;
   const myColor = isBlack ? "black" : "white";
   const gameEnd = engine.gameEnd(game);
+  const score = gameEnd?.reason === "passes" ? engine.score(game) : undefined;
   const isMyTurn = !gameEnd && myColor === colorToMove(game);
   useTurnTitle(isMyTurn);
 
@@ -104,18 +106,26 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
       <div className="px-1 lg:col-start-2 lg:pt-2">
         <p className="text-muted">You play {isBlack ? "Black" : "White"}.</p>
         <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">
-          <span role="status">{describeGame(game, gameEnd, myColor)}</span>
+          <span role="status">
+            {describeGame(game, gameEnd, score, myColor)}
+          </span>
         </h1>
       </div>
       <div className="flex w-full min-w-72 max-w-[min(40rem,calc(100dvh-9rem))] flex-col gap-4 justify-self-center lg:col-start-1 lg:row-span-2 lg:row-start-1">
         <Board
           game={game}
           stones={engine.stonesOnBoard(game)}
+          score={score}
           colorToPlace={canMove ? myColor : undefined}
           onChoose={choose}
         />
         {notice && <Message>{notice}</Message>}
       </div>
+      {score && (
+        <div className="px-1 lg:col-start-2">
+          <ScoreTable score={score} />
+        </div>
+      )}
       {!gameEnd && (
         <div className="px-1 lg:col-start-2">
           <MoveButtons isDisabled={!canMove} onPass={pass} onResign={resign} />
