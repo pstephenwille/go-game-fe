@@ -1,0 +1,78 @@
+# Spec Delta
+
+## Purpose
+
+Shows visitors a working site before they sign in.
+
+## ADDED Requirements
+
+### Requirement: Welcome visitors
+
+The home page SHALL show a signed-out visitor what the site is for, a practice Board, and a way to challenge a friend.
+
+#### Scenario: Visitor
+
+- **WHEN** a signed-out visitor opens the home page
+- **THEN** they see "Play Go with a friend", how it works, an empty Board and "Challenge a friend"
+
+#### Scenario: Signed-in Player
+
+- **WHEN** a signed-in Player opens the home page
+- **THEN** they see their own home page, with no practice Board
+
+#### Scenario: Not yet known
+
+- **WHEN** the site has not yet worked out whether someone is signed in
+- **THEN** it shows neither home page
+
+### Requirement: Practice Board
+
+A visitor SHALL be able to make both sides' Moves on the practice Board, under the same rules as a Game.
+
+#### Scenario: Placing Stones
+
+- **WHEN** a visitor chooses an empty Point, and then another
+- **THEN** a black Stone appears on the first and a white Stone on the second, and the page says whose turn is next
+
+#### Scenario: Capture
+
+- **WHEN** a visitor's Placement captures Stones
+- **THEN** those Stones are removed
+
+#### Scenario: Illegal Placement
+
+- **WHEN** a visitor chooses a Point where a Placement would be illegal
+- **THEN** no Stone appears, and they are told why
+
+#### Scenario: Both sides pass
+
+- **WHEN** a visitor passes for Black and then for White
+- **THEN** they see which Color won and by how much, the score table and the marked Points, and no more Stones can be placed
+
+#### Scenario: Touch
+
+- **WHEN** a visitor touches an empty Point
+- **THEN** a Stone is previewed, and touching the same Point again places it
+
+### Requirement: Start over
+
+A visitor SHALL be able to clear the practice Board.
+
+#### Scenario: Starting over
+
+- **WHEN** a visitor chooses "Start over"
+- **THEN** the Board is empty, and it is Black's turn
+
+#### Scenario: Nothing to clear
+
+- **WHEN** no Move has been made
+- **THEN** "Start over" cannot be chosen
+
+### Requirement: Keep the practice Board in the browser
+
+The practice Board SHALL send nothing and save nothing.
+
+#### Scenario: Leaving
+
+- **WHEN** a visitor makes Moves, reloads the page and returns
+- **THEN** nothing was sent, and the Board is empty

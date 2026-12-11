@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { FakeServices, problem } from "./support/fake-services.ts";
-import { openPage } from "./support/open-page.tsx";
+import {
+  LOADING,
+  openPage,
+  openPageAs,
+  player,
+  VISITOR,
+} from "./support/open-page.tsx";
 import { useComputerScreen, usePhoneScreen } from "./support/screens.ts";
 
 const challengeId = crypto.randomUUID();
@@ -32,6 +38,43 @@ describe("on a computer", () => {
 
     expect(app.signOut).toHaveBeenCalledOnce();
   });
+});
+
+test("a visitor is offered Sign in instead of Sign out", async () => {
+  await useComputerScreen();
+  const app = await openPageAs(VISITOR, "/somewhere");
+
+  await page.getByRole("link", { name: "Sign in" }).click();
+
+  await expect.poll(() => app.path()).toBe("/sign-in");
+  await expect.element(page.getByLabelText("Email")).toBeVisible();
+  expect(page.getByText("Sign out").query()).toBeNull();
+});
+
+test("a visitor on a phone is offered Sign in too", async () => {
+  await usePhoneScreen();
+  const app = await openPageAs(VISITOR, "/somewhere");
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("menuitem", { name: "Sign in" }).click();
+
+  await expect.poll(() => app.path()).toBe("/sign-in");
+});
+
+test("signing in from the menu leads to the home page", async () => {
+  const app = await openPageAs(VISITOR, "/sign-in");
+
+  await app.become(player());
+
+  await expect.poll(() => app.path()).toBe("/");
+});
+
+test("neither is offered before the site knows who is signed in", async () => {
+  await useComputerScreen();
+  await openPageAs(LOADING, "/somewhere");
+
+  await expect.element(page.getByRole("link", { name: "Home" })).toBeVisible();
+  expect(page.getByText(/^Sign (in|out)$/).query()).toBeNull();
 });
 
 describe("on a phone", () => {

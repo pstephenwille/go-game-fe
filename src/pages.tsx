@@ -4,17 +4,19 @@ import {
   createRoute,
   createRouter,
   Link,
+  Navigate,
   Outlet,
   type RouterHistory,
   RouterProvider,
 } from "@tanstack/react-router";
 import { useState } from "react";
+import { type Account, AccountContext } from "./accounts/account.ts";
+import { RequireSignIn } from "./accounts/require-sign-in.tsx";
 import { ChallengePage } from "./challenges/challenge-page.tsx";
 import { HomePage } from "./challenges/home-page.tsx";
 import { GamePage } from "./game/game-page.tsx";
 import { Message } from "./message.tsx";
 import { NavMenu } from "./nav-menu.tsx";
-import { type Services, ServicesContext } from "./services/services.ts";
 
 interface RouterContext {
   signOut: () => void;
@@ -25,23 +27,44 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   notFoundComponent: () => <Message>There is no such page.</Message>,
 });
 
+const playersOnlyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: "players-only",
+  component: () => (
+    <RequireSignIn>
+      <Outlet />
+    </RequireSignIn>
+  ),
+});
+
 const routeTree = rootRoute.addChildren([
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: "/",
-    component: HomePage,
-  }),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: "/challenges/$challengeId",
-    component: ChallengePage,
-  }),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: "/games/$gameId",
-    component: GamePage,
-  }),
+  playersOnlyRoute.addChildren([
+    createRoute({
+      getParentRoute: () => playersOnlyRoute,
+      path: "/",
+      component: HomePage,
+    }),
+    createRoute({
+      getParentRoute: () => playersOnlyRoute,
+      path: "/sign-in",
+      component: GoHome,
+    }),
+    createRoute({
+      getParentRoute: () => playersOnlyRoute,
+      path: "/challenges/$challengeId",
+      component: ChallengePage,
+    }),
+    createRoute({
+      getParentRoute: () => playersOnlyRoute,
+      path: "/games/$gameId",
+      component: GamePage,
+    }),
+  ]),
 ]);
+
+function GoHome() {
+  return <Navigate to="/" replace />;
+}
 
 function Layout() {
   const { signOut } = rootRoute.useRouteContext();
@@ -78,17 +101,28 @@ declare module "@tanstack/react-router" {
 
 interface PagesProps {
   router: AppRouter;
-  services: Services;
+  account: Account;
   signOut: () => void;
 }
 
-export function Pages({ router, services, signOut }: PagesProps) {
+export function Pages({ account, ...rest }: PagesProps) {
+  return <AccountPages key={keyOf(account)} account={account} {...rest} />;
+}
+
+function AccountPages({ router, account, signOut }: PagesProps) {
   const [queryClient] = useState(() => new QueryClient());
   return (
     <QueryClientProvider client={queryClient}>
-      <ServicesContext value={services}>
+      <AccountContext value={account}>
         <RouterProvider router={router} context={{ signOut }} />
-      </ServicesContext>
+      </AccountContext>
     </QueryClientProvider>
   );
+}
+
+/** Redraws the pages for each account, so none sees what another has loaded. */
+function keyOf(account: Account): string {
+  return account.status === "player"
+    ? account.services.playerId
+    : account.status;
 }

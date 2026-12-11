@@ -1,35 +1,78 @@
 import { Amplify } from "aws-amplify";
 import { beforeEach, expect, test } from "vitest";
 import { page } from "vitest/browser";
-import { render } from "vitest-browser-react";
-import { RequireSignIn } from "../src/accounts/require-sign-in.tsx";
 import { amplifySettings } from "../src/settings.ts";
+import { FAKE_SETTINGS, FakeServices } from "./support/fake-services.ts";
+import { LOADING, openPageAs, player, VISITOR } from "./support/open-page.tsx";
+import { usePhoneScreen } from "./support/screens.ts";
+
+const challengeId = crypto.randomUUID();
+const challengePath = `/challenges/${challengeId}`;
+
+const signInButton = () => page.getByRole("button", { name: "Sign in" });
+const friendsLink = () => page.getByLabelText("Link for your friend");
 
 beforeEach(() => {
-  Amplify.configure(
-    amplifySettings({
-      userPoolId: "us-east-1_test",
-      webClientId: "test-client",
-    }),
-  );
+  Amplify.configure(amplifySettings(FAKE_SETTINGS));
+  new FakeServices().answer(`GET ${challengePath}`, {
+    status: 200,
+    body: { challengeId, status: "pending" },
+  });
 });
 
-test("a signed-out visitor is asked to sign in, at the same address", async () => {
-  history.replaceState(null, "", "/challenges/some-challenge");
+test("a visitor who follows a link is asked to sign in, at the same address", async () => {
+  const app = await openPageAs(VISITOR, challengePath);
 
-  await render(<RequireSignIn>{() => <p>The page</p>}</RequireSignIn>);
+  await expect.element(signInButton()).toBeVisible();
+  await expect.element(friendsLink()).not.toBeInTheDocument();
+  expect(app.path()).toBe(challengePath);
+});
 
-  await expect
-    .element(page.getByRole("button", { name: "Sign in" }))
-    .toBeVisible();
-  await expect.element(page.getByText("The page")).not.toBeInTheDocument();
-  expect(location.pathname).toBe("/challenges/some-challenge");
+test("a visitor who signs in sees the page they came for", async () => {
+  const app = await openPageAs(VISITOR, challengePath);
+  await expect.element(signInButton()).toBeVisible();
+
+  await app.become(player());
+
+  await expect.element(friendsLink()).toBeVisible();
+  await expect.element(signInButton()).not.toBeInTheDocument();
+});
+
+test("a Player who signs out is asked to sign in", async () => {
+  const app = await openPageAs(player(), challengePath);
+  await expect.element(friendsLink()).toBeVisible();
+
+  await app.become(VISITOR);
+
+  await expect.element(signInButton()).toBeVisible();
+  await expect.element(friendsLink()).not.toBeInTheDocument();
+});
+
+test("no one is asked to sign in before the site knows whether they have", async () => {
+  await openPageAs(LOADING, challengePath);
+
+  await expect.element(page.getByText("Loading…")).toBeVisible();
+  await expect.element(signInButton()).not.toBeInTheDocument();
+  await expect.element(friendsLink()).not.toBeInTheDocument();
 });
 
 test("a visitor without an account can create one with an email address", async () => {
-  await render(<RequireSignIn>{() => <p>The page</p>}</RequireSignIn>);
+  await openPageAs(VISITOR, challengePath);
 
   await page.getByRole("tab", { name: "Create Account" }).click();
 
   await expect.element(page.getByLabelText("Email")).toBeVisible();
+});
+
+test("the nav menu stays in view while a visitor is asked to sign in", async () => {
+  await usePhoneScreen();
+
+  await openPageAs(VISITOR, challengePath);
+
+  await expect.element(signInButton()).toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "Menu" }))
+    .toBeInViewport();
+  const { scrollWidth, clientWidth } = document.documentElement;
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
 });
