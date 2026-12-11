@@ -1,4 +1,8 @@
 import { createContext, useContext } from "react";
+import {
+  type BrowserAlerts,
+  createBrowserAlerts,
+} from "../alerts/browser-alerts.ts";
 import type { Settings } from "../settings.ts";
 import { createGameplay, type Gameplay } from "./gameplay.ts";
 import { createPlayers, type Players } from "./players.ts";
@@ -15,21 +19,29 @@ export interface Services {
   email: string;
   players: Players;
   gameplay: Gameplay;
+  alerts: BrowserAlerts;
 }
 
 export function createServices(
-  { playersApiUrl, gameplayApiUrl, gameplayWebsocketUrl }: Settings,
+  {
+    playersApiUrl,
+    gameplayApiUrl,
+    gameplayWebsocketUrl,
+    alertPublicKey,
+  }: Settings,
   { playerId, email, identityToken }: Identity,
 ): Services {
+  const gameplay = createGameplay(
+    createSender(gameplayApiUrl, identityToken),
+    gameplayWebsocketUrl,
+    identityToken,
+  );
   return {
     playerId,
     email,
     players: createPlayers(createSender(playersApiUrl, identityToken)),
-    gameplay: createGameplay(
-      createSender(gameplayApiUrl, identityToken),
-      gameplayWebsocketUrl,
-      identityToken,
-    ),
+    gameplay,
+    alerts: createBrowserAlerts(gameplay, alertPublicKey),
   };
 }
 

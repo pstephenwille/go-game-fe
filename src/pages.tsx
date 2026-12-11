@@ -17,6 +17,7 @@ import {
   useAccount,
 } from "./accounts/account.ts";
 import { RequireSignIn } from "./accounts/require-sign-in.tsx";
+import type { BrowserAlerts } from "./alerts/browser-alerts.ts";
 import { ChallengePage } from "./challenges/challenge-page.tsx";
 import { NewChallengePage } from "./challenges/new-challenge-page.tsx";
 import { GamePage } from "./game/game-page.tsx";
@@ -25,6 +26,8 @@ import { LandingPage } from "./landing/landing-page.tsx";
 import { Message } from "./message.tsx";
 import { NavMenu } from "./nav-menu.tsx";
 import { ProfilePage } from "./profile/profile-page.tsx";
+
+const STOPPING_PATIENCE_MILLISECONDS = 2000;
 
 interface RouterContext {
   signOut: () => void;
@@ -96,9 +99,13 @@ function GoHome() {
 
 function Layout() {
   const { signOut } = rootRoute.useRouteContext();
+  const account = useAccount();
   const navigate = useNavigate();
 
-  function leave() {
+  async function leave() {
+    if (account.status === "player") {
+      await stopAlerts(account.services.alerts);
+    }
     void navigate({ to: "/" });
     signOut();
   }
@@ -109,13 +116,24 @@ function Layout() {
         <Link to="/" className="text-2xl font-bold tracking-tight">
           Go
         </Link>
-        <NavMenu signOut={leave} />
+        <NavMenu signOut={() => void leave()} />
       </header>
       <main className="mx-auto flex max-w-5xl flex-col items-start gap-6 px-3 py-6 sm:px-8 sm:py-10">
         <Outlet />
       </main>
     </>
   );
+}
+
+/** Never keeps a Player from signing out, as the browser's own part is done first. */
+async function stopAlerts(alerts: BrowserAlerts): Promise<void> {
+  const patience = new Promise((resolve) =>
+    setTimeout(resolve, STOPPING_PATIENCE_MILLISECONDS),
+  );
+  await Promise.race([
+    alerts.turnOff().catch((error) => console.error(error)),
+    patience,
+  ]);
 }
 
 export function createAppRouter(history?: RouterHistory) {

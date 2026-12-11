@@ -1,0 +1,64 @@
+import { vi } from "vitest";
+
+type Permission = "default" | "granted" | "denied";
+
+const KEYS = {
+  p256dh: "p".repeat(87),
+  auth: "a".repeat(22),
+};
+
+interface FakeSubscription {
+  endpoint: string;
+  toJSON(): object;
+  unsubscribe(): Promise<boolean>;
+}
+
+/** Stands in for what a browser offers for Alerts, as the test browser can't receive them. */
+export class FakePush {
+  permission: Permission = "default";
+  answerToPrompt: Permission = "granted";
+  subscription: FakeSubscription | null = null;
+  readonly subscribe = vi.fn(async (_options: PushSubscriptionOptionsInit) =>
+    this.turnOn(),
+  );
+  readonly register = vi.fn(async (_url: string) => this.registration);
+  private readonly registration = {
+    pushManager: {
+      getSubscription: async () => this.subscription,
+      subscribe: this.subscribe,
+    },
+  };
+
+  constructor() {
+    const push = this;
+    vi.stubGlobal("Notification", {
+      get permission() {
+        return push.permission;
+      },
+      requestPermission: async () => {
+        this.permission = this.answerToPrompt;
+        return this.permission;
+      },
+    });
+    vi.spyOn(navigator, "serviceWorker", "get").mockReturnValue({
+      register: this.register,
+      ready: Promise.resolve(this.registration),
+      getRegistration: async () => this.registration,
+    } as unknown as ServiceWorkerContainer);
+  }
+
+  /** Puts the browser in the state it is in after a Player turns Alerts on. */
+  turnOn(): FakeSubscription {
+    const endpoint = `https://fcm.googleapis.com/fcm/send/${crypto.randomUUID()}`;
+    this.permission = "granted";
+    this.subscription = {
+      endpoint,
+      toJSON: () => ({ endpoint, expirationTime: null, keys: KEYS }),
+      unsubscribe: async () => {
+        this.subscription = null;
+        return true;
+      },
+    };
+    return this.subscription;
+  }
+}

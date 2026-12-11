@@ -1,0 +1,135 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import { assertAlert } from "./support/contracts.ts";
+
+interface Tab {
+  url: string;
+  visibilityState: "visible" | "hidden";
+  focus(): Promise<void>;
+}
+
+type Handler = (event: object) => void;
+
+const gameId = crypto.randomUUID();
+const gamePath = `/games/${gameId}`;
+const yourTurn = { type: "Alert", gameId, reason: "your-turn" };
+const gameEnded = { type: "Alert", gameId, reason: "game-ended" };
+
+let tabs: Tab[];
+let handlers: Map<string, Handler>;
+const showNotification = vi.fn();
+const openWindow = vi.fn();
+
+/** Runs the script here, because the test browser delivers no Alerts. */
+async function startWorker(): Promise<void> {
+  const script = await (await fetch("/alerts-worker.js")).text();
+  const scope = {
+    location,
+    registration: { showNotification },
+    clients: { matchAll: async () => tabs, openWindow },
+    addEventListener: (type: string, handler: Handler) =>
+      handlers.set(type, handler),
+  };
+  new Function("self", script)(scope);
+}
+
+async function dispatch(type: string, event: object): Promise<void> {
+  let work: Promise<unknown> = Promise.resolve();
+  handlers.get(type)?.({
+    ...event,
+    waitUntil: (promise: Promise<unknown>) => {
+      work = promise;
+    },
+  });
+  await work;
+}
+
+function receive(alert: object): Promise<void> {
+  assertAlert(alert);
+  return dispatch("push", { data: { json: () => alert } });
+}
+
+function addTab(
+  path: string,
+  visibilityState: Tab["visibilityState"] = "visible",
+) {
+  const tab = {
+    url: new URL(path, location.href).href,
+    visibilityState,
+    focus: vi.fn(async () => undefined),
+  };
+  tabs.push(tab);
+  return tab;
+}
+
+async function choose(): Promise<{ close: () => void }> {
+  await receive(yourTurn);
+  const [, { data }] = showNotification.mock.lastCall ?? [];
+  const notification = { data, close: vi.fn() };
+  await dispatch("notificationclick", { notification });
+  return notification;
+}
+
+beforeEach(async () => {
+  tabs = [];
+  handlers = new Map();
+  showNotification.mockReset();
+  openWindow.mockReset();
+  await startWorker();
+});
+
+test.each([
+  ["It's your turn", yourTurn],
+  ["Your Game has ended", gameEnded],
+])("%s is shown", async (message, alert) => {
+  await receive(alert);
+
+  expect(showNotification).toHaveBeenCalledExactlyOnceWith(
+    message,
+    expect.anything(),
+  );
+});
+
+test("an Alert replaces, and sounds again after, one from the same Game", async () => {
+  await receive(yourTurn);
+
+  expect(showNotification).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ tag: gameId, renotify: true }),
+  );
+});
+
+test("nothing is shown while the Player has the Game in view", async () => {
+  addTab(gamePath);
+
+  await receive(yourTurn);
+
+  expect(showNotification).not.toHaveBeenCalled();
+});
+
+test.each([
+  ["the Game is in a hidden tab", gamePath, "hidden"],
+  ["another page is in view", "/", "visible"],
+] as const)("an Alert is shown while %s", async (_case, path, visibility) => {
+  addTab(path, visibility);
+
+  await receive(yourTurn);
+
+  expect(showNotification).toHaveBeenCalledOnce();
+});
+
+test("choosing an Alert opens its Game", async () => {
+  const { close } = await choose();
+
+  expect(close).toHaveBeenCalled();
+  expect(openWindow).toHaveBeenCalledExactlyOnceWith(gamePath);
+});
+
+test("choosing an Alert goes to the tab its Game is already in", async () => {
+  addTab("/");
+  const tab = addTab(gamePath, "hidden");
+
+  await choose();
+
+  expect(tab.focus).toHaveBeenCalled();
+  expect(openWindow).not.toHaveBeenCalled();
+});

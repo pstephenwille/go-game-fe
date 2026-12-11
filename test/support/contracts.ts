@@ -55,7 +55,8 @@ const contracts: Record<Service, Contract> = {
   players: parse(read("players/openapi.yaml")),
   gameplay: parse(read("gameplay/openapi.yaml")),
 };
-const { messages } = parse(read("gameplay/asyncapi.yaml")).channels.game;
+const { channels } = parse(read("gameplay/asyncapi.yaml"));
+const { messages } = channels.game;
 
 const compiled = new Map<object, ValidateFunction>();
 
@@ -119,4 +120,8 @@ export function assertResponse(
 
 export function assertEvent(event: { type: string }): void {
   assertValid("gameplay", messages[event.type].payload, event);
+}
+
+export function assertAlert(alert: object): void {
+  assertValid("gameplay", channels.alerts.messages.Alert.payload, alert);
 }

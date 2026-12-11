@@ -6,6 +6,7 @@ export interface Settings {
   gameplayWebsocketUrl: string;
   userPoolId: string;
   webClientId: string;
+  alertPublicKey: string;
 }
 
 export function amplifySettings({
@@ -37,5 +38,6 @@ export function readSettings(): Settings {
     gameplayWebsocketUrl: requiredSetting("VITE_GAMEPLAY_WEBSOCKET_URL"),
     userPoolId: requiredSetting("VITE_USER_POOL_ID"),
     webClientId: requiredSetting("VITE_WEB_CLIENT_ID"),
+    alertPublicKey: requiredSetting("VITE_ALERT_PUBLIC_KEY"),
   };
 }

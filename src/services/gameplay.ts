@@ -56,6 +56,11 @@ export interface PlayedGame {
   lastPlayedAt: string;
 }
 
+export interface AlertSubscription {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}
+
 export interface Connection {
   closed: Promise<void>;
   close(): void;
@@ -71,6 +76,8 @@ export interface Gameplay {
   ): Promise<Placement>;
   pass(gameId: string, moveNumber: number): Promise<Pass>;
   resign(gameId: string, moveNumber: number): Promise<Resignation>;
+  turnOnAlerts(subscription: AlertSubscription): Promise<void>;
+  turnOffAlerts(endpoint: string): Promise<void>;
   connect(gameId: string, onMove: (move: Move) => void): Promise<Connection>;
 }
 
@@ -101,6 +108,15 @@ export function createGameplay(
       send("POST", `/games/${gameId}/resignations`, {
         moveNumber,
       }) as Promise<Resignation>,
+
+    async turnOnAlerts(subscription) {
+      await send("PUT", "/alert-subscription", subscription);
+    },
+
+    async turnOffAlerts(endpoint) {
+      const query = new URLSearchParams({ endpoint });
+      await send("DELETE", `/alert-subscription?${query}`);
+    },
 
     async connect(gameId, onMove) {
       const token = await identityToken();
