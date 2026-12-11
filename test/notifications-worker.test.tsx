@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { assertAlert } from "./support/contracts.ts";
+import { assertNotification } from "./support/contracts.ts";
 
 interface Tab {
   url: string;
@@ -11,17 +11,17 @@ type Handler = (event: object) => void;
 
 const gameId = crypto.randomUUID();
 const gamePath = `/games/${gameId}`;
-const yourTurn = { type: "Alert", gameId, reason: "your-turn" };
-const gameEnded = { type: "Alert", gameId, reason: "game-ended" };
+const yourTurn = { type: "Notification", gameId, reason: "your-turn" };
+const gameEnded = { type: "Notification", gameId, reason: "game-ended" };
 
 let tabs: Tab[];
 let handlers: Map<string, Handler>;
 const showNotification = vi.fn();
 const openWindow = vi.fn();
 
-/** Runs the script here, because the test browser delivers no Alerts. */
+/** Runs the script here, because the test browser delivers no Notifications. */
 async function startWorker(): Promise<void> {
-  const script = await (await fetch("/alerts-worker.js")).text();
+  const script = await (await fetch("/notifications-worker.js")).text();
   const scope = {
     location,
     registration: { showNotification },
@@ -43,9 +43,9 @@ async function dispatch(type: string, event: object): Promise<void> {
   await work;
 }
 
-function receive(alert: object): Promise<void> {
-  assertAlert(alert);
-  return dispatch("push", { data: { json: () => alert } });
+function receive(notification: object): Promise<void> {
+  assertNotification(notification);
+  return dispatch("push", { data: { json: () => notification } });
 }
 
 function addTab(
@@ -80,8 +80,8 @@ beforeEach(async () => {
 test.each([
   ["It's your turn", yourTurn],
   ["Your Game has ended", gameEnded],
-])("%s is shown", async (message, alert) => {
-  await receive(alert);
+])("%s is shown", async (message, notification) => {
+  await receive(notification);
 
   expect(showNotification).toHaveBeenCalledExactlyOnceWith(
     message,
@@ -89,7 +89,7 @@ test.each([
   );
 });
 
-test("an Alert replaces, and sounds again after, one from the same Game", async () => {
+test("a Notification replaces, and sounds again after, one from the same Game", async () => {
   await receive(yourTurn);
 
   expect(showNotification).toHaveBeenCalledWith(
@@ -109,22 +109,25 @@ test("nothing is shown while the Player has the Game in view", async () => {
 test.each([
   ["the Game is in a hidden tab", gamePath, "hidden"],
   ["another page is in view", "/", "visible"],
-] as const)("an Alert is shown while %s", async (_case, path, visibility) => {
-  addTab(path, visibility);
+] as const)(
+  "a Notification is shown while %s",
+  async (_case, path, visibility) => {
+    addTab(path, visibility);
 
-  await receive(yourTurn);
+    await receive(yourTurn);
 
-  expect(showNotification).toHaveBeenCalledOnce();
-});
+    expect(showNotification).toHaveBeenCalledOnce();
+  },
+);
 
-test("choosing an Alert opens its Game", async () => {
+test("choosing a Notification opens its Game", async () => {
   const { close } = await choose();
 
   expect(close).toHaveBeenCalled();
   expect(openWindow).toHaveBeenCalledExactlyOnceWith(gamePath);
 });
 
-test("choosing an Alert goes to the tab its Game is already in", async () => {
+test("choosing a Notification goes to the tab its Game is already in", async () => {
   addTab("/");
   const tab = addTab(gamePath, "hidden");
 

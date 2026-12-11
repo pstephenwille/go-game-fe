@@ -7,23 +7,25 @@ import { openPage } from "./support/open-page.tsx";
 import { useComputerScreen, usePhoneScreen } from "./support/screens.ts";
 
 const playerId = crypto.randomUUID();
-const turnOnAlerts = "PUT /alert-subscription";
-const turnOffAlerts = "DELETE /alert-subscription";
+const turnOnNotifications = "PUT /notification-subscription";
+const turnOffNotifications = "DELETE /notification-subscription";
 const BLOCKED =
-  "Your browser is blocking alerts. Allow them for this site in its settings.";
+  "Your browser is blocking notifications. Allow them for this site in its settings.";
 const DONE = { status: 204, body: {} };
 
 let services: FakeServices;
 let push: FakePush;
 
-const invitation = () => page.getByText("Get an alert when it's your turn.");
-const turnOnButton = () => page.getByRole("button", { name: "Turn on alerts" });
+const invitation = () =>
+  page.getByText("Get a notification when it's your turn.");
+const turnOnButton = () =>
+  page.getByRole("button", { name: "Turn on notifications" });
 
-const alertSwitch = () =>
-  page.getByRole("switch", { name: "Alert me in this browser" });
+const notificationSwitch = () =>
+  page.getByRole("switch", { name: "Notify me in this browser" });
 
 /** A switch's input is hidden behind what a Player sees and chooses. */
-const flipSwitch = () => page.getByText("Alert me in this browser").click();
+const flipSwitch = () => page.getByText("Notify me in this browser").click();
 
 async function expectText(text: string): Promise<void> {
   await expect.element(page.getByText(text)).toBeVisible();
@@ -40,26 +42,28 @@ beforeEach(async () => {
     status: 200,
     body: { playerId, playerName: "Grace.Hopper" },
   });
-  services.answer(turnOnAlerts, DONE);
-  services.answer(turnOffAlerts, DONE);
+  services.answer(turnOnNotifications, DONE);
+  services.answer(turnOffNotifications, DONE);
   push = new FakePush();
   await useComputerScreen();
 });
 
 describe("the invitation on Your Games", () => {
-  test("turns Alerts on", async () => {
+  test("turns Notifications on", async () => {
     await openPage("/", playerId);
 
     await turnOnButton().click();
 
     await expect.element(turnOnButton()).not.toBeInTheDocument();
-    expect(push.register).toHaveBeenCalledWith("/alerts-worker.js");
+    expect(push.register).toHaveBeenCalledWith("/notifications-worker.js");
     expect(push.subscribe).toHaveBeenCalledWith({
       userVisibleOnly: true,
       applicationServerKey: "test-key",
     });
     const { endpoint } = push.subscription ?? {};
-    expect(services.received(turnOnAlerts)[0].body).toMatchObject({ endpoint });
+    expect(services.received(turnOnNotifications)[0].body).toMatchObject({
+      endpoint,
+    });
   });
 
   test("does not come back once dismissed", async () => {
@@ -73,14 +77,14 @@ describe("the invitation on Your Games", () => {
     await expectNoInvitation();
   });
 
-  test("says what to do when the browser blocks Alerts", async () => {
+  test("says what to do when the browser blocks Notifications", async () => {
     push.answerToPrompt = "denied";
     await openPage("/", playerId);
 
     await turnOnButton().click();
 
     await expectText(BLOCKED);
-    expect(services.received(turnOnAlerts)).toEqual([]);
+    expect(services.received(turnOnNotifications)).toEqual([]);
   });
 
   test("stays when a Player closes the browser's question unanswered", async () => {
@@ -94,7 +98,7 @@ describe("the invitation on Your Games", () => {
   });
 
   test("can be tried again when Gameplay does not answer", async () => {
-    services.answer(turnOnAlerts, problem(401, "unauthenticated"));
+    services.answer(turnOnNotifications, problem(401, "unauthenticated"));
     await openPage("/", playerId);
 
     await turnOnButton().click();
@@ -102,12 +106,12 @@ describe("the invitation on Your Games", () => {
     await expectText("That didn't work. Try again.");
     expect(push.subscription).toBeNull();
 
-    services.answer(turnOnAlerts, DONE);
+    services.answer(turnOnNotifications, DONE);
     await turnOnButton().click();
     await expect.element(turnOnButton()).not.toBeInTheDocument();
   });
 
-  test("is not shown when Alerts are on", async () => {
+  test("is not shown when Notifications are on", async () => {
     push.turnOn();
 
     await openPage("/", playerId);
@@ -115,7 +119,7 @@ describe("the invitation on Your Games", () => {
     await expectNoInvitation();
   });
 
-  test("is not shown when the browser already blocks Alerts", async () => {
+  test("is not shown when the browser already blocks Notifications", async () => {
     push.permission = "denied";
 
     await openPage("/", playerId);
@@ -123,7 +127,7 @@ describe("the invitation on Your Games", () => {
     await expectNoInvitation();
   });
 
-  test("is not shown when the browser cannot show Alerts", async () => {
+  test("is not shown when the browser cannot show Notifications", async () => {
     vi.stubGlobal("PushManager", undefined);
 
     await openPage("/", playerId);
@@ -141,78 +145,78 @@ describe("the invitation on Your Games", () => {
   });
 });
 
-test("Your Games saves the browser's address again when Alerts are on", async () => {
+test("Your Games saves the browser's address again when Notifications are on", async () => {
   const { endpoint } = push.turnOn();
 
   await openPage("/", playerId);
 
   await expect
-    .poll(() => services.received(turnOnAlerts))
+    .poll(() => services.received(turnOnNotifications))
     .toMatchObject([{ body: { endpoint } }]);
 });
 
 describe("the switch on Profile", () => {
-  test("turns Alerts on", async () => {
+  test("turns Notifications on", async () => {
     await openPage("/profile", playerId);
-    await expect.element(alertSwitch()).not.toBeChecked();
+    await expect.element(notificationSwitch()).not.toBeChecked();
 
     await flipSwitch();
 
-    await expect.element(alertSwitch()).toBeChecked();
-    expect(services.received(turnOnAlerts)).toHaveLength(1);
+    await expect.element(notificationSwitch()).toBeChecked();
+    expect(services.received(turnOnNotifications)).toHaveLength(1);
   });
 
-  test("turns Alerts off", async () => {
+  test("turns Notifications off", async () => {
     const { endpoint } = push.turnOn();
     await openPage("/profile", playerId);
-    await expect.element(alertSwitch()).toBeChecked();
+    await expect.element(notificationSwitch()).toBeChecked();
 
     await flipSwitch();
 
-    await expect.element(alertSwitch()).not.toBeChecked();
+    await expect.element(notificationSwitch()).not.toBeChecked();
     expect(push.subscription).toBeNull();
-    expect(services.received(turnOffAlerts)[0].query).toBe(
+    expect(services.received(turnOffNotifications)[0].query).toBe(
       `?${new URLSearchParams({ endpoint })}`,
     );
   });
 
-  test("turns Alerts off even if Gameplay does not answer", async () => {
-    services.answer(turnOffAlerts, problem(401, "unauthenticated"));
+  test("turns Notifications off even if Gameplay does not answer", async () => {
+    services.answer(turnOffNotifications, problem(401, "unauthenticated"));
     push.turnOn();
     await openPage("/profile", playerId);
-    await expect.element(alertSwitch()).toBeChecked();
+    await expect.element(notificationSwitch()).toBeChecked();
 
     await flipSwitch();
 
-    await expect.element(alertSwitch()).not.toBeChecked();
+    await expect.element(notificationSwitch()).not.toBeChecked();
     expect(push.subscription).toBeNull();
   });
 
-  test("stays off when the browser blocks Alerts", async () => {
+  test("stays off when the browser blocks Notifications", async () => {
     push.answerToPrompt = "denied";
     await openPage("/profile", playerId);
-    await expect.element(alertSwitch()).toBeInTheDocument();
+    await expect.element(notificationSwitch()).toBeInTheDocument();
 
     await flipSwitch();
 
     await expectText(BLOCKED);
-    await expect.element(alertSwitch()).not.toBeChecked();
+    await expect.element(notificationSwitch()).not.toBeChecked();
   });
 
-  test("gives way to a message when the browser cannot show Alerts", async () => {
+  test("gives way to a message when the browser cannot show Notifications", async () => {
     vi.stubGlobal("PushManager", undefined);
 
     await openPage("/profile", playerId);
 
-    await expectText("This browser can't show alerts.");
-    await expect.element(alertSwitch()).not.toBeInTheDocument();
+    await expectText("This browser can't show notifications.");
+    await expect.element(notificationSwitch()).not.toBeInTheDocument();
   });
 });
 
 describe("signing out", () => {
   const signOutButton = () => page.getByRole("button", { name: "Sign out" });
 
-  test("turns this browser's Alerts off first", async () => {
+  test("turns this browser's Notifications off first", async () => {
     push.turnOn();
     const app = await openPage("/profile", playerId);
 
@@ -220,12 +224,12 @@ describe("signing out", () => {
 
     await expect.poll(() => app.signOut).toHaveBeenCalled();
     expect(push.subscription).toBeNull();
-    expect(services.received(turnOffAlerts)).toHaveLength(1);
+    expect(services.received(turnOffNotifications)).toHaveLength(1);
   });
 
   test("still happens when Gameplay does not answer", async () => {
     push.turnOn();
-    services.hold(turnOffAlerts);
+    services.hold(turnOffNotifications);
     const app = await openPage("/profile", playerId);
 
     await signOutButton().click();
@@ -236,7 +240,7 @@ describe("signing out", () => {
 
   test("still happens when Gameplay refuses", async () => {
     push.turnOn();
-    services.answer(turnOffAlerts, problem(401, "unauthenticated"));
+    services.answer(turnOffNotifications, problem(401, "unauthenticated"));
     const app = await openPage("/profile", playerId);
 
     await signOutButton().click();

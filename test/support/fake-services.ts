@@ -16,7 +16,7 @@ export const FAKE_SETTINGS: Settings = {
   gameplayWebsocketUrl: "wss://live.test",
   userPoolId: "us-east-1_test",
   webClientId: "test-client",
-  alertPublicKey: "test-key",
+  notificationPublicKey: "test-key",
 };
 
 const NO_CONTENT = 204;

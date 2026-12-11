@@ -1,0 +1,89 @@
+# notifications Specification
+
+## Purpose
+
+Tells a Player about their Games through their browser, even with the site closed.
+
+## Requirements
+
+### Requirement: Invite a Player to turn on Notifications
+
+Your Games SHALL invite a Player to turn on Notifications in a browser that can show them.
+
+#### Scenario: Turned on
+
+- **WHEN** a Player chooses "Turn on notifications" and allows them
+- **THEN** Notifications are on in this browser, and the invitation is gone
+
+#### Scenario: Dismissed
+
+- **WHEN** a Player dismisses the invitation
+- **THEN** it does not return in this browser
+
+#### Scenario: Not allowed
+
+- **WHEN** a Player chooses "Turn on notifications" and the browser blocks them
+- **THEN** they are told to allow notifications in the browser's settings
+
+#### Scenario: Question left unanswered
+
+- **WHEN** a Player chooses "Turn on notifications" and closes the browser's question without answering
+- **THEN** Notifications stay off, and the invitation stays
+
+#### Scenario: Browser cannot show Notifications
+
+- **WHEN** the browser cannot show Notifications, or already blocks them
+- **THEN** there is no invitation
+
+#### Scenario: Not turned on
+
+- **WHEN** turning Notifications on fails for any other reason
+- **THEN** the Player is told to try again
+
+### Requirement: Switch Notifications on Profile
+
+Profile SHALL have a switch for this browser's Notifications.
+
+#### Scenario: Switched off
+
+- **WHEN** a Player switches Notifications off
+- **THEN** this browser shows no more
+
+#### Scenario: Switched on
+
+- **WHEN** a Player switches Notifications on and allows them
+- **THEN** Notifications are on in this browser
+
+#### Scenario: Browser cannot show Notifications
+
+- **WHEN** the browser cannot show Notifications
+- **THEN** Profile says so in place of the switch
+
+### Requirement: Show Notifications
+
+The browser SHALL show a Player's Notifications whether or not the site is open.
+
+#### Scenario: Their turn
+
+- **WHEN** a Notification arrives that it is the Player's turn
+- **THEN** the browser shows "It's your turn"
+
+#### Scenario: Game ended
+
+- **WHEN** a Notification arrives that a Game has ended
+- **THEN** the browser shows "Your Game has ended"
+
+#### Scenario: Chosen
+
+- **WHEN** a Player chooses a Notification
+- **THEN** they see that Game
+
+#### Scenario: Two Notifications from one Game
+
+- **WHEN** a second Notification arrives from the same Game
+- **THEN** it replaces the first
+
+#### Scenario: Game in view
+
+- **WHEN** a Notification arrives while the Player has that Game in view
+- **THEN** the browser shows nothing

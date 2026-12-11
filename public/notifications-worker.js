@@ -15,7 +15,7 @@ async function findTabsWith(gameId) {
   return tabs.filter(({ url }) => new URL(url).pathname === gamePath(gameId));
 }
 
-async function showAlert({ gameId, reason }) {
+async function notifyPlayer({ gameId, reason }) {
   const tabs = await findTabsWith(gameId);
   const isInView = tabs.some((tab) => tab.visibilityState === "visible");
   if (isInView) return;
@@ -32,7 +32,7 @@ async function openGame(gameId) {
 }
 
 self.addEventListener("push", (event) => {
-  event.waitUntil(showAlert(event.data.json()));
+  event.waitUntil(notifyPlayer(event.data.json()));
 });
 
 self.addEventListener("notificationclick", (event) => {

@@ -122,6 +122,10 @@ export function assertEvent(event: { type: string }): void {
   assertValid("gameplay", messages[event.type].payload, event);
 }
 
-export function assertAlert(alert: object): void {
-  assertValid("gameplay", channels.alerts.messages.Alert.payload, alert);
+export function assertNotification(notification: object): void {
+  assertValid(
+    "gameplay",
+    channels.notifications.messages.Notification.payload,
+    notification,
+  );
 }
