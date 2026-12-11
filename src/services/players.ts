@@ -16,10 +16,17 @@ export interface AcceptedChallenge {
 
 export type Challenge = PendingChallenge | AcceptedChallenge;
 
+export interface Player {
+  playerId: string;
+  playerName?: string;
+}
+
 export interface Players {
   createChallenge(): Promise<Challenge>;
   readChallenge(challengeId: string): Promise<Challenge>;
   acceptChallenge(challengeId: string): Promise<AcceptedChallenge>;
+  readPlayer(playerId: string): Promise<Player>;
+  choosePlayerName(playerName: string): Promise<Player>;
 }
 
 export function createPlayers(send: SendRequest): Players {
@@ -32,5 +39,9 @@ export function createPlayers(send: SendRequest): Players {
         "POST",
         `/challenges/${challengeId}/acceptance`,
       ) as Promise<AcceptedChallenge>,
+    readPlayer: (playerId) =>
+      send("GET", `/players/${playerId}`) as Promise<Player>,
+    choosePlayerName: (playerName) =>
+      send("PUT", "/player-name", { playerName }) as Promise<Player>,
   };
 }

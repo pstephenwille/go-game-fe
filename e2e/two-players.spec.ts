@@ -6,6 +6,7 @@ import {
   findUserPool,
 } from "./accounts.ts";
 
+const CREATORS_NAME = "Ada.Lovelace";
 const YOUR_TURN = "It's your turn.";
 const EMPTY_CENTER = { name: "Column 5, row 5, empty" };
 const BLACK_CENTER = { name: "Column 5, row 5, black stone" };
@@ -42,6 +43,13 @@ test("two Players meet through a Challenge and play to a winner", async ({
   await expect(creator.getByRole("button", BLACK_CENTER)).toBeVisible();
   await creator.getByRole("button", { name: "Challenge a friend" }).click();
   await signIn(creator, creatorAccount);
+  const challengeUrl = /\/challenges\/[0-9a-f-]{36}$/;
+  await expect(creator).toHaveURL(challengeUrl);
+  await creator.getByRole("link", { name: "Profile" }).click();
+  await creator.getByLabel("Player Name").fill(CREATORS_NAME);
+  await creator.getByRole("button", { name: "Save" }).click();
+  await expect(creator.getByText("Saved.")).toBeVisible();
+  await creator.goBack();
   const link = await creator.getByLabel("Link for your friend").inputValue();
 
   await friend.goto(link);
@@ -51,9 +59,11 @@ test("two Players meet through a Challenge and play to a winner", async ({
   for (const player of [creator, friend]) {
     await expect(player.getByRole("button", EMPTY_CENTER)).toBeVisible();
   }
-  const creatorIsBlack = await creator.getByText("You play Black.").isVisible();
+  await expect(friend.getByText(`against ${CREATORS_NAME}.`)).toBeVisible();
+  await expect(creator.getByText("against your friend.")).toBeVisible();
+  const creatorIsBlack = await creator.getByText("You play Black").isVisible();
   const [black, white] = creatorIsBlack ? [creator, friend] : [friend, creator];
-  await expect(white.getByText("You play White.")).toBeVisible();
+  await expect(white.getByText("You play White")).toBeVisible();
 
   await black.getByRole("button", EMPTY_CENTER).click();
 
@@ -90,7 +100,9 @@ test("two Players meet through a Challenge and play to a winner", async ({
   }
   await expect(white.getByText("You won by 4.5 points.")).toBeVisible();
   await expect(
-    black.getByText("Your opponent won by 4.5 points."),
+    black.getByText(
+      `${creatorIsBlack ? "Your friend" : CREATORS_NAME} won by 4.5 points.`,
+    ),
   ).toBeVisible();
 
   await black.getByRole("button", { name: "Sign out" }).click();

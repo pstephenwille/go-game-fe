@@ -9,12 +9,13 @@ import { amplifySettings } from "../src/settings.ts";
 import { FAKE_SETTINGS } from "./support/fake-services.ts";
 
 const playerId = crypto.randomUUID();
+const email = "player@example.com";
 const ONE_HOUR_IN_SECONDS = 3600;
 
 function ShowAccount() {
   const account = useSignedInAccount(FAKE_SETTINGS);
   return account.status === "player"
-    ? `player ${account.services.playerId}`
+    ? `player ${account.services.playerId} ${account.services.email}`
     : account.status;
 }
 
@@ -31,7 +32,10 @@ function storeSignIn(): void {
   const prefix = `CognitoIdentityServiceProvider.${FAKE_SETTINGS.webClientId}`;
   localStorage.setItem(`${prefix}.LastAuthUser`, "someone");
   localStorage.setItem(`${prefix}.someone.accessToken`, fakeToken({}));
-  localStorage.setItem(`${prefix}.someone.idToken`, fakeToken({ playerId }));
+  localStorage.setItem(
+    `${prefix}.someone.idToken`,
+    fakeToken({ playerId, email }),
+  );
   localStorage.setItem(`${prefix}.someone.refreshToken`, "refresh-token");
 }
 
@@ -58,7 +62,7 @@ test("someone who signed in earlier is a Player", async () => {
 
   await render(<ShowAccount />);
 
-  await expectAccount(`player ${playerId}`);
+  await expectAccount(`player ${playerId} ${email}`);
 });
 
 test("a visitor who signs in becomes a Player", async () => {
@@ -68,13 +72,13 @@ test("a visitor who signs in becomes a Player", async () => {
   storeSignIn();
   Hub.dispatch("auth", { event: "signedIn" });
 
-  await expectAccount(`player ${playerId}`);
+  await expectAccount(`player ${playerId} ${email}`);
 });
 
 test("a Player who signs out becomes a visitor", async () => {
   storeSignIn();
   await render(<ShowAccount />);
-  await expectAccount(`player ${playerId}`);
+  await expectAccount(`player ${playerId} ${email}`);
 
   await signOut();
 
@@ -84,7 +88,7 @@ test("a Player who signs out becomes a visitor", async () => {
 test("a Player whose sign-in has expired becomes a visitor", async () => {
   storeSignIn();
   await render(<ShowAccount />);
-  await expectAccount(`player ${playerId}`);
+  await expectAccount(`player ${playerId} ${email}`);
 
   const error = new DOMException("Expired", "NotAuthorizedException");
   Hub.dispatch("auth", { event: "tokenRefresh_failure", data: { error } });
@@ -95,10 +99,10 @@ test("a Player whose sign-in has expired becomes a visitor", async () => {
 test("a Player who loses their connection stays signed in", async () => {
   storeSignIn();
   await render(<ShowAccount />);
-  await expectAccount(`player ${playerId}`);
+  await expectAccount(`player ${playerId} ${email}`);
 
   const error = new DOMException("Offline", "NetworkError");
   Hub.dispatch("auth", { event: "tokenRefresh_failure", data: { error } });
 
-  await expectAccount(`player ${playerId}`);
+  await expectAccount(`player ${playerId} ${email}`);
 });

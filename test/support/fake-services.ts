@@ -38,6 +38,8 @@ export class FakeServices {
   readonly requests: ReceivedRequest[] = [];
   readonly connections: FakeConnection[] = [];
   acceptsConnections = true;
+  /** Lets the site send what a Player mistyped, which breaks the contract. */
+  allowBadRequests = false;
   private readonly answers = new Map<string, Answer>();
   private readonly held = new Map<string, Promise<void>>();
 
@@ -100,7 +102,9 @@ export class FakeServices {
     const name = `${request.method} ${pathname}`;
     const text = await request.text();
     const requestBody = text ? JSON.parse(text) : undefined;
-    assertRequest(service, request.method, pathname, requestBody);
+    if (!this.allowBadRequests) {
+      assertRequest(service, request.method, pathname, requestBody);
+    }
     this.requests.push({
       name,
       body: requestBody,

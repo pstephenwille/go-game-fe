@@ -2,12 +2,14 @@ import { AlertDialog, Button } from "@heroui/react";
 
 interface MoveButtonsProps {
   isDisabled: boolean;
+  opponentName: string;
   onPass: () => void;
   onResign: () => void;
 }
 
 export function MoveButtons({
   isDisabled,
+  opponentName,
   onPass,
   onResign,
 }: MoveButtonsProps) {
@@ -17,7 +19,11 @@ export function MoveButtons({
         <Button size="lg" isDisabled={isDisabled} onPress={onPass}>
           Pass
         </Button>
-        <ResignButton isDisabled={isDisabled} onResign={onResign} />
+        <ResignButton
+          isDisabled={isDisabled}
+          opponentName={opponentName}
+          onResign={onResign}
+        />
       </div>
       <p className="text-muted">
         Before you pass, capture any Stones that can't survive. Every Stone left
@@ -29,10 +35,15 @@ export function MoveButtons({
 
 interface ResignButtonProps {
   isDisabled: boolean;
+  opponentName: string;
   onResign: () => void;
 }
 
-function ResignButton({ isDisabled, onResign }: ResignButtonProps) {
+function ResignButton({
+  isDisabled,
+  opponentName,
+  onResign,
+}: ResignButtonProps) {
   return (
     <AlertDialog>
       <Button size="lg" variant="secondary" isDisabled={isDisabled}>
@@ -44,8 +55,8 @@ function ResignButton({ isDisabled, onResign }: ResignButtonProps) {
             <AlertDialog.Header>
               <AlertDialog.Heading>Are you sure?</AlertDialog.Heading>
             </AlertDialog.Header>
-            <AlertDialog.Body>
-              If you resign, the Game ends and your opponent wins.
+            <AlertDialog.Body className="wrap-anywhere">
+              {`If you resign, the Game ends and ${opponentName} wins.`}
             </AlertDialog.Body>
             <AlertDialog.Footer>
               <Button slot="close" variant="secondary">

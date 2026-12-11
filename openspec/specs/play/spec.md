@@ -231,12 +231,12 @@ A Player SHALL be able to pass on their turn, without confirming.
 #### Scenario: Player passes
 
 - **WHEN** a Player chooses Pass on their turn
-- **THEN** the Board does not change, and they are told "You passed. It's your opponent's turn."
+- **THEN** the Board does not change, and they are told "You passed. It's your friend's turn."
 
 #### Scenario: Opponent passes
 
 - **WHEN** the opponent passes
-- **THEN** the Player is told "Your opponent passed. It's your turn."
+- **THEN** the Player is told "Your friend passed. It's your turn."
 
 #### Scenario: Opponent's turn
 
@@ -269,7 +269,7 @@ A Player SHALL be able to resign on their turn, after confirming.
 #### Scenario: Confirmed
 
 - **WHEN** they confirm
-- **THEN** they are told "You resigned. Your opponent won."
+- **THEN** they are told "You resigned. Your friend won."
 
 #### Scenario: Changed their mind
 
@@ -279,7 +279,7 @@ A Player SHALL be able to resign on their turn, after confirming.
 #### Scenario: Opponent resigns
 
 - **WHEN** the opponent resigns
-- **THEN** the Player is told "Your opponent resigned. You won!"
+- **THEN** the Player is told "Your friend resigned. You won!"
 
 #### Scenario: Resignation rejected
 
@@ -327,7 +327,7 @@ A Game that ended by Passes SHALL show each Player who won and by how much.
 #### Scenario: Loser
 
 - **WHEN** a Game ends by Passes and the opponent's score is 2.5 higher
-- **THEN** the Player is told "Your opponent won by 2.5 points."
+- **THEN** the Player is told "Your friend won by 2.5 points."
 
 #### Scenario: Reloading
 
@@ -362,3 +362,27 @@ A Game that ended by Passes SHALL show each Player's Stones, surrounded Points, 
 
 - **WHEN** a Game has not ended
 - **THEN** no score is shown
+
+### Requirement: Show who the opponent is
+
+A Game's page SHALL call the opponent by their Player Name, or "your friend" if they have none, wherever it mentions them.
+
+#### Scenario: Beside the Board
+
+- **WHEN** a Player who plays Black opens a Game against Ada.Lovelace
+- **THEN** they see "You play Black against Ada.Lovelace."
+
+#### Scenario: Messages
+
+- **WHEN** it is Ada.Lovelace's turn, or Ada.Lovelace passes, resigns or wins
+- **THEN** the messages say "Ada.Lovelace" instead of "your opponent", as in "It's Ada.Lovelace's turn."
+
+#### Scenario: Opponent without a name
+
+- **WHEN** the opponent has no Player Name
+- **THEN** the page says "You play Black against your friend." and "Your friend passed. It's your turn."
+
+#### Scenario: Name not available
+
+- **WHEN** the name has not arrived or cannot be read
+- **THEN** the opponent is "your friend", and the Game can be played

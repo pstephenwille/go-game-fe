@@ -24,6 +24,7 @@ import { GamePage } from "./game/game-page.tsx";
 import { LandingPage } from "./landing/landing-page.tsx";
 import { Message } from "./message.tsx";
 import { NavMenu } from "./nav-menu.tsx";
+import { ProfilePage } from "./profile/profile-page.tsx";
 
 interface RouterContext {
   signOut: () => void;
@@ -70,6 +71,11 @@ const routeTree = rootRoute.addChildren([
       getParentRoute: () => playersOnlyRoute,
       path: "/games/$gameId",
       component: GamePage,
+    }),
+    createRoute({
+      getParentRoute: () => playersOnlyRoute,
+      path: "/profile",
+      component: ProfilePage,
     }),
   ]),
 ]);
