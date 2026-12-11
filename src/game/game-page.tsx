@@ -3,15 +3,18 @@ import {
   loadEngine,
   type PlacementProblem,
 } from "@pstephenwille/go-game-engine";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { Message } from "../message.tsx";
 import type { GameRecord, Point } from "../services/gameplay.ts";
 import { useServices } from "../services/services.ts";
 import { Board } from "./board.tsx";
+import { colorToMove, describeGame } from "./describe-game.ts";
 import type { GameFollower, Refusal } from "./game-follower.ts";
+import { MoveButtons } from "./move-buttons.tsx";
 import { useGame } from "./use-game.ts";
+import { useMakeMove } from "./use-make-move.ts";
 import { useTurnTitle } from "./use-turn-title.ts";
 
 const REFUSALS: Record<Refusal, string> = {
@@ -23,10 +26,9 @@ const PLACEMENT_PROBLEMS: Record<PlacementProblem, string> = {
   "point-occupied": "There is already a Stone on that Point.",
   "point-off-board": "That Point is not on the Board.",
   "self-capture": "That Placement would leave your Stones with no Liberties.",
+  "game-ended": "The Game has ended.",
   "situational-superko": "That Placement would repeat an earlier Board.",
 };
-
-const NOT_ACCEPTED = "Your Stone was not accepted.";
 
 export function GamePage() {
   const { gameId } = useParams({ from: "/games/$gameId" });
@@ -61,49 +63,64 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
   const [notice, setNotice] = useState<string>();
   const { gameId, moves } = game;
   const isBlack = playerId === game.blackPlayerId;
-  const isBlackNext = moves.length % 2 === 0;
   const myColor = isBlack ? "black" : "white";
-  const isMyTurn = isBlack === isBlackNext;
+  const gameEnd = engine.gameEnd(game);
+  const isMyTurn = !gameEnd && myColor === colorToMove(game);
   useTurnTitle(isMyTurn);
 
-  const placement = useMutation({
-    mutationFn: (point: Point) =>
-      gameplay.placeStone(gameId, moves.length + 1, point),
-    onSuccess: (placed) => follower.add(placed),
-    onError: async () => {
-      setNotice(NOT_ACCEPTED);
-      await follower.refresh();
-    },
-  });
-
-  const canPlace = isMyTurn && !placement.isPending;
+  const { makeMove, isSending } = useMakeMove(follower);
+  const canMove = isMyTurn && !isSending;
+  const moveNumber = moves.length + 1;
 
   function choose(point: Point) {
-    if (!canPlace) return;
+    if (!canMove) return;
     const problem = engine.checkPlacement(game, point);
     setNotice(problem && PLACEMENT_PROBLEMS[problem]);
-    if (!problem) placement.mutate(point);
+    if (problem) return;
+    makeMove({
+      send: () => gameplay.placeStone(gameId, moveNumber, point),
+      onRejected: () => setNotice("Your Stone was not accepted."),
+    });
+  }
+
+  function pass() {
+    setNotice(undefined);
+    makeMove({
+      send: () => gameplay.pass(gameId, moveNumber),
+      onRejected: () => setNotice("Your Pass was not accepted."),
+    });
+  }
+
+  function resign() {
+    setNotice(undefined);
+    makeMove({
+      send: () => gameplay.resign(gameId, moveNumber),
+      onRejected: () => setNotice("Your Resignation was not accepted."),
+    });
   }
 
   return (
-    <div className="flex w-full flex-col gap-5 lg:flex-row-reverse lg:justify-center lg:gap-14">
-      <div className="px-1 lg:w-72 lg:pt-2">
+    <div className="grid w-full gap-5 lg:grid-cols-[min(40rem,calc(100dvh-9rem))_minmax(0,18rem)] lg:grid-rows-[auto_1fr] lg:justify-center lg:gap-x-14">
+      <div className="px-1 lg:col-start-2 lg:pt-2">
         <p className="text-muted">You play {isBlack ? "Black" : "White"}.</p>
         <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">
-          <span role="status">
-            {isMyTurn ? "It's your turn." : "It's your opponent's turn."}
-          </span>
+          <span role="status">{describeGame(game, gameEnd, myColor)}</span>
         </h1>
       </div>
-      <div className="flex w-full min-w-72 max-w-[min(40rem,calc(100dvh-9rem))] flex-col gap-4 self-center lg:self-start">
+      <div className="flex w-full min-w-72 max-w-[min(40rem,calc(100dvh-9rem))] flex-col gap-4 justify-self-center lg:col-start-1 lg:row-span-2 lg:row-start-1">
         <Board
           game={game}
           stones={engine.stonesOnBoard(game)}
-          colorToPlace={canPlace ? myColor : undefined}
+          colorToPlace={canMove ? myColor : undefined}
           onChoose={choose}
         />
         {notice && <Message>{notice}</Message>}
       </div>
+      {!gameEnd && (
+        <div className="px-1 lg:col-start-2">
+          <MoveButtons isDisabled={!canMove} onPass={pass} onResign={resign} />
+        </div>
+      )}
     </div>
   );
 }

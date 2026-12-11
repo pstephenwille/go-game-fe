@@ -8,6 +8,8 @@ const blackPlayerId = crypto.randomUUID();
 const whitePlayerId = crypto.randomUUID();
 const gamePath = `/games/${gameId}`;
 const readGame = `GET ${gamePath}`;
+const passes = `POST ${gamePath}/passes`;
+const resignations = `POST ${gamePath}/resignations`;
 const placeStone = `POST ${gamePath}/placements`;
 
 const YOUR_TURN = "It's your turn.";
@@ -21,9 +23,27 @@ interface Placement {
   point: { column: number; row: number };
 }
 
+function colorOfMove(moveNumber: number): "black" | "white" {
+  return moveNumber % 2 === 1 ? "black" : "white";
+}
+
 function placement(moveNumber: number, column: number, row: number): Placement {
-  const color = moveNumber % 2 === 1 ? "black" : "white";
+  const color = colorOfMove(moveNumber);
   return { type: "placement", moveNumber, color, point: { column, row } };
+}
+
+interface StonelessMove {
+  type: "pass" | "resignation";
+  moveNumber: number;
+  color: "black" | "white";
+}
+
+function pass(moveNumber: number): StonelessMove {
+  return { type: "pass", moveNumber, color: colorOfMove(moveNumber) };
+}
+
+function resignation(moveNumber: number): StonelessMove {
+  return { type: "resignation", moveNumber, color: colorOfMove(moveNumber) };
 }
 
 const first = placement(1, 5, 5);
@@ -31,7 +51,7 @@ const second = placement(2, 6, 5);
 
 let services: FakeServices;
 
-function setGame(...moves: Placement[]): void {
+function setGame(...moves: (Placement | StonelessMove)[]): void {
   services.answer(readGame, {
     status: 200,
     body: { gameId, blackPlayerId, whitePlayerId, boardSize: 9, moves },
@@ -40,6 +60,10 @@ function setGame(...moves: Placement[]): void {
 
 function announce(placed: Placement): void {
   services.announce({ type: "StonePlaced", gameId, placement: placed });
+}
+
+function announcePass(passed: StonelessMove): void {
+  services.announce({ type: "PlayerPassed", gameId, pass: passed });
 }
 
 function openAsBlack() {
@@ -58,6 +82,9 @@ function point(column: number, row: number, contents: string) {
   });
 }
 
+const passButton = () => page.getByRole("button", { name: "Pass" });
+const resignButton = () => page.getByRole("button", { name: "Resign" });
+const confirmation = () => page.getByRole("alertdialog");
 const allPoints = () => page.getByRole("button", { name: /^Column/ });
 const allStones = () => page.getByRole("button", { name: /stone/ });
 const lastPlaced = () => page.getByRole("button", { name: /last placed$/ });
@@ -163,6 +190,19 @@ test("choosing an empty Point places a Stone", async () => {
   ]);
 });
 
+test("double-clicking a Point sends one Placement", async () => {
+  setGame();
+  services.answer(placeStone, { status: 201, body: first });
+  const reply = services.hold(placeStone);
+  await openAsBlack();
+
+  await point(5, 5, "empty").dblClick();
+  reply();
+
+  await expect.element(point(5, 5, "black stone")).toBeVisible();
+  expect(services.received(placeStone)).toHaveLength(1);
+});
+
 test("a Stone can be placed with the keyboard alone", async () => {
   setGame();
   services.answer(placeStone, {
@@ -262,6 +302,31 @@ test("a Stone placed while disconnected appears after reconnecting", async () =>
 
   await expect.element(point(5, 5, "black stone")).toBeVisible();
   await expect.element(page.getByText(RECONNECTING)).not.toBeInTheDocument();
+});
+
+test("a Stone placed while the page opens appears", async () => {
+  setGame();
+  const reply = services.hold(readGame);
+  await openAsWhite();
+  await expect.poll(() => services.received(readGame)).toHaveLength(1);
+
+  announce(first);
+  reply();
+
+  await expect.element(point(5, 5, "black stone")).toBeVisible();
+});
+
+test("an outdated Game Record removes no Stones", async () => {
+  setGame(first);
+  await openAsWhite();
+  await expect.element(point(5, 5, "black stone")).toBeVisible();
+  setGame();
+
+  services.dropConnections();
+  await expect.poll(() => services.received(readGame)).toHaveLength(2);
+  await expect.element(page.getByText(RECONNECTING)).not.toBeInTheDocument();
+
+  await expect.element(point(5, 5, "black stone")).toBeVisible();
 });
 
 test("leaving a Game closes its connection", async () => {
@@ -493,4 +558,166 @@ test("a Placement that breaks Situational Superko is refused, with the reason", 
   await expectText("That Placement would repeat an earlier Board.");
   await expectText(YOUR_TURN);
   expect(services.received(placeStone)).toEqual([]);
+});
+
+test("the opponent's Pass is announced, and the last Stone stays marked", async () => {
+  setGame(first);
+  await openAsBlack();
+  await expectText(OPPONENTS_TURN);
+
+  announcePass(pass(2));
+
+  await expectText("Your opponent passed. It's your turn.");
+  await expect
+    .element(lastPlaced())
+    .toHaveAccessibleName("Column 5, row 5, black stone, last placed");
+});
+
+test("passing gives the opponent the turn and leaves the Board alone", async () => {
+  setGame();
+  services.answer(passes, { status: 201, body: pass(1) });
+  await openAsBlack();
+
+  await passButton().click();
+
+  await expectText("You passed. It's your opponent's turn.");
+  expect(allStones().elements()).toHaveLength(0);
+  expect(services.received(passes)).toMatchObject([
+    { body: { moveNumber: 1 } },
+  ]);
+});
+
+test("a rejected Pass shows the Game as Gameplay has it", async () => {
+  setGame();
+  services.answer(passes, problem(409, "stale-move-number"));
+  await openAsBlack();
+  await expectText(YOUR_TURN);
+  setGame(first);
+
+  await passButton().click();
+
+  await expectText("Your Pass was not accepted.");
+  await expect.element(point(5, 5, "black stone")).toBeVisible();
+});
+
+test("Players are reminded to capture dead Stones before passing", async () => {
+  setGame();
+
+  await openAsWhite();
+
+  await expectText(
+    "Before you pass, capture any Stones that can't survive. Every Stone left on the Board counts.",
+  );
+});
+
+test("Pass and Resign cannot be chosen on the opponent's turn", async () => {
+  setGame();
+
+  await openAsWhite();
+
+  await expect.element(passButton()).toBeDisabled();
+  await expect.element(resignButton()).toBeDisabled();
+});
+
+test("resigning asks for confirmation first", async () => {
+  setGame();
+  await openAsBlack();
+
+  await resignButton().click();
+
+  await expect.element(confirmation().getByText("Are you sure?")).toBeVisible();
+  expect(services.received(resignations)).toEqual([]);
+});
+
+test("a Player who confirms has resigned", async () => {
+  setGame();
+  services.answer(resignations, { status: 201, body: resignation(1) });
+  await openAsBlack();
+
+  await resignButton().click();
+  await confirmation().getByRole("button", { name: "Resign" }).click();
+
+  await expectText("You resigned. Your opponent won.");
+  expect(services.received(resignations)).toMatchObject([
+    { body: { moveNumber: 1 } },
+  ]);
+});
+
+test("a Player who changes their mind has not resigned", async () => {
+  setGame();
+  await openAsBlack();
+
+  await resignButton().click();
+  await confirmation().getByRole("button", { name: "Keep playing" }).click();
+
+  await expect.element(confirmation()).not.toBeInTheDocument();
+  await expectText(YOUR_TURN);
+  expect(services.received(resignations)).toEqual([]);
+});
+
+test("a rejected Resignation shows the Game as Gameplay has it", async () => {
+  setGame();
+  services.answer(resignations, problem(409, "stale-move-number"));
+  await openAsBlack();
+  await expectText(YOUR_TURN);
+  setGame(first);
+
+  await resignButton().click();
+  await confirmation().getByRole("button", { name: "Resign" }).click();
+
+  await expectText("Your Resignation was not accepted.");
+  await expect.element(point(5, 5, "black stone")).toBeVisible();
+});
+
+test("the opponent's Resignation is announced", async () => {
+  setGame();
+  await openAsWhite();
+  await expectText(OPPONENTS_TURN);
+
+  services.announce({
+    type: "PlayerResigned",
+    gameId,
+    resignation: resignation(1),
+  });
+
+  await expectText("Your opponent resigned. You won!");
+});
+
+test("the Game ends when White passes after Black", async () => {
+  setGame(pass(1));
+  await openAsBlack();
+  await expectText("You passed. It's your opponent's turn.");
+
+  announcePass(pass(2));
+
+  await expectText("Both Players passed. The Game has ended.");
+});
+
+test("the Game goes on when Black passes after White", async () => {
+  setGame(first, pass(2));
+  await openAsWhite();
+  await expectText("You passed. It's your opponent's turn.");
+
+  announcePass(pass(3));
+
+  await expectText("Your opponent passed. It's your turn.");
+  await expect.element(passButton()).toBeEnabled();
+});
+
+test("no Move can be made once the Game has ended", async () => {
+  setGame(pass(1), pass(2));
+  const usualTitle = document.title;
+  await openAsBlack();
+  await expectText("Both Players passed. The Game has ended.");
+
+  await point(5, 5, "empty").click();
+
+  await expect.element(previewAt(5, 5)).not.toBeInTheDocument();
+  await expect.element(passButton()).not.toBeInTheDocument();
+  await expect.element(resignButton()).not.toBeInTheDocument();
+  await expect
+    .element(page.getByText(/Before you pass/))
+    .not.toBeInTheDocument();
+  expect(services.received(placeStone)).toEqual([]);
+  expect(document.title).toBe(usualTitle);
 });

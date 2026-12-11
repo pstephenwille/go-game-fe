@@ -13,12 +13,42 @@ export interface Placement {
   point: Point;
 }
 
+export interface Pass {
+  type: "pass";
+  moveNumber: number;
+  color: Color;
+}
+
+export interface Resignation {
+  type: "resignation";
+  moveNumber: number;
+  color: Color;
+}
+
+export type Move = Placement | Pass | Resignation;
+
+type MoveEvent =
+  | { type: "StonePlaced"; placement: Placement }
+  | { type: "PlayerPassed"; pass: Pass }
+  | { type: "PlayerResigned"; resignation: Resignation };
+
+function moveIn(event: MoveEvent): Move {
+  switch (event.type) {
+    case "StonePlaced":
+      return event.placement;
+    case "PlayerPassed":
+      return event.pass;
+    case "PlayerResigned":
+      return event.resignation;
+  }
+}
+
 export interface GameRecord {
   gameId: string;
   blackPlayerId: string;
   whitePlayerId: string;
   boardSize: number;
-  moves: Placement[];
+  moves: Move[];
 }
 
 export interface Connection {
@@ -33,10 +63,9 @@ export interface Gameplay {
     moveNumber: number,
     point: Point,
   ): Promise<Placement>;
-  connect(
-    gameId: string,
-    onStone: (placement: Placement) => void,
-  ): Promise<Connection>;
+  pass(gameId: string, moveNumber: number): Promise<Pass>;
+  resign(gameId: string, moveNumber: number): Promise<Resignation>;
+  connect(gameId: string, onMove: (move: Move) => void): Promise<Connection>;
 }
 
 export function createGameplay(
@@ -54,13 +83,20 @@ export function createGameplay(
         point,
       }) as Promise<Placement>,
 
-    async connect(gameId, onStone) {
+    pass: (gameId, moveNumber) =>
+      send("POST", `/games/${gameId}/passes`, { moveNumber }) as Promise<Pass>,
+
+    resign: (gameId, moveNumber) =>
+      send("POST", `/games/${gameId}/resignations`, {
+        moveNumber,
+      }) as Promise<Resignation>,
+
+    async connect(gameId, onMove) {
       const token = await identityToken();
       const query = new URLSearchParams({ gameId, token });
       const socket = new WebSocket(`${websocketUrl}?${query}`);
       socket.addEventListener("message", ({ data }) => {
-        const { placement }: { placement: Placement } = JSON.parse(data);
-        onStone(placement);
+        onMove(moveIn(JSON.parse(data)));
       });
       const closed = new Promise<void>((resolve) => {
         socket.addEventListener("close", () => resolve());
