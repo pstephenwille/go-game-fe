@@ -176,8 +176,8 @@ importers:
         specifier: 3.2.9
         version: 3.2.9(tailwindcss@4.3.5)
       '@pstephenwille/go-game-engine':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.2.0
+        version: 0.2.0
       '@tanstack/react-query':
         specifier: 5.108.7
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
@@ -201,8 +201,8 @@ importers:
         specifier: 2.6.10
         version: 2.6.10
       '@pstephenwille/go-game-domain':
-        specifier: 0.3.1
-        version: 0.3.1
+        specifier: 0.4.0
+        version: 0.4.0
       '@tailwindcss/vite':
         specifier: 4.3.5
         version: 4.3.5(vite@8.4.2(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))
@@ -552,11 +552,11 @@ packages:
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
 
-  '@pstephenwille/go-game-domain@0.3.1':
-    resolution: {integrity: sha512-JuH2EnS/y80cUpWfE2ZnbzUopt+UtMBl83Bf5S+jxz0R7B4jFbw0+fg/tN4hUPgcMRUPLJdUssC7VcjZ+mns7Q==, tarball: https://npm.pkg.github.com/download/@pstephenwille/go-game-domain/0.3.1/49e281fc59cb42404a038e9136c7aad1e024fc9c}
+  '@pstephenwille/go-game-domain@0.4.0':
+    resolution: {integrity: sha512-oisQ2phkQ/nR8/qTQRCl/m5GIIbQtsyX+3nOCvK3o6Ge1C6lhMqKsED+e5M4ZxcBfQvf9XVLqxA4StYb/RpqHA==, tarball: https://npm.pkg.github.com/download/@pstephenwille/go-game-domain/0.4.0/97cbbf9bfd437751abfd13c619ec4d10f24c8204}
 
-  '@pstephenwille/go-game-engine@0.1.0':
-    resolution: {integrity: sha512-ffOM7Xt4HVzKzi/wsxjZ87YtkrUsDkygvCdyOiOYLqBalzxAu89KnkqZBTux5mxdYwnugC/bbDGzATJSf2MetA==, tarball: https://npm.pkg.github.com/download/@pstephenwille/go-game-engine/0.1.0/9ce9936fe4764656fbf20e8627ccb27cd7a0181f}
+  '@pstephenwille/go-game-engine@0.2.0':
+    resolution: {integrity: sha512-2hWBkfhRqnFkRwYCknlQGkCnE8laILdNJn+MCeupDsNjdSWMkyyIQdmBtILMb/kzzAI+6tNGuC/vQVNp+tB8WQ==, tarball: https://npm.pkg.github.com/download/@pstephenwille/go-game-engine/0.2.0/d06c790b753a2e4b3688cfa788582e9bd00261aa}
 
   '@radix-ui/react-arrow@1.1.20':
     resolution: {integrity: sha512-hRuxpiY9akpOFe1LBzSXvST2/qzor5POE2cTyWMcvmCrIp+EZhSnQu11ml9+5gS0A0j7OQ0m0uH/v2N3VGDUPw==}
@@ -2623,9 +2623,9 @@ snapshots:
 
   '@polka/url@1.0.0-next.29': {}
 
-  '@pstephenwille/go-game-domain@0.3.1': {}
+  '@pstephenwille/go-game-domain@0.4.0': {}
 
-  '@pstephenwille/go-game-engine@0.1.0': {}
+  '@pstephenwille/go-game-engine@0.2.0': {}
 
   '@radix-ui/react-arrow@1.1.20(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:

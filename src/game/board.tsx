@@ -1,3 +1,4 @@
+import type { Stone } from "@pstephenwille/go-game-engine";
 import { useRef, useState } from "react";
 import { Message } from "../message.tsx";
 import type { GameRecord, Point } from "../services/gameplay.ts";
@@ -45,12 +46,13 @@ interface Preview {
 
 interface BoardProps {
   game: GameRecord;
+  stones: Stone[];
   /** The Color the Player may place now. None while they have to wait. */
   colorToPlace?: Color;
   onChoose: (point: Point) => void;
 }
 
-export function Board({ game, colorToPlace, onChoose }: BoardProps) {
+export function Board({ game, stones, colorToPlace, onChoose }: BoardProps) {
   const { boardSize, moves } = game;
   const [preview, setPreview] = useState<Preview>();
   const pressedWith = useRef<string>(undefined);
@@ -60,7 +62,7 @@ export function Board({ game, colorToPlace, onChoose }: BoardProps) {
   const previewedPoint = isPreviewCurrent ? preview?.point : undefined;
 
   const stoneAt = (point: Point) =>
-    moves.find((move) => isSamePoint(move.point, point))?.color;
+    stones.find((stone) => isSamePoint(stone.point, point))?.color;
   const isPreviewed = (point: Point) =>
     previewedPoint !== undefined && isSamePoint(previewedPoint, point);
 
