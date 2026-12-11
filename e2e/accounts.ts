@@ -6,12 +6,14 @@ import {
   CognitoIdentityProviderClient,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { GetParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
+import { deleteRecordsOf } from "./test-records.ts";
 
 const REGION = "us-east-1";
 const USER_POOL_PARAMETER = "/go-game/dev/players/user-pool-id";
 const cognito = new CognitoIdentityProviderClient({ region: REGION });
 
 export interface Account {
+  cognitoUserId: string;
   email: string;
   password: string;
 }
@@ -29,7 +31,7 @@ export async function createAccount(UserPoolId: string): Promise<Account> {
   const email = `${randomUUID()}@example.com`;
   const password = `Aa1!${randomUUID()}`;
   const account = { UserPoolId, Username: email };
-  await cognito.send(
+  const { User } = await cognito.send(
     new AdminCreateUserCommand({
       ...account,
       MessageAction: "SUPPRESS",
@@ -39,6 +41,8 @@ export async function createAccount(UserPoolId: string): Promise<Account> {
       ],
     }),
   );
+  const cognitoUserId = User?.Username;
+  if (!cognitoUserId) throw new Error("Cognito created no account");
   await cognito.send(
     new AdminSetUserPasswordCommand({
       ...account,
@@ -46,14 +50,15 @@ export async function createAccount(UserPoolId: string): Promise<Account> {
       Permanent: true,
     }),
   );
-  return { email, password };
+  return { cognitoUserId, email, password };
 }
 
 export async function deleteAccount(
   UserPoolId: string,
-  { email }: Account,
+  { cognitoUserId, email }: Account,
 ): Promise<void> {
   await cognito.send(
     new AdminDeleteUserCommand({ UserPoolId, Username: email }),
   );
+  await deleteRecordsOf(cognitoUserId);
 }

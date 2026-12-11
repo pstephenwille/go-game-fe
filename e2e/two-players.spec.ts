@@ -6,6 +6,7 @@ import {
   findUserPool,
 } from "./accounts.ts";
 
+const CLEANUP_TIMEOUT_MILLISECONDS = 120_000;
 const CREATORS_NAME = "Ada.Lovelace";
 const YOUR_TURN = "It's your turn.";
 const EMPTY_CENTER = { name: "Column 5, row 5, empty" };
@@ -22,6 +23,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
+  test.setTimeout(CLEANUP_TIMEOUT_MILLISECONDS);
   const accounts = [creatorAccount, friendAccount].filter(Boolean);
   for (const account of accounts) await deleteAccount(userPoolId, account);
 });
