@@ -23,10 +23,10 @@ beforeEach(() => {
 describe("on a computer", () => {
   beforeEach(useComputerScreen);
 
-  test("Home leads to the home page", async () => {
+  test("Your Games leads to the home page", async () => {
     const app = await openPage(challengePath);
 
-    await page.getByRole("link", { name: "Home" }).click();
+    await page.getByRole("link", { name: "Your Games" }).click();
 
     expect(app.path()).toBe("/");
   });
@@ -48,7 +48,7 @@ test("a visitor is offered Sign in instead of Profile and Sign out", async () =>
 
   await expect.poll(() => app.path()).toBe("/sign-in");
   await expect.element(page.getByLabelText("Email")).toBeVisible();
-  expect(page.getByText(/^(Profile|Sign out)$/).query()).toBeNull();
+  expect(page.getByText(/^(Your Games|Profile|Sign out)$/).query()).toBeNull();
 });
 
 test("signing out leads to the landing page", async () => {
@@ -167,11 +167,11 @@ describe("on a phone", () => {
       .toBeVisible();
   });
 
-  test("Home leads to the home page", async () => {
+  test("Your Games leads to the home page", async () => {
     const app = await openPage(challengePath);
 
     await menuButton().click();
-    await page.getByRole("menuitem", { name: "Home" }).click();
+    await page.getByRole("menuitem", { name: "Your Games" }).click();
 
     await expect.poll(() => app.path()).toBe("/");
   });

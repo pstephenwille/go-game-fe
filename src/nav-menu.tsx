@@ -1,8 +1,12 @@
 import { Button, Dropdown } from "@heroui/react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useAccount } from "./accounts/account.ts";
+import { type Account, useAccount } from "./accounts/account.ts";
 
 const LINK_STYLE = "rounded-lg px-4 py-2 font-medium hover:bg-default";
+
+function nameHome(status: Account["status"]): string {
+  return status === "player" ? "Your Games" : "Home";
+}
 
 interface NavMenuProps {
   signOut: () => void;
@@ -14,7 +18,7 @@ export function NavMenu({ signOut }: NavMenuProps) {
     <nav aria-label="Main">
       <div className="hidden items-center gap-1 sm:flex">
         <Link to="/" className={LINK_STYLE}>
-          Home
+          {nameHome(status)}
         </Link>
         {status === "visitor" && (
           <Link to="/sign-in" className={LINK_STYLE}>
@@ -54,7 +58,7 @@ function PhoneMenu({ signOut }: NavMenuProps) {
             className="min-h-11"
             onAction={() => navigate({ to: "/" })}
           >
-            Home
+            {nameHome(status)}
           </Dropdown.Item>
           {status === "visitor" && (
             <Dropdown.Item

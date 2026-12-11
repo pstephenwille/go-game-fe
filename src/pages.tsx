@@ -18,9 +18,9 @@ import {
 } from "./accounts/account.ts";
 import { RequireSignIn } from "./accounts/require-sign-in.tsx";
 import { ChallengePage } from "./challenges/challenge-page.tsx";
-import { HomePage } from "./challenges/home-page.tsx";
 import { NewChallengePage } from "./challenges/new-challenge-page.tsx";
 import { GamePage } from "./game/game-page.tsx";
+import { HomePage } from "./home/home-page.tsx";
 import { LandingPage } from "./landing/landing-page.tsx";
 import { Message } from "./message.tsx";
 import { NavMenu } from "./nav-menu.tsx";

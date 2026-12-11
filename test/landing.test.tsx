@@ -193,7 +193,7 @@ test("a visitor who goes back instead challenges no one", async () => {
   await app.become(player());
 
   await expect.element(challengeButton()).toBeVisible();
-  expect(services.requests).toEqual([]);
+  expect(services.received("POST /challenges")).toEqual([]);
 });
 
 test("a Challenge that fails can be tried again", async () => {

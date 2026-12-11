@@ -75,6 +75,8 @@ test("two Players meet through a Challenge and play to a winner", async ({
   await expect(white.getByText(YOUR_TURN)).toBeVisible();
 
   await white.reload();
+  await white.getByRole("link", { name: "Your Games" }).click();
+  await white.getByRole("link", { name: "You play White" }).click();
   await expect(white.getByRole("button", BLACK_CENTER)).toBeVisible();
 
   const turns = [

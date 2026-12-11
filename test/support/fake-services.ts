@@ -40,7 +40,9 @@ export class FakeServices {
   acceptsConnections = true;
   /** Lets the site send what a Player mistyped, which breaks the contract. */
   allowBadRequests = false;
-  private readonly answers = new Map<string, Answer>();
+  private readonly answers = new Map<string, Answer>([
+    ["GET /games", { status: 200, body: { games: [] } }],
+  ]);
   private readonly held = new Map<string, Promise<void>>();
 
   constructor() {

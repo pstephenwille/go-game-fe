@@ -113,7 +113,7 @@ test("a saved name is still there on returning to the profile", async () => {
   await expectText("Saved.");
   services.hold(readPlayer);
 
-  await page.getByRole("link", { name: "Home" }).click();
+  await page.getByRole("link", { name: "Your Games" }).click();
   await page.getByRole("link", { name: "Profile" }).click();
 
   await expect.element(nameBox()).toHaveValue("Ada.Lovelace");
