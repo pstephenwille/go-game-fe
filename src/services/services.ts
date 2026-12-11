@@ -6,21 +6,24 @@ import { createSender } from "./request.ts";
 
 export interface Identity {
   playerId: string;
+  email: string;
   identityToken: () => Promise<string>;
 }
 
 export interface Services {
   playerId: string;
+  email: string;
   players: Players;
   gameplay: Gameplay;
 }
 
 export function createServices(
   { playersApiUrl, gameplayApiUrl, gameplayWebsocketUrl }: Settings,
-  { playerId, identityToken }: Identity,
+  { playerId, email, identityToken }: Identity,
 ): Services {
   return {
     playerId,
+    email,
     players: createPlayers(createSender(playersApiUrl, identityToken)),
     gameplay: createGameplay(
       createSender(gameplayApiUrl, identityToken),

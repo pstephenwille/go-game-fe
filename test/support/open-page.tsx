@@ -19,6 +19,7 @@ export const VISITOR: Account = { status: "visitor" };
 export function player(playerId: string = crypto.randomUUID()): Account {
   const services = createServices(FAKE_SETTINGS, {
     playerId,
+    email: "player@example.com",
     identityToken: async () => "identity-token",
   });
   return { status: "player", services };

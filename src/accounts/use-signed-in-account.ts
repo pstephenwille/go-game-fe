@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { createServices } from "../services/services.ts";
 import type { Settings } from "../settings.ts";
 import type { Account } from "./account.ts";
-import { identityToken, readPlayerId } from "./identity.ts";
+import { identityToken, readSignedInPlayer } from "./identity.ts";
 
 const NETWORK_ERROR = "NetworkError";
 
@@ -15,9 +15,9 @@ export function useSignedInAccount(settings: Settings): Account {
     const becomeVisitor = () => setAccount({ status: "visitor" });
 
     async function readAccount(): Promise<void> {
-      const playerId = await readPlayerId();
-      if (!playerId) return becomeVisitor();
-      const services = createServices(settings, { playerId, identityToken });
+      const player = await readSignedInPlayer();
+      if (!player) return becomeVisitor();
+      const services = createServices(settings, { ...player, identityToken });
       setAccount({ status: "player", services });
     }
 

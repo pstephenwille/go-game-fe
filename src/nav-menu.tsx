@@ -22,9 +22,14 @@ export function NavMenu({ signOut }: NavMenuProps) {
           </Link>
         )}
         {status === "player" && (
-          <Button variant="ghost" onPress={signOut}>
-            Sign out
-          </Button>
+          <>
+            <Link to="/profile" className={LINK_STYLE}>
+              Profile
+            </Link>
+            <Button variant="ghost" onPress={signOut}>
+              Sign out
+            </Button>
+          </>
         )}
       </div>
       <div className="sm:hidden">
@@ -57,6 +62,14 @@ function PhoneMenu({ signOut }: NavMenuProps) {
               onAction={() => navigate({ to: "/sign-in" })}
             >
               Sign in
+            </Dropdown.Item>
+          )}
+          {status === "player" && (
+            <Dropdown.Item
+              className="min-h-11"
+              onAction={() => navigate({ to: "/profile" })}
+            >
+              Profile
             </Dropdown.Item>
           )}
           {status === "player" && (

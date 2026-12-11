@@ -11,13 +11,23 @@ export async function identityToken(): Promise<string> {
   return token.toString();
 }
 
+interface SignedInPlayer {
+  playerId: string;
+  email: string;
+}
+
 /** None when no one is signed in. */
-export async function readPlayerId(): Promise<string | undefined> {
+export async function readSignedInPlayer(): Promise<
+  SignedInPlayer | undefined
+> {
   const token = await readIdentityToken();
   if (!token) return undefined;
-  const { playerId } = token.payload;
+  const { playerId, email } = token.payload;
   if (typeof playerId !== "string") {
     throw new Error("The identity token has no Player id");
   }
-  return playerId;
+  if (typeof email !== "string") {
+    throw new Error("The identity token has no email");
+  }
+  return { playerId, email };
 }

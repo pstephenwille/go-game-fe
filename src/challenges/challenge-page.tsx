@@ -2,11 +2,10 @@ import { Button } from "@heroui/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Navigate, useNavigate, useParams } from "@tanstack/react-router";
 import { Message } from "../message.tsx";
-import { isProblem, ServiceProblem } from "../services/request.ts";
+import { isProblem, retryUnlessRefused } from "../services/request.ts";
 import { useServices } from "../services/services.ts";
 
 const ACCEPTANCE_CHECK_MILLISECONDS = 2000;
-const NETWORK_RETRIES = 3;
 
 export function ChallengePage() {
   const { challengeId } = useParams({
@@ -18,8 +17,7 @@ export function ChallengePage() {
     queryFn: () => players.readChallenge(challengeId),
     refetchInterval: ({ state }) =>
       state.data?.status === "pending" && ACCEPTANCE_CHECK_MILLISECONDS,
-    retry: (failureCount, failure) =>
-      !(failure instanceof ServiceProblem) && failureCount < NETWORK_RETRIES,
+    retry: retryUnlessRefused,
   });
 
   if (challenge?.status === "accepted") {

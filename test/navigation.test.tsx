@@ -40,7 +40,7 @@ describe("on a computer", () => {
   });
 });
 
-test("a visitor is offered Sign in instead of Sign out", async () => {
+test("a visitor is offered Sign in instead of Profile and Sign out", async () => {
   await useComputerScreen();
   const app = await openPageAs(VISITOR, "/somewhere");
 
@@ -48,7 +48,7 @@ test("a visitor is offered Sign in instead of Sign out", async () => {
 
   await expect.poll(() => app.path()).toBe("/sign-in");
   await expect.element(page.getByLabelText("Email")).toBeVisible();
-  expect(page.getByText("Sign out").query()).toBeNull();
+  expect(page.getByText(/^(Profile|Sign out)$/).query()).toBeNull();
 });
 
 test("signing out leads to the landing page", async () => {
@@ -129,11 +129,17 @@ describe("on a phone", () => {
   test("a Game fits", async () => {
     const gameId = crypto.randomUUID();
     const playerId = crypto.randomUUID();
+    const opponentId = crypto.randomUUID();
+    const playerName = "a".repeat(30);
+    services.answer(`GET /players/${opponentId}`, {
+      status: 200,
+      body: { playerId: opponentId, playerName },
+    });
     services.answer(`GET /games/${gameId}`, {
       status: 200,
       body: {
         gameId,
-        blackPlayerId: crypto.randomUUID(),
+        blackPlayerId: opponentId,
         whitePlayerId: playerId,
         boardSize: 9,
         moves: [],
@@ -141,7 +147,7 @@ describe("on a phone", () => {
     });
     await openPage(`/games/${gameId}`, playerId);
     await expect
-      .element(page.getByText("It's your opponent's turn."))
+      .element(page.getByText(`It's ${playerName}'s turn.`))
       .toBeVisible();
 
     expectNoSidewaysScroll();

@@ -14,6 +14,7 @@ import { ScoreTable } from "./score-table.tsx";
 import { useEngine } from "./use-engine.ts";
 import { useGame } from "./use-game.ts";
 import { useMakeMove } from "./use-make-move.ts";
+import { useOpponent } from "./use-opponent.ts";
 import { useTurnTitle } from "./use-turn-title.ts";
 
 const REFUSALS: Record<Refusal, string> = {
@@ -47,6 +48,7 @@ interface PlayGameProps {
 
 function PlayGame({ game, engine, follower }: PlayGameProps) {
   const { playerId, gameplay } = useServices();
+  const opponent = useOpponent(game);
   const [notice, setNotice] = useState<string>();
   const { gameId, moves } = game;
   const isBlack = playerId === game.blackPlayerId;
@@ -91,10 +93,10 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
     <BoardLayout
       heading={
         <>
-          <p className="text-muted">You play {isBlack ? "Black" : "White"}.</p>
+          <p className="text-muted">{`You play ${isBlack ? "Black" : "White"} against ${opponent.name}.`}</p>
           <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">
             <span role="status">
-              {describeGame(game, gameEnd, score, myColor)}
+              {describeGame(game, gameEnd, score, myColor, opponent)}
             </span>
           </h1>
         </>
@@ -117,6 +119,7 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
           {!gameEnd && (
             <MoveButtons
               isDisabled={!canMove}
+              opponentName={opponent.name}
               onPass={pass}
               onResign={resign}
             />
