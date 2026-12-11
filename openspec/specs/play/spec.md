@@ -191,3 +191,12 @@ A Placement that would be a Self-Capture SHALL be refused with the reason, witho
 
 - **WHEN** a Player chooses a Point where their Stones would have no Liberties
 - **THEN** they are told "That Placement would leave your Stones with no Liberties.", nothing is sent, and it is still their turn
+
+### Requirement: Explain Situational Superko
+
+A Placement that would break Situational Superko SHALL be refused with the reason, without being sent.
+
+#### Scenario: Retaking at once
+
+- **WHEN** a Player chooses a Point where their Stone would return the Board to an earlier state with the same Player's turn next
+- **THEN** they are told "That Placement would repeat an earlier Board.", nothing is sent, and it is still their turn

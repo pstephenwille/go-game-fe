@@ -476,3 +476,21 @@ test("Self-Capture is refused, with the reason", async () => {
   await expectText(YOUR_TURN);
   expect(services.received(placeStone)).toEqual([]);
 });
+
+test("a Placement that breaks Situational Superko is refused, with the reason", async () => {
+  setGame(
+    placement(1, 1, 2),
+    placement(2, 3, 1),
+    placement(3, 2, 1),
+    placement(4, 2, 2),
+    placement(5, 9, 9),
+    placement(6, 1, 1),
+  );
+  await openAsBlack();
+
+  await point(2, 1, "empty").click();
+
+  await expectText("That Placement would repeat an earlier Board.");
+  await expectText(YOUR_TURN);
+  expect(services.received(placeStone)).toEqual([]);
+});
