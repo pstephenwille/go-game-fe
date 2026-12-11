@@ -6,11 +6,13 @@ import type { GameRecord, Point } from "../services/gameplay.ts";
 import { useServices } from "../services/services.ts";
 import { Board } from "./board.tsx";
 import { BoardLayout } from "./board-layout.tsx";
-import { colorToMove, describeGame } from "./describe-game.ts";
+import { COLOR_NAMES } from "./color-names.ts";
+import { describeGame } from "./describe-game.ts";
 import type { GameFollower, Refusal } from "./game-follower.ts";
 import { MoveButtons } from "./move-buttons.tsx";
 import { PLACEMENT_PROBLEMS } from "./placement-problems.ts";
 import { ScoreTable } from "./score-table.tsx";
+import { readStanding } from "./standing.ts";
 import { useEngine } from "./use-engine.ts";
 import { useGame } from "./use-game.ts";
 import { useMakeMove } from "./use-make-move.ts";
@@ -51,11 +53,11 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
   const opponent = useOpponent(game);
   const [notice, setNotice] = useState<string>();
   const { gameId, moves } = game;
-  const isBlack = playerId === game.blackPlayerId;
-  const myColor = isBlack ? "black" : "white";
-  const gameEnd = engine.gameEnd(game);
-  const score = gameEnd?.reason === "passes" ? engine.score(game) : undefined;
-  const isMyTurn = !gameEnd && myColor === colorToMove(game);
+  const { myColor, gameEnd, score, isMyTurn } = readStanding(
+    engine,
+    game,
+    playerId,
+  );
   useTurnTitle(isMyTurn);
 
   const { makeMove, isSending } = useMakeMove(follower);
@@ -93,7 +95,7 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
     <BoardLayout
       heading={
         <>
-          <p className="text-muted">{`You play ${isBlack ? "Black" : "White"} against ${opponent.name}.`}</p>
+          <p className="text-muted">{`You play ${COLOR_NAMES[myColor]} against ${opponent.name}.`}</p>
           <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">
             <span role="status">
               {describeGame(game, gameEnd, score, myColor, opponent)}

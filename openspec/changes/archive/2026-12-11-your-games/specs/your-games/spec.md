@@ -1,0 +1,70 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: List a Player's Games
+
+A signed-in Player's home page SHALL list their Games, and choosing one SHALL open it.
+
+#### Scenario: Games listed
+
+- **WHEN** a Player opens the home page
+- **THEN** each of their Games shows the opponent, the Player's own Color, whose turn it is or who won, and the date it was last played
+
+#### Scenario: Opening a Game
+
+- **WHEN** a Player chooses a Game
+- **THEN** they see that Game
+
+#### Scenario: Opponent without a name
+
+- **WHEN** an opponent has no Player Name, or it cannot be read
+- **THEN** that Game is listed as against "Your friend"
+
+#### Scenario: No Games
+
+- **WHEN** a Player without Games opens the home page
+- **THEN** they are told "You have no Games yet." and can challenge a friend
+
+#### Scenario: Games do not load
+
+- **WHEN** the Games cannot be read
+- **THEN** the Player is told to reload the page, and can still challenge a friend
+
+#### Scenario: Returning to the tab
+
+- **WHEN** a Player returns to the tab after the opponent has moved
+- **THEN** the list shows that it is their turn
+
+### Requirement: Order the list
+
+The list SHALL show Games where it is the Player's turn first, then those where it is the opponent's, then finished ones. Within each, the most recently played SHALL be first.
+
+#### Scenario: One of each
+
+- **WHEN** a Player has a finished Game, one where it is the opponent's turn, and one where it is their own
+- **THEN** their own turn is first and the finished Game is last
+
+#### Scenario: Two of a kind
+
+- **WHEN** a Player has two finished Games
+- **THEN** the one played most recently is first
+
+### Requirement: Invite a Player to choose a name
+
+The home page SHALL invite a Player without a Player Name to choose one.
+
+#### Scenario: No name
+
+- **WHEN** a Player without a Player Name opens the home page
+- **THEN** they see "Your friends see you as "Your friend"." and "Choose a name", which opens Profile
+
+#### Scenario: Name chosen
+
+- **WHEN** a Player with a Player Name opens the home page
+- **THEN** they see no invitation
+
+#### Scenario: Not known
+
+- **WHEN** the Player's own name has not arrived or cannot be read
+- **THEN** they see no invitation

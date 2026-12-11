@@ -51,12 +51,18 @@ export interface GameRecord {
   moves: Move[];
 }
 
+export interface PlayedGame {
+  game: GameRecord;
+  lastPlayedAt: string;
+}
+
 export interface Connection {
   closed: Promise<void>;
   close(): void;
 }
 
 export interface Gameplay {
+  readGames(): Promise<PlayedGame[]>;
   readGame(gameId: string): Promise<GameRecord>;
   placeStone(
     gameId: string,
@@ -74,6 +80,11 @@ export function createGameplay(
   identityToken: () => Promise<string>,
 ): Gameplay {
   return {
+    async readGames() {
+      const reply = await send("GET", "/games");
+      return (reply as { games: PlayedGame[] }).games;
+    },
+
     readGame: (gameId) =>
       send("GET", `/games/${gameId}`) as Promise<GameRecord>,
 
