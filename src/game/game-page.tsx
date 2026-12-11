@@ -32,7 +32,7 @@ const PLACEMENT_PROBLEMS: Record<PlacementProblem, string> = {
 };
 
 export function GamePage() {
-  const { gameId } = useParams({ from: "/games/$gameId" });
+  const { gameId } = useParams({ from: "/players-only/games/$gameId" });
   const { game, refusal, isReconnecting, follower } = useGame(gameId);
   const { data: engine, isError: isEngineMissing } = useQuery({
     queryKey: ["engine"],

@@ -14,6 +14,7 @@ export default mergeConfig(
         "@aws-amplify/ui-react",
         "aws-amplify",
         "aws-amplify/auth",
+        "aws-amplify/utils",
         "@heroui/react",
         "@tanstack/react-query",
         "@tanstack/react-router",

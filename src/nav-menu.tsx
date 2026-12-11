@@ -1,23 +1,31 @@
 import { Button, Dropdown } from "@heroui/react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { useAccount } from "./accounts/account.ts";
+
+const LINK_STYLE = "rounded-lg px-4 py-2 font-medium hover:bg-default";
 
 interface NavMenuProps {
   signOut: () => void;
 }
 
 export function NavMenu({ signOut }: NavMenuProps) {
+  const { status } = useAccount();
   return (
     <nav aria-label="Main">
       <div className="hidden items-center gap-1 sm:flex">
-        <Link
-          to="/"
-          className="rounded-lg px-4 py-2 font-medium hover:bg-default"
-        >
+        <Link to="/" className={LINK_STYLE}>
           Home
         </Link>
-        <Button variant="ghost" onPress={signOut}>
-          Sign out
-        </Button>
+        {status === "visitor" && (
+          <Link to="/sign-in" className={LINK_STYLE}>
+            Sign in
+          </Link>
+        )}
+        {status === "player" && (
+          <Button variant="ghost" onPress={signOut}>
+            Sign out
+          </Button>
+        )}
       </div>
       <div className="sm:hidden">
         <PhoneMenu signOut={signOut} />
@@ -27,6 +35,7 @@ export function NavMenu({ signOut }: NavMenuProps) {
 }
 
 function PhoneMenu({ signOut }: NavMenuProps) {
+  const { status } = useAccount();
   const navigate = useNavigate();
   return (
     <Dropdown>
@@ -42,9 +51,19 @@ function PhoneMenu({ signOut }: NavMenuProps) {
           >
             Home
           </Dropdown.Item>
-          <Dropdown.Item className="min-h-11" onAction={signOut}>
-            Sign out
-          </Dropdown.Item>
+          {status === "visitor" && (
+            <Dropdown.Item
+              className="min-h-11"
+              onAction={() => navigate({ to: "/sign-in" })}
+            >
+              Sign in
+            </Dropdown.Item>
+          )}
+          {status === "player" && (
+            <Dropdown.Item className="min-h-11" onAction={signOut}>
+              Sign out
+            </Dropdown.Item>
+          )}
         </Dropdown.Menu>
       </Dropdown.Popover>
     </Dropdown>

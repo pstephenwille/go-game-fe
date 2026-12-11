@@ -1,22 +1,47 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { type Mock, vi } from "vitest";
 import { render } from "vitest-browser-react";
+import type { Account } from "../../src/accounts/account.ts";
 import { createAppRouter, Pages } from "../../src/pages.tsx";
 import { createServices } from "../../src/services/services.ts";
 import { FAKE_SETTINGS } from "./fake-services.ts";
 
-export async function openPage(
-  path: string,
-  playerId: string = crypto.randomUUID(),
-): Promise<{ path(): string; signOut: Mock<() => void> }> {
+interface OpenedPage {
+  path(): string;
+  signOut: Mock<() => void>;
+  become(account: Account): Promise<void>;
+}
+
+export const LOADING: Account = { status: "loading" };
+export const VISITOR: Account = { status: "visitor" };
+
+export function player(playerId: string = crypto.randomUUID()): Account {
   const services = createServices(FAKE_SETTINGS, {
     playerId,
     identityToken: async () => "identity-token",
   });
+  return { status: "player", services };
+}
+
+export function openPage(path: string, playerId?: string): Promise<OpenedPage> {
+  return openPageAs(player(playerId), path);
+}
+
+export async function openPageAs(
+  account: Account,
+  path: string,
+): Promise<OpenedPage> {
   const router = createAppRouter(
     createMemoryHistory({ initialEntries: [path] }),
   );
   const signOut = vi.fn<() => void>();
-  await render(<Pages router={router} services={services} signOut={signOut} />);
-  return { path: () => router.state.location.pathname, signOut };
+  const pagesFor = (current: Account) => (
+    <Pages router={router} account={current} signOut={signOut} />
+  );
+  const { rerender } = await render(pagesFor(account));
+  return {
+    path: () => router.state.location.pathname,
+    signOut,
+    become: (current) => rerender(pagesFor(current)),
+  };
 }

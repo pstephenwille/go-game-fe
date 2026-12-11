@@ -9,7 +9,9 @@ const ACCEPTANCE_CHECK_MILLISECONDS = 2000;
 const NETWORK_RETRIES = 3;
 
 export function ChallengePage() {
-  const { challengeId } = useParams({ from: "/challenges/$challengeId" });
+  const { challengeId } = useParams({
+    from: "/players-only/challenges/$challengeId",
+  });
   const { players } = useServices();
   const { data: challenge, error } = useQuery({
     queryKey: ["challenge", challengeId],

@@ -1,9 +1,6 @@
-import { useEffect, useState } from "react";
-import { identityToken, readPlayerId } from "./accounts/identity.ts";
-import { RequireSignIn } from "./accounts/require-sign-in.tsx";
-import { Message } from "./message.tsx";
+import { signOut } from "aws-amplify/auth";
+import { useSignedInAccount } from "./accounts/use-signed-in-account.ts";
 import { createAppRouter, Pages } from "./pages.tsx";
-import { createServices, type Services } from "./services/services.ts";
 import type { Settings } from "./settings.ts";
 
 const router = createAppRouter();
@@ -13,30 +10,8 @@ interface AppProps {
 }
 
 export function App({ settings }: AppProps) {
+  const account = useSignedInAccount(settings);
   return (
-    <RequireSignIn>
-      {(signOut) => <SignedInApp settings={settings} signOut={signOut} />}
-    </RequireSignIn>
+    <Pages router={router} account={account} signOut={() => void signOut()} />
   );
-}
-
-interface SignedInAppProps extends AppProps {
-  signOut: () => void;
-}
-
-function SignedInApp({ settings, signOut }: SignedInAppProps) {
-  const [services, setServices] = useState<Services>();
-  const [failure, setFailure] = useState<unknown>();
-
-  useEffect(() => {
-    readPlayerId().then(
-      (playerId) =>
-        setServices(createServices(settings, { playerId, identityToken })),
-      setFailure,
-    );
-  }, [settings]);
-
-  if (failure) throw failure;
-  if (!services) return <Message>Loading…</Message>;
-  return <Pages router={router} services={services} signOut={signOut} />;
 }
