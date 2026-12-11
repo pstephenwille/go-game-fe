@@ -1,8 +1,9 @@
-import type { Score, Stone } from "@pstephenwille/go-game-engine";
+import type { GameRecord, Score, Stone } from "@pstephenwille/go-game-engine";
 import { useRef, useState } from "react";
 import { Message } from "../message.tsx";
-import type { GameRecord, Point } from "../services/gameplay.ts";
+import type { Point } from "../services/gameplay.ts";
 import type { Color } from "../services/players.ts";
+import { COLOR_NAMES } from "./color-names.ts";
 
 const STAR_POINTS_BY_BOARD_SIZE: Record<number, Point[]> = {
   9: [
@@ -22,11 +23,6 @@ const STONE_FILLS: Record<Color, string> = {
 const MARK_COLORS: Record<Color, string> = {
   black: "#f4f2ed",
   white: "#2b2826",
-};
-
-const COLOR_NAMES: Record<Color, string> = {
-  black: "Black",
-  white: "White",
 };
 
 const SURROUNDED_MARK_FILLS: Record<Color, string> = {

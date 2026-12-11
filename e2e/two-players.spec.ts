@@ -38,8 +38,10 @@ test("two Players meet through a Challenge and play to a winner", async ({
   const friend = await (await browser.newContext()).newPage();
 
   await creator.goto("/");
-  await signIn(creator, creatorAccount);
+  await creator.getByRole("button", EMPTY_CENTER).click();
+  await expect(creator.getByRole("button", BLACK_CENTER)).toBeVisible();
   await creator.getByRole("button", { name: "Challenge a friend" }).click();
+  await signIn(creator, creatorAccount);
   const link = await creator.getByLabel("Link for your friend").inputValue();
 
   await friend.goto(link);
@@ -93,6 +95,7 @@ test("two Players meet through a Challenge and play to a winner", async ({
 
   await black.getByRole("button", { name: "Sign out" }).click();
   await expect(
-    black.getByRole("button", { name: "Sign in", exact: true }),
+    black.getByRole("link", { name: "Sign in", exact: true }),
   ).toBeVisible();
+  await expect(black.getByRole("button", EMPTY_CENTER)).toBeVisible();
 });

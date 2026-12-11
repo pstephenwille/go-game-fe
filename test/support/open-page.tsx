@@ -8,6 +8,7 @@ import { FAKE_SETTINGS } from "./fake-services.ts";
 
 interface OpenedPage {
   path(): string;
+  goBack(): void;
   signOut: Mock<() => void>;
   become(account: Account): Promise<void>;
 }
@@ -41,6 +42,7 @@ export async function openPageAs(
   const { rerender } = await render(pagesFor(account));
   return {
     path: () => router.state.location.pathname,
+    goBack: () => router.history.back(),
     signOut,
     become: (current) => rerender(pagesFor(current)),
   };

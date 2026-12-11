@@ -8,12 +8,17 @@ Takes a Player around the site from any page, on a phone or a computer.
 
 ### Requirement: Nav menu
 
-Every page SHALL offer a signed-in Player a menu with Home and Sign out.
+Every page SHALL offer a menu with Home and, for a signed-in Player, Sign out, or for a visitor, Sign in.
 
 #### Scenario: Going home
 
 - **WHEN** a Player chooses Home from any page
 - **THEN** they see the home page
+
+#### Scenario: Visitor
+
+- **WHEN** a signed-out visitor opens the menu
+- **THEN** it offers Sign in, and not Sign out
 
 #### Scenario: Wide screen
 

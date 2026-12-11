@@ -1,0 +1,78 @@
+import { Button } from "@heroui/react";
+import type { Engine } from "@pstephenwille/go-game-engine";
+import { ChallengeButton } from "../challenges/challenge-button.tsx";
+import { Board } from "../game/board.tsx";
+import { BoardLayout } from "../game/board-layout.tsx";
+import { colorToMove } from "../game/describe-game.ts";
+import { ScoreTable } from "../game/score-table.tsx";
+import { useEngine } from "../game/use-engine.ts";
+import { Message } from "../message.tsx";
+import { describePractice } from "./describe-practice.ts";
+import { usePracticeBoard } from "./use-practice-board.ts";
+
+export function LandingPage() {
+  const { engine, isEngineMissing } = useEngine();
+  if (isEngineMissing) {
+    return <Message>The Board didn't load. Reload the page.</Message>;
+  }
+  if (!engine) return <Message>Loading…</Message>;
+  return <Welcome engine={engine} />;
+}
+
+function Welcome({ engine }: { engine: Engine }) {
+  const { record, notice, score, placeStone, pass, startOver } =
+    usePracticeBoard(engine);
+  return (
+    <BoardLayout
+      heading={
+        <div className="flex flex-col items-start gap-4">
+          <h1 className="text-3xl font-semibold tracking-tight">
+            Play Go with a friend
+          </h1>
+          <p className="text-muted">
+            Send a friend a link, then play together in your browsers.
+          </p>
+          <ChallengeButton />
+          <p className="lg:pt-6">
+            Try it now. You place the Stones for both sides.
+          </p>
+          <p role="status" className="text-xl font-semibold tracking-tight">
+            {describePractice(record, score)}
+          </p>
+        </div>
+      }
+      board={
+        <>
+          <Board
+            game={record}
+            stones={engine.stonesOnBoard(record)}
+            score={score}
+            colorToPlace={score ? undefined : colorToMove(record)}
+            onChoose={placeStone}
+          />
+          {notice && <Message>{notice}</Message>}
+        </>
+      }
+      controls={
+        <div className="flex flex-col gap-5">
+          {score && <ScoreTable score={score} />}
+          <div className="flex gap-3">
+            {!score && (
+              <Button size="lg" variant="secondary" onPress={pass}>
+                Pass
+              </Button>
+            )}
+            <Button
+              size="lg"
+              variant="secondary"
+              isDisabled={record.moves.length === 0}
+              onPress={startOver}
+            >
+              Start over
+            </Button>
+          </div>
+        </div>
+      }
+    />
+  );
+}
