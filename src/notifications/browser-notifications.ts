@@ -1,15 +1,16 @@
-import type { AlertSubscription, Gameplay } from "../services/gameplay.ts";
+import type {
+  Gameplay,
+  NotificationSubscription,
+} from "../services/gameplay.ts";
 
-const WORKER_PATH = "/alerts-worker.js";
+const WORKER_PATH = "/notifications-worker.js";
 
-export type AlertPermission = NotificationPermission;
-
-/** This browser's Alerts, which the browser and Gameplay must agree on. */
-export interface BrowserAlerts {
+/** This browser's Notifications, which the browser and Gameplay must agree on. */
+export interface BrowserNotifications {
   areSupported(): boolean;
   areBlocked(): boolean;
   areOn(): Promise<boolean>;
-  turnOn(): Promise<AlertPermission>;
+  turnOn(): Promise<NotificationPermission>;
   turnOff(): Promise<void>;
   saveAgain(): Promise<void>;
 }
@@ -28,19 +29,19 @@ async function subscribe(publicKey: string): Promise<PushSubscription> {
   });
 }
 
-function describe(subscription: PushSubscription): AlertSubscription {
+function describe(subscription: PushSubscription): NotificationSubscription {
   const { keys } = subscription.toJSON();
-  if (!keys) throw new Error("The browser gave no keys for its Alerts");
+  if (!keys) throw new Error("The browser gave no keys for its Notifications");
   return {
     endpoint: subscription.endpoint,
     keys: { p256dh: keys.p256dh, auth: keys.auth },
   };
 }
 
-export function createBrowserAlerts(
+export function createBrowserNotifications(
   gameplay: Gameplay,
   publicKey: string,
-): BrowserAlerts {
+): BrowserNotifications {
   const areSupported = () =>
     Boolean(
       navigator.serviceWorker && window.PushManager && window.Notification,
@@ -58,7 +59,7 @@ export function createBrowserAlerts(
       if (permission !== "granted") return permission;
       const subscription = await subscribe(publicKey);
       try {
-        await gameplay.turnOnAlerts(describe(subscription));
+        await gameplay.turnOnNotifications(describe(subscription));
       } catch (error) {
         await subscription.unsubscribe();
         throw error;
@@ -71,12 +72,13 @@ export function createBrowserAlerts(
       const subscription = areSupported() ? await findSubscription() : null;
       if (!subscription) return;
       await subscription.unsubscribe();
-      await gameplay.turnOffAlerts(subscription.endpoint);
+      await gameplay.turnOffNotifications(subscription.endpoint);
     },
 
     async saveAgain() {
       const subscription = await findSubscription();
-      if (subscription) await gameplay.turnOnAlerts(describe(subscription));
+      if (subscription)
+        await gameplay.turnOnNotifications(describe(subscription));
     },
   };
 }

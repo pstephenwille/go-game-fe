@@ -1,19 +1,20 @@
 import { Switch } from "@heroui/react";
-import { describeProblem } from "../alerts/alert-problem.ts";
+import { describeProblem } from "../notifications/notification-problem.ts";
 import {
-  useAlerts,
-  useTurnOffAlerts,
-  useTurnOnAlerts,
-} from "../alerts/use-alerts.ts";
+  useNotifications,
+  useTurnOffNotifications,
+  useTurnOnNotifications,
+} from "../notifications/use-notifications.ts";
 import { useServices } from "../services/services.ts";
 
-export function AlertSwitch() {
-  const { alerts } = useServices();
-  const { data: areOn } = useAlerts();
-  const turnOn = useTurnOnAlerts();
-  const turnOff = useTurnOffAlerts();
+export function NotificationSwitch() {
+  const { notifications } = useServices();
+  const { data: areOn } = useNotifications();
+  const turnOn = useTurnOnNotifications();
+  const turnOff = useTurnOffNotifications();
 
-  if (!alerts.areSupported()) return <p>This browser can't show alerts.</p>;
+  if (!notifications.areSupported())
+    return <p>This browser can't show notifications.</p>;
 
   const isBusy = areOn === undefined || turnOn.isPending || turnOff.isPending;
   return (
@@ -30,7 +31,7 @@ export function AlertSwitch() {
           <Switch.Control>
             <Switch.Thumb />
           </Switch.Control>
-          Alert me in this browser
+          Notify me in this browser
         </Switch.Content>
       </Switch>
       <p className="text-muted">

@@ -37,7 +37,10 @@ export default $config({
           withoutTrailingSlash,
         ),
         VITE_GAMEPLAY_WEBSOCKET_URL: published("gameplay", "websocket-url"),
-        VITE_ALERT_PUBLIC_KEY: published("gameplay", "alert-public-key"),
+        VITE_NOTIFICATION_PUBLIC_KEY: published(
+          "gameplay",
+          "notification-public-key",
+        ),
         VITE_USER_POOL_ID: published("players", "user-pool-id"),
         VITE_WEB_CLIENT_ID: published("players", "web-client-id"),
       },

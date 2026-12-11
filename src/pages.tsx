@@ -17,7 +17,6 @@ import {
   useAccount,
 } from "./accounts/account.ts";
 import { RequireSignIn } from "./accounts/require-sign-in.tsx";
-import type { BrowserAlerts } from "./alerts/browser-alerts.ts";
 import { ChallengePage } from "./challenges/challenge-page.tsx";
 import { NewChallengePage } from "./challenges/new-challenge-page.tsx";
 import { GamePage } from "./game/game-page.tsx";
@@ -25,6 +24,7 @@ import { HomePage } from "./home/home-page.tsx";
 import { LandingPage } from "./landing/landing-page.tsx";
 import { Message } from "./message.tsx";
 import { NavMenu } from "./nav-menu.tsx";
+import type { BrowserNotifications } from "./notifications/browser-notifications.ts";
 import { ProfilePage } from "./profile/profile-page.tsx";
 
 const STOPPING_PATIENCE_MILLISECONDS = 2000;
@@ -104,7 +104,7 @@ function Layout() {
 
   async function leave() {
     if (account.status === "player") {
-      await stopAlerts(account.services.alerts);
+      await stopNotifications(account.services.notifications);
     }
     void navigate({ to: "/" });
     signOut();
@@ -126,12 +126,14 @@ function Layout() {
 }
 
 /** Never keeps a Player from signing out, as the browser's own part is done first. */
-async function stopAlerts(alerts: BrowserAlerts): Promise<void> {
+async function stopNotifications(
+  notifications: BrowserNotifications,
+): Promise<void> {
   const patience = new Promise((resolve) =>
     setTimeout(resolve, STOPPING_PATIENCE_MILLISECONDS),
   );
   await Promise.race([
-    alerts.turnOff().catch((error) => console.error(error)),
+    notifications.turnOff().catch((error) => console.error(error)),
     patience,
   ]);
 }

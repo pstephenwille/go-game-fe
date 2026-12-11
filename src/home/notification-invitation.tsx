@@ -1,26 +1,26 @@
 import { Button } from "@heroui/react";
 import { useState } from "react";
-import { describeProblem } from "../alerts/alert-problem.ts";
+import { describeProblem } from "../notifications/notification-problem.ts";
 import {
-  useAlerts,
-  useSaveAlertsAgain,
-  useTurnOnAlerts,
-} from "../alerts/use-alerts.ts";
+  useNotifications,
+  useSaveNotificationsAgain,
+  useTurnOnNotifications,
+} from "../notifications/use-notifications.ts";
 import { useServices } from "../services/services.ts";
 
-const DISMISSED_KEY = "alert-invitation-dismissed";
+const DISMISSED_KEY = "notification-invitation-dismissed";
 
-export function AlertInvitation() {
-  const { alerts } = useServices();
-  const { data: areOn } = useAlerts();
-  const turnOn = useTurnOnAlerts();
+export function NotificationInvitation() {
+  const { notifications } = useServices();
+  const { data: areOn } = useNotifications();
+  const turnOn = useTurnOnNotifications();
   const [isDismissed, setIsDismissed] = useState(
     () => localStorage.getItem(DISMISSED_KEY) !== null,
   );
   const [wasBlocked] = useState(
-    () => alerts.areSupported() && alerts.areBlocked(),
+    () => notifications.areSupported() && notifications.areBlocked(),
   );
-  useSaveAlertsAgain(areOn === true);
+  useSaveNotificationsAgain(areOn === true);
 
   function dismiss() {
     localStorage.setItem(DISMISSED_KEY, "yes");
@@ -31,11 +31,11 @@ export function AlertInvitation() {
   return (
     <div className="flex w-full flex-wrap items-center justify-between gap-3 rounded-lg bg-default px-4 py-3">
       <p role="status">
-        {describeProblem(turnOn) ?? "Get an alert when it's your turn."}
+        {describeProblem(turnOn) ?? "Get a notification when it's your turn."}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button isDisabled={turnOn.isPending} onPress={() => turnOn.mutate()}>
-          Turn on alerts
+          Turn on notifications
         </Button>
         <Button variant="ghost" onPress={dismiss}>
           Not now

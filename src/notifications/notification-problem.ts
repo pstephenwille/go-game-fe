@@ -1,7 +1,5 @@
-import type { AlertPermission } from "./browser-alerts.ts";
-
 interface AttemptToTurnOn {
-  data: AlertPermission | undefined;
+  data: NotificationPermission | undefined;
   isError: boolean;
 }
 
@@ -10,7 +8,7 @@ export function describeProblem({
   isError,
 }: AttemptToTurnOn): string | undefined {
   if (data === "denied") {
-    return "Your browser is blocking alerts. Allow them for this site in its settings.";
+    return "Your browser is blocking notifications. Allow them for this site in its settings.";
   }
   if (isError) return "That didn't work. Try again.";
   return undefined;

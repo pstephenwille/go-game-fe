@@ -13,7 +13,7 @@ interface FakeSubscription {
   unsubscribe(): Promise<boolean>;
 }
 
-/** Stands in for what a browser offers for Alerts, as the test browser can't receive them. */
+/** Stands in for what a browser offers for Notifications, as the test browser can't receive them. */
 export class FakePush {
   permission: Permission = "default";
   answerToPrompt: Permission = "granted";
@@ -47,7 +47,7 @@ export class FakePush {
     } as unknown as ServiceWorkerContainer);
   }
 
-  /** Puts the browser in the state it is in after a Player turns Alerts on. */
+  /** Puts the browser in the state it is in after a Player turns Notifications on. */
   turnOn(): FakeSubscription {
     const endpoint = `https://fcm.googleapis.com/fcm/send/${crypto.randomUUID()}`;
     this.permission = "granted";
