@@ -31,7 +31,7 @@ async function signIn(page: Page, { email, password }: Account) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
-test("two Players meet through a Challenge, and one sees the other's Stone", async ({
+test("two Players meet through a Challenge, and one captures the other's Stone", async ({
   browser,
 }) => {
   const creator = await (await browser.newContext()).newPage();
@@ -62,6 +62,25 @@ test("two Players meet through a Challenge, and one sees the other's Stone", asy
 
   await white.reload();
   await expect(white.getByRole("button", BLACK_CENTER)).toBeVisible();
+
+  const turns = [
+    { player: white, point: "Column 1, row 1" },
+    { player: black, point: "Column 2, row 1" },
+    { player: white, point: "Column 9, row 9" },
+    { player: black, point: "Column 1, row 2" },
+  ];
+  for (const { player, point } of turns) {
+    await expect(player.getByText(YOUR_TURN)).toBeVisible();
+    await player.getByRole("button", { name: `${point}, empty` }).click();
+  }
+  for (const player of [black, white]) {
+    await expect(
+      player.getByRole("button", { name: "Column 1, row 2, black stone" }),
+    ).toBeVisible();
+    await expect(
+      player.getByRole("button", { name: "Column 1, row 1, empty" }),
+    ).toBeVisible();
+  }
 
   await black.getByRole("button", { name: "Sign out" }).click();
   await expect(

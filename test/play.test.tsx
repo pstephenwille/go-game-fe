@@ -417,3 +417,62 @@ test("nothing is previewed under the mouse on the opponent's turn", async () => 
 
   expect(previewAt(4, 4).elements()).toHaveLength(0);
 });
+
+const cornerCapture = [
+  placement(1, 2, 1),
+  placement(2, 1, 1),
+  placement(3, 1, 2),
+];
+
+test("a Player's Capture removes the opponent's Stone", async () => {
+  setGame(...cornerCapture.slice(0, 2));
+  services.answer(placeStone, { status: 201, body: cornerCapture[2] });
+  await openAsBlack();
+  await expect.element(point(1, 1, "white stone")).toBeVisible();
+
+  await point(1, 2, "empty").click();
+
+  await expect.element(point(1, 1, "empty")).toBeVisible();
+  await expect.element(point(1, 2, "black stone")).toBeVisible();
+});
+
+test("an opponent's Capture removes the Player's Stone", async () => {
+  setGame(...cornerCapture.slice(0, 2));
+  await openAsWhite();
+  await expect.element(point(1, 1, "white stone")).toBeVisible();
+
+  announce(cornerCapture[2]);
+
+  await expect.element(point(1, 1, "empty")).toBeVisible();
+});
+
+test("a Game opened after a Capture shows it", async () => {
+  setGame(...cornerCapture);
+
+  await openAsWhite();
+
+  await expect.element(point(2, 1, "black stone")).toBeVisible();
+  await expect.element(point(1, 1, "empty")).toBeVisible();
+});
+
+test("a Stone can be placed where one was captured", async () => {
+  const played = [...cornerCapture, placement(4, 9, 9)];
+  setGame(...played);
+  services.answer(placeStone, { status: 201, body: placement(5, 1, 1) });
+  await openAsBlack();
+
+  await point(1, 1, "empty").click();
+
+  await expect.element(point(1, 1, "black stone")).toBeVisible();
+});
+
+test("Self-Capture is refused, with the reason", async () => {
+  setGame(placement(1, 2, 1), placement(2, 9, 9), placement(3, 1, 2));
+  await openAsWhite();
+
+  await point(1, 1, "empty").click();
+
+  await expectText("That Placement would leave your Stones with no Liberties.");
+  await expectText(YOUR_TURN);
+  expect(services.received(placeStone)).toEqual([]);
+});
