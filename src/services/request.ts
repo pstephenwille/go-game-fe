@@ -1,3 +1,4 @@
+const NO_CONTENT = 204;
 const NETWORK_RETRIES = 3;
 const PROBLEM_MEDIA_TYPES = ["application/problem+json", "application/json"];
 
@@ -31,7 +32,7 @@ async function readProblemCode(response: Response): Promise<string> {
 }
 
 export type SendRequest = (
-  method: "GET" | "POST" | "PUT",
+  method: "GET" | "POST" | "PUT" | "DELETE",
   path: string,
   body?: object,
 ) => Promise<unknown>;
@@ -49,6 +50,7 @@ export function createSender(
       },
       body: body && JSON.stringify(body),
     });
+    if (response.status === NO_CONTENT) return undefined;
     if (response.ok) return response.json();
     if (response.status >= 500) {
       throw new Error(`The service answered ${response.status}`);

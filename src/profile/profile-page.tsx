@@ -1,5 +1,6 @@
 import { Message } from "../message.tsx";
 import { useServices } from "../services/services.ts";
+import { AlertSwitch } from "./alert-switch.tsx";
 import { PlayerNameForm } from "./player-name-form.tsx";
 import { usePlayer } from "./use-player.ts";
 
@@ -17,6 +18,10 @@ export function ProfilePage() {
           <dd className="text-muted">Only you can see this.</dd>
         </dl>
         <PlayerNameForm currentName={player.playerName ?? ""} />
+        <section className="flex max-w-full flex-col gap-1">
+          <h2 className="font-medium">Alerts</h2>
+          <AlertSwitch />
+        </section>
       </>
     );
   }

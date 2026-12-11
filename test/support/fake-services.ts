@@ -16,7 +16,10 @@ export const FAKE_SETTINGS: Settings = {
   gameplayWebsocketUrl: "wss://live.test",
   userPoolId: "us-east-1_test",
   webClientId: "test-client",
+  alertPublicKey: "test-key",
 };
+
+const NO_CONTENT = 204;
 
 interface Answer {
   status: number;
@@ -25,6 +28,7 @@ interface Answer {
 
 interface ReceivedRequest {
   name: string;
+  query: string;
   body: unknown;
   authorization: string | null;
 }
@@ -97,7 +101,7 @@ export class FakeServices {
   }
 
   private async respond(request: Request): Promise<Response> {
-    const { host, pathname } = new URL(request.url);
+    const { host, pathname, search } = new URL(request.url);
     const service: Service | undefined = HOSTS[host as keyof typeof HOSTS];
     if (!service) throw new Error(`Nothing is at ${request.url}`);
 
@@ -109,6 +113,7 @@ export class FakeServices {
     }
     this.requests.push({
       name,
+      query: search,
       body: requestBody,
       authorization: request.headers.get("authorization"),
     });
@@ -118,6 +123,8 @@ export class FakeServices {
     const { status, body } = answer;
     assertResponse(service, request.method, pathname, status, body);
     await this.held.get(name);
-    return Response.json(body, { status });
+    return status === NO_CONTENT
+      ? new Response(null, { status })
+      : Response.json(body, { status });
   }
 }
