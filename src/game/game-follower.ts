@@ -2,7 +2,7 @@ import type {
   Connection,
   Gameplay,
   GameRecord,
-  Placement,
+  Move,
 } from "../services/gameplay.ts";
 import { isProblem } from "../services/request.ts";
 
@@ -35,7 +35,7 @@ export class GameFollower {
   private readonly gameId: string;
   private readonly onChange: (view: GameView) => void;
   private readonly startedAt = Date.now();
-  private readonly placements = new Map<number, Placement>();
+  private readonly latestMoves = new Map<number, Move>();
   private view: GameView = { isReconnecting: false };
   private connection?: Connection;
   private isStopped = false;
@@ -51,7 +51,7 @@ export class GameFollower {
   }
 
   /**
-   * Connects before reading, so that no Stone falls between the two. Reads even
+   * Connects before reading, so that no Move falls between the two. Reads even
    * when the connection is refused, because only the reply says why.
    */
   async follow(): Promise<void> {
@@ -89,21 +89,19 @@ export class GameFollower {
     }
   }
 
-  async add(placement: Placement): Promise<void> {
-    this.placements.set(placement.moveNumber, placement);
+  async add(move: Move): Promise<void> {
+    this.latestMoves.set(move.moveNumber, move);
     const { game } = this.view;
     if (!game) return;
     this.showLongest(game);
-    const isMissingStones =
-      placement.moveNumber > (this.view.game?.moves.length ?? 0);
-    if (isMissingStones) await this.refresh();
+    const isMissingMoves =
+      move.moveNumber > (this.view.game?.moves.length ?? 0);
+    if (isMissingMoves) await this.refresh();
   }
 
   private async connect(): Promise<Connection | undefined> {
     try {
-      return await this.gameplay.connect(this.gameId, (placement) =>
-        this.add(placement),
-      );
+      return await this.gameplay.connect(this.gameId, (move) => this.add(move));
     } catch (error) {
       console.warn(error);
       return undefined;
@@ -115,10 +113,10 @@ export class GameFollower {
     const isBehind =
       current !== undefined && candidate.moves.length < current.moves.length;
     const moves = [...(isBehind ? current : candidate).moves];
-    let next = this.placements.get(moves.length + 1);
+    let next = this.latestMoves.get(moves.length + 1);
     while (next) {
       moves.push(next);
-      next = this.placements.get(moves.length + 1);
+      next = this.latestMoves.get(moves.length + 1);
     }
     this.show({ game: { ...candidate, moves } });
   }

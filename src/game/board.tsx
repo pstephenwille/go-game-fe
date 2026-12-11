@@ -56,7 +56,7 @@ export function Board({ game, stones, colorToPlace, onChoose }: BoardProps) {
   const { boardSize, moves } = game;
   const [preview, setPreview] = useState<Preview>();
   const pressedWith = useRef<string>(undefined);
-  const lastPoint = moves.at(-1)?.point;
+  const lastPoint = moves.findLast((move) => move.type === "placement")?.point;
   const isPreviewCurrent =
     colorToPlace !== undefined && preview?.moveCount === moves.length;
   const previewedPoint = isPreviewCurrent ? preview?.point : undefined;

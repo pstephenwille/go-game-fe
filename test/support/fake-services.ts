@@ -1,10 +1,6 @@
 import { vi } from "vitest";
 import type { Settings } from "../../src/settings.ts";
-import {
-  assertRequest,
-  assertResponse,
-  assertStonePlaced,
-} from "./contracts.ts";
+import { assertEvent, assertRequest, assertResponse } from "./contracts.ts";
 import { FakeConnection } from "./fake-connection.ts";
 
 const HOSTS = {
@@ -43,6 +39,7 @@ export class FakeServices {
   readonly connections: FakeConnection[] = [];
   acceptsConnections = true;
   private readonly answers = new Map<string, Answer>();
+  private readonly held = new Map<string, Promise<void>>();
 
   constructor() {
     const connections = this.connections;
@@ -72,12 +69,22 @@ export class FakeServices {
     this.answers.set(request, { status, body });
   }
 
+  /** Delays the reply to a request until the returned function is called. */
+  hold(request: string): () => void {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    this.held.set(request, promise);
+    return () => {
+      this.held.delete(request);
+      resolve();
+    };
+  }
+
   received(name: string): ReceivedRequest[] {
     return this.requests.filter((request) => request.name === name);
   }
 
-  announce(event: object): void {
-    assertStonePlaced(event);
+  announce(event: { type: string; [field: string]: unknown }): void {
+    assertEvent(event);
     for (const connection of this.connections) connection.receive(event);
   }
 
@@ -104,6 +111,7 @@ export class FakeServices {
     if (!answer) throw new Error(`No answer was set for ${name}`);
     const { status, body } = answer;
     assertResponse(service, request.method, pathname, status, body);
+    await this.held.get(name);
     return Response.json(body, { status });
   }
 }
