@@ -8,13 +8,20 @@ import {
   Outlet,
   type RouterHistory,
   RouterProvider,
+  useNavigate,
 } from "@tanstack/react-router";
 import { useState } from "react";
-import { type Account, AccountContext } from "./accounts/account.ts";
+import {
+  type Account,
+  AccountContext,
+  useAccount,
+} from "./accounts/account.ts";
 import { RequireSignIn } from "./accounts/require-sign-in.tsx";
 import { ChallengePage } from "./challenges/challenge-page.tsx";
 import { HomePage } from "./challenges/home-page.tsx";
+import { NewChallengePage } from "./challenges/new-challenge-page.tsx";
 import { GamePage } from "./game/game-page.tsx";
+import { LandingPage } from "./landing/landing-page.tsx";
 import { Message } from "./message.tsx";
 import { NavMenu } from "./nav-menu.tsx";
 
@@ -38,16 +45,21 @@ const playersOnlyRoute = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/",
+    component: Home,
+  }),
   playersOnlyRoute.addChildren([
-    createRoute({
-      getParentRoute: () => playersOnlyRoute,
-      path: "/",
-      component: HomePage,
-    }),
     createRoute({
       getParentRoute: () => playersOnlyRoute,
       path: "/sign-in",
       component: GoHome,
+    }),
+    createRoute({
+      getParentRoute: () => playersOnlyRoute,
+      path: "/challenges/new",
+      component: NewChallengePage,
     }),
     createRoute({
       getParentRoute: () => playersOnlyRoute,
@@ -62,19 +74,36 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 
+function Home() {
+  const { status } = useAccount();
+  if (status === "visitor") return <LandingPage />;
+  return (
+    <RequireSignIn>
+      <HomePage />
+    </RequireSignIn>
+  );
+}
+
 function GoHome() {
   return <Navigate to="/" replace />;
 }
 
 function Layout() {
   const { signOut } = rootRoute.useRouteContext();
+  const navigate = useNavigate();
+
+  function leave() {
+    void navigate({ to: "/" });
+    signOut();
+  }
+
   return (
     <>
       <header className="flex items-center justify-between border-b border-border bg-surface py-2 pr-1 pl-3 sm:px-8">
         <Link to="/" className="text-2xl font-bold tracking-tight">
           Go
         </Link>
-        <NavMenu signOut={signOut} />
+        <NavMenu signOut={leave} />
       </header>
       <main className="mx-auto flex max-w-5xl flex-col items-start gap-6 px-3 py-6 sm:px-8 sm:py-10">
         <Outlet />

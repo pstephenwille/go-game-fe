@@ -51,6 +51,17 @@ test("a visitor is offered Sign in instead of Sign out", async () => {
   expect(page.getByText("Sign out").query()).toBeNull();
 });
 
+test("signing out leads to the landing page", async () => {
+  await useComputerScreen();
+  const app = await openPage(challengePath);
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await app.become(VISITOR);
+
+  await expect.element(page.getByText("Black's turn.")).toBeVisible();
+  expect(app.path()).toBe("/");
+});
+
 test("a visitor on a phone is offered Sign in too", async () => {
   await usePhoneScreen();
   const app = await openPageAs(VISITOR, "/somewhere");

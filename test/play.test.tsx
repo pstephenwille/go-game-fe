@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { type Locator, page, userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
+import { point, touch } from "./support/board.ts";
 import { FakeServices, problem } from "./support/fake-services.ts";
 import { openPage } from "./support/open-page.tsx";
 
@@ -84,14 +85,6 @@ function openAsWhite() {
   return openPage(gamePath, whitePlayerId);
 }
 
-function point(column: number, row: number, contents: string) {
-  return page.getByRole("button", {
-    name: new RegExp(
-      `^Column ${column}, row ${row}, ${contents}(, last placed)?$`,
-    ),
-  });
-}
-
 const passButton = () => page.getByRole("button", { name: "Pass" });
 const resignButton = () => page.getByRole("button", { name: "Resign" });
 const confirmation = () => page.getByRole("alertdialog");
@@ -108,14 +101,6 @@ const PREVIEW_OPACITY = "0.55";
 
 function previewAt(column: number, row: number) {
   return point(column, row, "empty").getByTestId("preview");
-}
-
-/** The test browser has no touchscreen, so this sends what one would. */
-function touch(locator: Locator): void {
-  const element = locator.element();
-  const press = { bubbles: true, pointerType: "touch" };
-  element.dispatchEvent(new PointerEvent("pointerdown", press));
-  element.dispatchEvent(new PointerEvent("click", press));
 }
 
 beforeEach(() => {

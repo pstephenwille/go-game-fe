@@ -1,5 +1,4 @@
-import type { GameEnd, Score } from "@pstephenwille/go-game-engine";
-import type { GameRecord } from "../services/gameplay.ts";
+import type { GameEnd, GameRecord, Score } from "@pstephenwille/go-game-engine";
 import type { Color } from "../services/players.ts";
 
 export function colorToMove({ moves }: GameRecord): Color {

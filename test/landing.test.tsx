@@ -1,0 +1,215 @@
+import { beforeEach, expect, test } from "vitest";
+import { page } from "vitest/browser";
+import { point, touch } from "./support/board.ts";
+import { FakeServices } from "./support/fake-services.ts";
+import {
+  LOADING,
+  openPage,
+  openPageAs,
+  player,
+  VISITOR,
+} from "./support/open-page.tsx";
+
+let services: FakeServices;
+
+const board = () => page.getByRole("button", { name: /^Column/ });
+const challengeButton = () =>
+  page.getByRole("button", { name: "Challenge a friend" });
+
+const passButton = () => page.getByRole("button", { name: "Pass" });
+const startOverButton = () => page.getByRole("button", { name: "Start over" });
+
+async function expectText(text: string): Promise<void> {
+  await expect.element(page.getByText(text)).toBeVisible();
+}
+
+function openLandingPage() {
+  return openPageAs(VISITOR, "/");
+}
+
+beforeEach(() => {
+  services = new FakeServices();
+});
+
+test("a visitor sees what the site is for, and an empty Board", async () => {
+  await openLandingPage();
+
+  await expect
+    .element(page.getByRole("heading", { name: "Play Go with a friend" }))
+    .toBeVisible();
+  await expect.element(challengeButton()).toBeVisible();
+  await expectText("Black's turn.");
+  await expect.element(point(5, 5, "empty")).toBeVisible();
+  expect(board().elements()).toHaveLength(81);
+  expect(page.getByLabelText("Email").query()).toBeNull();
+});
+
+test("a Player sees their own home page instead", async () => {
+  await openPage("/");
+
+  await expect.element(challengeButton()).toBeVisible();
+  expect(board().elements()).toHaveLength(0);
+});
+
+test("neither home page shows before the site knows who is signed in", async () => {
+  await openPageAs(LOADING, "/");
+
+  await expectText("Loading…");
+  expect(challengeButton().query()).toBeNull();
+});
+
+test("a visitor places Stones for both sides", async () => {
+  await openLandingPage();
+
+  await point(5, 5, "empty").click();
+  await expect.element(point(5, 5, "black stone")).toBeVisible();
+  await expectText("White's turn.");
+
+  await point(6, 5, "empty").click();
+  await expect.element(point(6, 5, "white stone")).toBeVisible();
+  await expectText("Black's turn.");
+  expect(services.requests).toEqual([]);
+});
+
+test("a Capture removes the Stone", async () => {
+  await openLandingPage();
+
+  await point(2, 1, "empty").click();
+  await point(1, 1, "empty").click();
+  await point(1, 2, "empty").click();
+
+  await expect.element(point(1, 1, "empty")).toBeVisible();
+  await expect.element(point(1, 2, "black stone")).toBeVisible();
+});
+
+test("an illegal Placement is refused, with the reason", async () => {
+  await openLandingPage();
+
+  await point(5, 5, "empty").click();
+  await point(5, 5, "black stone").click();
+
+  await expectText("There is already a Stone on that Point.");
+  await expectText("White's turn.");
+
+  await point(6, 5, "empty").click();
+
+  await expect
+    .element(page.getByText("There is already a Stone on that Point."))
+    .not.toBeInTheDocument();
+});
+
+test("touching an empty Point previews a Stone, and touching it again places it", async () => {
+  await openLandingPage();
+  await expect.element(point(4, 4, "empty")).toBeVisible();
+
+  touch(point(4, 4, "empty"));
+  await expectText("Tap the same Point again to place your Stone.");
+  expect(point(4, 4, "black stone").query()).toBeNull();
+  touch(point(4, 4, "empty"));
+
+  await expect.element(point(4, 4, "black stone")).toBeVisible();
+});
+
+test("passing gives the other side the turn", async () => {
+  await openLandingPage();
+
+  await passButton().click();
+
+  await expectText("Black passed. White's turn.");
+});
+
+test("the winner and the score show once both sides pass", async () => {
+  await openLandingPage();
+  await point(5, 5, "empty").click();
+  await expectText("White's turn.");
+  await passButton().click();
+  await expectText("White passed. Black's turn.");
+  await passButton().click();
+  await expectText("Black passed. White's turn.");
+  await passButton().click();
+
+  await expectText("Black won by 73.5 points.");
+  await expect
+    .element(page.getByRole("row", { name: "Black 1 80 – 81", exact: true }))
+    .toBeVisible();
+  expect(page.getByTestId("surrounded-mark").elements()).toHaveLength(80);
+  await expect.element(passButton()).not.toBeInTheDocument();
+
+  await page.getByRole("button", { name: /^Column 1, row 1,/ }).click();
+  expect(page.getByRole("button", { name: /white stone/ }).query()).toBeNull();
+  expect(services.requests).toEqual([]);
+});
+
+test("starting over clears the Board", async () => {
+  await openLandingPage();
+  await point(5, 5, "empty").click();
+  await point(5, 5, "black stone").click();
+  await expectText("There is already a Stone on that Point.");
+
+  await startOverButton().click();
+
+  await expect.element(point(5, 5, "empty")).toBeVisible();
+  await expectText("Black's turn.");
+  await expect
+    .element(page.getByText("There is already a Stone on that Point."))
+    .not.toBeInTheDocument();
+});
+
+test("there is nothing to start over before the first Move", async () => {
+  await openLandingPage();
+
+  await expect.element(startOverButton()).toBeDisabled();
+});
+
+test("a visitor who challenges a friend gets the link after signing in", async () => {
+  const challengeId = crypto.randomUUID();
+  const pending = { challengeId, status: "pending" };
+  services.answer("POST /challenges", { status: 201, body: pending });
+  services.answer(`GET /challenges/${challengeId}`, {
+    status: 200,
+    body: pending,
+  });
+  const app = await openLandingPage();
+
+  await challengeButton().click();
+  await expect.element(page.getByLabelText("Email")).toBeVisible();
+  expect(services.requests).toEqual([]);
+  await app.become(player());
+
+  await expect
+    .element(page.getByLabelText("Link for your friend"))
+    .toBeVisible();
+  expect(app.path()).toBe(`/challenges/${challengeId}`);
+  expect(services.received("POST /challenges")).toHaveLength(1);
+});
+
+test("a visitor who goes back instead challenges no one", async () => {
+  const app = await openLandingPage();
+  await challengeButton().click();
+  await expect.element(page.getByLabelText("Email")).toBeVisible();
+
+  app.goBack();
+  await expectText("Black's turn.");
+  await app.become(player());
+
+  await expect.element(challengeButton()).toBeVisible();
+  expect(services.requests).toEqual([]);
+});
+
+test("a Challenge that fails can be tried again", async () => {
+  const challengeId = crypto.randomUUID();
+  const pending = { challengeId, status: "pending" };
+  services.answer(`GET /challenges/${challengeId}`, {
+    status: 200,
+    body: pending,
+  });
+  await openPage("/challenges/new");
+  await expectText("That didn't work.");
+
+  services.answer("POST /challenges", { status: 201, body: pending });
+  await page.getByRole("button", { name: "Try again" }).click();
+
+  await expect
+    .element(page.getByLabelText("Link for your friend"))
+    .toBeVisible();
+});
