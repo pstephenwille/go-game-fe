@@ -31,7 +31,7 @@ async function signIn(page: Page, { email, password }: Account) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
-test("two Players meet through a Challenge and play until both pass", async ({
+test("two Players meet through a Challenge and play to a winner", async ({
   browser,
 }) => {
   const creator = await (await browser.newContext()).newPage();
@@ -86,11 +86,10 @@ test("two Players meet through a Challenge and play until both pass", async ({
     await expect(player.getByText(YOUR_TURN)).toBeVisible();
     await player.getByRole("button", { name: "Pass", exact: true }).click();
   }
-  for (const player of [black, white]) {
-    await expect(
-      player.getByText("Both Players passed. The Game has ended."),
-    ).toBeVisible();
-  }
+  await expect(white.getByText("You won by 4.5 points.")).toBeVisible();
+  await expect(
+    black.getByText("Your opponent won by 4.5 points."),
+  ).toBeVisible();
 
   await black.getByRole("button", { name: "Sign out" }).click();
   await expect(

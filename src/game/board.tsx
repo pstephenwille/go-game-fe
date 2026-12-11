@@ -1,4 +1,4 @@
-import type { Stone } from "@pstephenwille/go-game-engine";
+import type { Score, Stone } from "@pstephenwille/go-game-engine";
 import { useRef, useState } from "react";
 import { Message } from "../message.tsx";
 import type { GameRecord, Point } from "../services/gameplay.ts";
@@ -24,6 +24,16 @@ const MARK_COLORS: Record<Color, string> = {
   white: "#2b2826",
 };
 
+const COLOR_NAMES: Record<Color, string> = {
+  black: "Black",
+  white: "White",
+};
+
+const SURROUNDED_MARK_FILLS: Record<Color, string> = {
+  black: "#2b2826",
+  white: "#f4f2ed",
+};
+
 function isSamePoint(left: Point, right: Point): boolean {
   return left.column === right.column && left.row === right.row;
 }
@@ -47,12 +57,20 @@ interface Preview {
 interface BoardProps {
   game: GameRecord;
   stones: Stone[];
+  /** Marks the Points that count. None unless the Game is scored. */
+  score?: Score;
   /** The Color the Player may place now. None while they have to wait. */
   colorToPlace?: Color;
   onChoose: (point: Point) => void;
 }
 
-export function Board({ game, stones, colorToPlace, onChoose }: BoardProps) {
+export function Board({
+  game,
+  stones,
+  score,
+  colorToPlace,
+  onChoose,
+}: BoardProps) {
   const { boardSize, moves } = game;
   const [preview, setPreview] = useState<Preview>();
   const pressedWith = useRef<string>(undefined);
@@ -63,6 +81,12 @@ export function Board({ game, stones, colorToPlace, onChoose }: BoardProps) {
 
   const stoneAt = (point: Point) =>
     stones.find((stone) => isSamePoint(stone.point, point))?.color;
+  const surroundedBy = (point: Point) =>
+    (["black", "white"] as const).find((color) =>
+      score?.[color].surroundedPoints.some((surrounded) =>
+        isSamePoint(surrounded, point),
+      ),
+    );
   const isPreviewed = (point: Point) =>
     previewedPoint !== undefined && isSamePoint(previewedPoint, point);
 
@@ -94,6 +118,7 @@ export function Board({ game, stones, colorToPlace, onChoose }: BoardProps) {
             point={point}
             boardSize={boardSize}
             stone={stoneAt(point)}
+            surroundedBy={surroundedBy(point)}
             isLastPlaced={
               lastPoint !== undefined && isSamePoint(lastPoint, point)
             }
@@ -114,6 +139,7 @@ interface BoardPointProps {
   point: Point;
   boardSize: number;
   stone?: Color;
+  surroundedBy?: Color;
   isLastPlaced: boolean;
   colorToPlace?: Color;
   isPreviewed: boolean;
@@ -124,6 +150,7 @@ function BoardPoint({
   point,
   boardSize,
   stone,
+  surroundedBy,
   isLastPlaced,
   colorToPlace,
   isPreviewed,
@@ -132,6 +159,9 @@ function BoardPoint({
   const { column, row } = point;
   const contents = stone ? `${stone} stone` : "empty";
   const lastPlacedLabel = isLastPlaced ? ", last placed" : "";
+  const countsTowardLabel = surroundedBy
+    ? `, counts toward ${COLOR_NAMES[surroundedBy]}`
+    : "";
   const isStarPoint = STAR_POINTS_BY_BOARD_SIZE[boardSize]?.some((starPoint) =>
     isSamePoint(starPoint, point),
   );
@@ -141,7 +171,7 @@ function BoardPoint({
   return (
     <button
       type="button"
-      aria-label={`Column ${column}, row ${row}, ${contents}${lastPlacedLabel}`}
+      aria-label={`Column ${column}, row ${row}, ${contents}${lastPlacedLabel}${countsTowardLabel}`}
       className="group aspect-square cursor-pointer focus-visible:outline-2 focus-visible:outline-focus"
       onClick={() => onChoose(point)}
     >
@@ -171,6 +201,18 @@ function BoardPoint({
             cy={1}
             r={0.15}
             className="fill-board-line"
+          />
+        )}
+        {surroundedBy && (
+          <rect
+            data-testid="surrounded-mark"
+            data-color={surroundedBy}
+            x={0.7}
+            y={0.7}
+            width={0.6}
+            height={0.6}
+            fill={SURROUNDED_MARK_FILLS[surroundedBy]}
+            className="stroke-board-line stroke-[0.05]"
           />
         )}
         {stone && (
