@@ -163,7 +163,13 @@ test("there is nothing to start over before the first Move", async () => {
 
 test("a visitor who challenges a friend gets the link after signing in", async () => {
   const challengeId = crypto.randomUUID();
-  const pending = { challengeId, status: "pending" };
+  const creator = crypto.randomUUID();
+  const pending = {
+    challengeId,
+    status: "pending",
+    boardSize: 9,
+    creatorPlayerId: creator,
+  };
   services.answer("POST /challenges", { status: 201, body: pending });
   services.answer(`GET /challenges/${challengeId}`, {
     status: 200,
@@ -174,7 +180,7 @@ test("a visitor who challenges a friend gets the link after signing in", async (
   await challengeButton().click();
   await expect.element(page.getByLabelText("Email")).toBeVisible();
   expect(services.requests).toEqual([]);
-  await app.become(player());
+  await app.become(player(creator));
 
   await expect
     .element(page.getByLabelText("Link for your friend"))
@@ -198,12 +204,18 @@ test("a visitor who goes back instead challenges no one", async () => {
 
 test("a Challenge that fails can be tried again", async () => {
   const challengeId = crypto.randomUUID();
-  const pending = { challengeId, status: "pending" };
+  const creator = crypto.randomUUID();
+  const pending = {
+    challengeId,
+    status: "pending",
+    boardSize: 9,
+    creatorPlayerId: creator,
+  };
   services.answer(`GET /challenges/${challengeId}`, {
     status: 200,
     body: pending,
   });
-  await openPage("/challenges/new");
+  await openPage("/challenges/new", creator);
   await expectText("That didn't work.");
 
   services.answer("POST /challenges", { status: 201, body: pending });

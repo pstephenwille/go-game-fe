@@ -7,6 +7,7 @@ import { LOADING, openPageAs, player, VISITOR } from "./support/open-page.tsx";
 import { usePhoneScreen } from "./support/screens.ts";
 
 const challengeId = crypto.randomUUID();
+const creator = crypto.randomUUID();
 const challengePath = `/challenges/${challengeId}`;
 
 const signInButton = () => page.getByRole("button", { name: "Sign in" });
@@ -16,7 +17,12 @@ beforeEach(() => {
   Amplify.configure(amplifySettings(FAKE_SETTINGS));
   new FakeServices().answer(`GET ${challengePath}`, {
     status: 200,
-    body: { challengeId, status: "pending" },
+    body: {
+      challengeId,
+      status: "pending",
+      boardSize: 9,
+      creatorPlayerId: creator,
+    },
   });
 });
 
@@ -32,14 +38,14 @@ test("a visitor who signs in sees the page they came for", async () => {
   const app = await openPageAs(VISITOR, challengePath);
   await expect.element(signInButton()).toBeVisible();
 
-  await app.become(player());
+  await app.become(player(creator));
 
   await expect.element(friendsLink()).toBeVisible();
   await expect.element(signInButton()).not.toBeInTheDocument();
 });
 
 test("a Player who signs out is asked to sign in", async () => {
-  const app = await openPageAs(player(), challengePath);
+  const app = await openPageAs(player(creator), challengePath);
   await expect.element(friendsLink()).toBeVisible();
 
   await app.become(VISITOR);

@@ -11,6 +11,7 @@ import {
 import { useComputerScreen, usePhoneScreen } from "./support/screens.ts";
 
 const challengeId = crypto.randomUUID();
+const creator = crypto.randomUUID();
 const challengePath = `/challenges/${challengeId}`;
 
 let services: FakeServices;
@@ -106,9 +107,14 @@ describe("on a phone", () => {
   test("a Challenge to send fits", async () => {
     services.answer(`GET ${challengePath}`, {
       status: 200,
-      body: { challengeId, status: "pending" },
+      body: {
+        challengeId,
+        status: "pending",
+        boardSize: 9,
+        creatorPlayerId: creator,
+      },
     });
-    await openPage(challengePath);
+    await openPage(challengePath, creator);
     await expect
       .element(page.getByLabelText("Link for your friend"))
       .toBeVisible();
