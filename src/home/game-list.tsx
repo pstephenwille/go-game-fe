@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { boardSizeName } from "../game/board-size-name.ts";
 import { COLOR_NAMES } from "../game/color-names.ts";
 import { describeGame } from "../game/describe-game.ts";
 import { readStanding } from "../game/standing.ts";
@@ -56,7 +57,9 @@ function ListedGame({ game, lastPlayedAt, standing }: GameWithStanding) {
         <span className={`sm:text-right ${isMyTurn ? "font-semibold" : ""}`}>
           {describeGame(game, gameEnd, score, myColor, opponent)}
         </span>
-        <span className="text-muted">You play {COLOR_NAMES[myColor]}</span>
+        <span className="text-muted">
+          {`${boardSizeName(game.boardSize)} · You play ${COLOR_NAMES[myColor]}`}
+        </span>
         <time dateTime={lastPlayedAt} className="text-muted sm:text-right">
           {`Last played ${dayFormat.format(new Date(lastPlayedAt))}`}
         </time>

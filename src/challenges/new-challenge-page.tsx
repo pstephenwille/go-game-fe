@@ -1,20 +1,24 @@
-import { Button } from "@heroui/react";
+import { Button, Label, Radio, RadioGroup } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useState } from "react";
+import { boardSizeName } from "../game/board-size-name.ts";
 import { Message } from "../message.tsx";
 import type { BoardSize } from "../services/players.ts";
 import { useServices } from "../services/services.ts";
 
-/** Every Challenge is 9×9 until Players can choose a Board Size (go-game-domain#60). */
-const BOARD_SIZE: BoardSize = 9;
+const BOARD_SIZES: BoardSize[] = [19, 13, 9];
+
+/** The AGA's official size. */
+const OFFICIAL_BOARD_SIZE: BoardSize = 19;
 
 /** A page of its own, so that visitors who sign in first still end up here. */
 export function NewChallengePage() {
   const { players } = useServices();
   const navigate = useNavigate();
-  const { mutate: createChallenge, isError } = useMutation({
-    mutationFn: () => players.createChallenge(BOARD_SIZE),
+  const [boardSize, setBoardSize] = useState(OFFICIAL_BOARD_SIZE);
+  const creation = useMutation({
+    mutationFn: () => players.createChallenge(boardSize),
     onSuccess: ({ challengeId }) =>
       navigate({
         to: "/challenges/$challengeId",
@@ -22,13 +26,33 @@ export function NewChallengePage() {
         replace: true,
       }),
   });
-  useEffect(() => createChallenge(), [createChallenge]);
 
-  if (!isError) return <Message>Creating your Challenge…</Message>;
   return (
     <>
-      <Message>That didn't work.</Message>
-      <Button onPress={() => createChallenge()}>Try again</Button>
+      <h1 className="text-3xl font-semibold tracking-tight">
+        Challenge a friend
+      </h1>
+      <RadioGroup
+        name="board-size"
+        value={String(boardSize)}
+        onChange={(value) => setBoardSize(Number(value) as BoardSize)}
+      >
+        <Label>Board Size</Label>
+        {BOARD_SIZES.map((size) => (
+          <Radio key={size} value={String(size)}>
+            <Radio.Content>
+              <Radio.Control>
+                <Radio.Indicator />
+              </Radio.Control>
+              <Label>{boardSizeName(size)}</Label>
+            </Radio.Content>
+          </Radio>
+        ))}
+      </RadioGroup>
+      <Button isDisabled={creation.isPending} onPress={() => creation.mutate()}>
+        Create Challenge
+      </Button>
+      {creation.isError && <Message>That didn't work. Try again.</Message>}
     </>
   );
 }

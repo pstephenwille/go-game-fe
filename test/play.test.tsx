@@ -62,11 +62,27 @@ const endedGame = [
 
 let services: FakeServices;
 
-function setGame(...moves: (Placement | StonelessMove)[]): void {
+function setGameOfSize(
+  boardSize: number,
+  ...moves: (Placement | StonelessMove)[]
+): void {
   services.answer(readGame, {
     status: 200,
-    body: { gameId, blackPlayerId, whitePlayerId, boardSize: 9, moves },
+    body: { gameId, blackPlayerId, whitePlayerId, boardSize, moves },
   });
+}
+
+function setGame(...moves: (Placement | StonelessMove)[]): void {
+  setGameOfSize(9, ...moves);
+}
+
+function starPointNames(): (string | null | undefined)[] {
+  return page
+    .getByTestId("star-point")
+    .elements()
+    .map((starPoint) =>
+      starPoint.closest("button")?.getAttribute("aria-label"),
+    );
 }
 
 function setPlayer(playerId: string, playerName?: string): void {
@@ -118,6 +134,43 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+test.each([
+  [
+    13,
+    [
+      [4, 4],
+      [10, 4],
+      [7, 7],
+      [4, 10],
+      [10, 10],
+    ],
+  ],
+  [
+    19,
+    [
+      [4, 4],
+      [10, 4],
+      [16, 4],
+      [4, 10],
+      [10, 10],
+      [16, 10],
+      [4, 16],
+      [10, 16],
+      [16, 16],
+    ],
+  ],
+])("Board Size %i shows its Star Points", async (boardSize, starPoints) => {
+  setGameOfSize(boardSize);
+
+  await openAsBlack();
+
+  await expect.element(point(boardSize, boardSize, "empty")).toBeVisible();
+  expect(allPoints().elements()).toHaveLength(boardSize ** 2);
+  expect(starPointNames()).toEqual(
+    starPoints.map(([column, row]) => `Column ${column}, row ${row}, empty`),
+  );
 });
 
 test("a new Game shows an empty Board to Black, who plays first", async () => {

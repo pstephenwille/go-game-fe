@@ -7,7 +7,8 @@ import type {
 import { useState } from "react";
 import { PLACEMENT_PROBLEMS } from "../game/placement-problems.ts";
 
-const BOARD_SIZE = 9;
+/** The AGA's official size, the same as a new Challenge. */
+const BOARD_SIZE = 19;
 
 export function usePracticeBoard(engine: Engine) {
   const [moves, setMoves] = useState<Move[]>([]);

@@ -18,7 +18,7 @@ const pending = {
 };
 const friendsPending = {
   status: 200,
-  body: { ...pendingBody, creatorPlayerId: friend },
+  body: { ...pendingBody, boardSize: 13, creatorPlayerId: friend },
 };
 const accepted = {
   status: 200,
@@ -44,6 +44,7 @@ test("challenging a friend gives a link to send them", async () => {
   const app = await openPage("/", creator);
 
   await page.getByRole("button", { name: "Challenge a friend" }).click();
+  await page.getByRole("button", { name: "Create Challenge" }).click();
 
   await expect
     .element(page.getByLabelText("Link for your friend"))
@@ -51,10 +52,42 @@ test("challenging a friend gives a link to send them", async () => {
   await expect
     .element(page.getByText("Waiting for your friend to accept…"))
     .toBeVisible();
+  await expect.element(page.getByText("A 9×9 Game")).toBeVisible();
   expect(app.path()).toBe(challengePath);
   expect(services.requests[0].authorization).toBe("Bearer identity-token");
+});
+
+test("a Challenge is 19×19 unless the Player chooses another size", async () => {
+  services.answer("POST /challenges", { ...pending, status: 201 });
+  services.answer(readChallenge, pending);
+  await openPage("/challenges/new", creator);
+
+  await expect
+    .element(page.getByRole("radio", { name: "19×19" }))
+    .toBeChecked();
+  await page.getByRole("button", { name: "Create Challenge" }).click();
+
+  await expect
+    .element(page.getByLabelText("Link for your friend"))
+    .toBeVisible();
   expect(services.received("POST /challenges")[0].body).toEqual({
-    boardSize: 9,
+    boardSize: 19,
+  });
+});
+
+test("a Player chooses a smaller Board for their Challenge", async () => {
+  services.answer("POST /challenges", { ...pending, status: 201 });
+  services.answer(readChallenge, pending);
+  await openPage("/challenges/new", creator);
+
+  await page.getByText("13×13").click();
+  await page.getByRole("button", { name: "Create Challenge" }).click();
+
+  await expect
+    .element(page.getByLabelText("Link for your friend"))
+    .toBeVisible();
+  expect(services.received("POST /challenges")[0].body).toEqual({
+    boardSize: 13,
   });
 });
 
@@ -78,14 +111,30 @@ test("an accepted Challenge opens its Game", async () => {
   await expect.poll(() => app.path()).toBe(gamePath);
 });
 
-test("accepting a friend's Challenge opens the Game", async () => {
+test("a friend sees the Board Size before accepting", async () => {
+  services.answer(readChallenge, friendsPending);
+
+  await openPage(challengePath, creator);
+
+  await expect.element(page.getByText("A 13×13 Game")).toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "Accept" }))
+    .toBeVisible();
+});
+
+test("a Player is told when another Player already accepted a Challenge", async () => {
   services.answer(readChallenge, problem(403, "not-your-challenge"));
-  services.answer(acceptChallenge, accepted);
-  const app = await openPage(challengePath);
 
-  await page.getByRole("button", { name: "Accept" }).click();
+  await openPage(challengePath);
 
-  await expect.poll(() => app.path()).toBe(gamePath);
+  await expect
+    .element(
+      page.getByText("Someone else has already accepted this Challenge."),
+    )
+    .toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "Accept" }))
+    .not.toBeInTheDocument();
 });
 
 test("accepting a friend's pending Challenge opens the Game", async () => {
@@ -99,7 +148,7 @@ test("accepting a friend's pending Challenge opens the Game", async () => {
 });
 
 test("a Player is told when a Challenge is taken", async () => {
-  services.answer(readChallenge, problem(403, "not-your-challenge"));
+  services.answer(readChallenge, friendsPending);
   services.answer(acceptChallenge, problem(409, "challenge-already-accepted"));
   await openPage(challengePath);
 
