@@ -123,7 +123,15 @@ describe("on a phone", () => {
   });
 
   test("a Challenge to accept fits", async () => {
-    services.answer(`GET ${challengePath}`, problem(403, "not-your-challenge"));
+    services.answer(`GET ${challengePath}`, {
+      status: 200,
+      body: {
+        challengeId,
+        status: "pending",
+        boardSize: 19,
+        creatorPlayerId: crypto.randomUUID(),
+      },
+    });
     await openPage(challengePath);
     await expect
       .element(page.getByRole("button", { name: "Accept" }))

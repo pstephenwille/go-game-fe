@@ -33,6 +33,7 @@ interface GameOptions {
   isBlack?: boolean;
   moves?: object[];
   lastPlayedAt?: string;
+  boardSize?: number;
 }
 
 function listed({
@@ -40,13 +41,14 @@ function listed({
   isBlack = true,
   moves = [],
   lastPlayedAt = DATE,
+  boardSize = 9,
 }: GameOptions = {}) {
   const [blackPlayerId, whitePlayerId] = isBlack
     ? [playerId, opponentId]
     : [opponentId, playerId];
   const gameId = crypto.randomUUID();
   return {
-    game: { gameId, blackPlayerId, whitePlayerId, boardSize: 9, moves },
+    game: { gameId, blackPlayerId, whitePlayerId, boardSize, moves },
     lastPlayedAt,
   };
 }
@@ -87,10 +89,20 @@ test("a Game shows its opponent, the Player's Color, the turn and the date", asy
 
   const game = games().first();
   await expect.element(game.getByText("Ada.Lovelace")).toBeVisible();
-  await expect.element(game.getByText("You play Black")).toBeVisible();
+  await expect.element(game.getByText("9×9 · You play Black")).toBeVisible();
   await expect.element(game.getByText("It's your turn.")).toBeVisible();
   await expect
     .element(game.getByText("Last played Dec 11, 2026"))
+    .toBeVisible();
+});
+
+test("a Game shows its Board Size", async () => {
+  setGames(listed({ boardSize: 13 }));
+
+  await openPage("/", playerId);
+
+  await expect
+    .element(games().first().getByText("13×13 · You play Black"))
     .toBeVisible();
 });
 
@@ -103,7 +115,7 @@ test("a Game against a friend without a name says so", async () => {
   await expect
     .element(game.getByText("Your friend", { exact: true }))
     .toBeVisible();
-  await expect.element(game.getByText("You play White")).toBeVisible();
+  await expect.element(game.getByText("9×9 · You play White")).toBeVisible();
   await expect
     .element(game.getByText("It's your friend's turn."))
     .toBeVisible();

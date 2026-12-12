@@ -1,6 +1,7 @@
 import { Button } from "@heroui/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Navigate, useNavigate, useParams } from "@tanstack/react-router";
+import { boardSizeName } from "../game/board-size-name.ts";
 import { Message } from "../message.tsx";
 import type { PendingChallenge } from "../services/players.ts";
 import { isProblem, retryUnlessRefused } from "../services/request.ts";
@@ -25,11 +26,12 @@ export function ChallengePage() {
     const { gameId } = challenge;
     return <Navigate to="/games/$gameId" params={{ gameId }} replace />;
   }
-  if (challenge && isOwnChallenge(challenge, playerId)) {
-    return <WaitForFriend challengeId={challengeId} />;
+  if (challenge?.creatorPlayerId === playerId) {
+    return <WaitForFriend challenge={challenge} />;
   }
-  if (challenge || isProblem(error, "not-your-challenge")) {
-    return <AcceptChallenge challengeId={challengeId} />;
+  if (challenge) return <AcceptChallenge challenge={challenge} />;
+  if (isProblem(error, "not-your-challenge")) {
+    return <Message>Someone else has already accepted this Challenge.</Message>;
   }
   if (isProblem(error, "challenge-not-found")) {
     return <Message>There is no such Challenge.</Message>;
@@ -40,19 +42,18 @@ export function ChallengePage() {
   return <Message>Loading…</Message>;
 }
 
-/**
- * Players before go-game-domain#58 names no creator, and lets only the creator
- * read a pending Challenge. Remove the fallback in #60, once #58 is deployed.
- */
-function isOwnChallenge(challenge: PendingChallenge, playerId: string) {
-  return (challenge.creatorPlayerId ?? playerId) === playerId;
-}
-
 interface ChallengeProps {
-  challengeId: string;
+  challenge: PendingChallenge;
 }
 
-function WaitForFriend({ challengeId }: ChallengeProps) {
+function BoardSizeNote({ challenge }: ChallengeProps) {
+  return (
+    <p className="text-lg">{`A ${boardSizeName(challenge.boardSize)} Game`}</p>
+  );
+}
+
+function WaitForFriend({ challenge }: ChallengeProps) {
+  const { challengeId } = challenge;
   const link = `${location.origin}/challenges/${challengeId}`;
   return (
     <>
@@ -71,12 +72,14 @@ function WaitForFriend({ challengeId }: ChallengeProps) {
           Copy
         </Button>
       </div>
+      <BoardSizeNote challenge={challenge} />
       <Message>Waiting for your friend to accept…</Message>
     </>
   );
 }
 
-function AcceptChallenge({ challengeId }: ChallengeProps) {
+function AcceptChallenge({ challenge }: ChallengeProps) {
+  const { challengeId } = challenge;
   const { players } = useServices();
   const navigate = useNavigate();
   const acceptance = useMutation({
@@ -93,6 +96,7 @@ function AcceptChallenge({ challengeId }: ChallengeProps) {
       <h1 className="text-3xl font-semibold tracking-tight">
         A friend has challenged you to Go
       </h1>
+      <BoardSizeNote challenge={challenge} />
       <Button
         isDisabled={acceptance.isPending}
         onPress={() => acceptance.mutate()}

@@ -56,6 +56,7 @@ test("two Players meet through a Challenge and play to a winner", async ({
   await expect(creator.getByRole("button", BLACK_CENTER)).toBeVisible();
   await creator.getByRole("button", { name: "Challenge a friend" }).click();
   await signIn(creator, creatorAccount);
+  await creator.getByRole("button", { name: "Create Challenge" }).click();
   const challengeUrl = /\/challenges\/[0-9a-f-]{36}$/;
   await expect(creator).toHaveURL(challengeUrl);
   await creator.getByRole("link", { name: "Profile" }).click();
@@ -67,6 +68,7 @@ test("two Players meet through a Challenge and play to a winner", async ({
 
   await friend.goto(link);
   await signIn(friend, friendAccount);
+  await expect(friend.getByText("A 19×19 Game")).toBeVisible();
   await friend.getByRole("button", { name: "Accept" }).click();
 
   for (const player of [creator, friend]) {

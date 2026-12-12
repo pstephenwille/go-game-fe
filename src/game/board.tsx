@@ -13,6 +13,24 @@ const STAR_POINTS_BY_BOARD_SIZE: Record<number, Point[]> = {
     { column: 3, row: 7 },
     { column: 7, row: 7 },
   ],
+  13: [
+    { column: 4, row: 4 },
+    { column: 10, row: 4 },
+    { column: 7, row: 7 },
+    { column: 4, row: 10 },
+    { column: 10, row: 10 },
+  ],
+  19: [
+    { column: 4, row: 4 },
+    { column: 10, row: 4 },
+    { column: 16, row: 4 },
+    { column: 4, row: 10 },
+    { column: 10, row: 10 },
+    { column: 16, row: 10 },
+    { column: 4, row: 16 },
+    { column: 10, row: 16 },
+    { column: 16, row: 16 },
+  ],
 };
 
 const STONE_FILLS: Record<Color, string> = {

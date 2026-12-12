@@ -40,7 +40,8 @@ test("a visitor sees what the site is for, and an empty Board", async () => {
   await expect.element(challengeButton()).toBeVisible();
   await expectText("Black's turn.");
   await expect.element(point(5, 5, "empty")).toBeVisible();
-  expect(board().elements()).toHaveLength(81);
+  await expect.element(point(19, 19, "empty")).toBeVisible();
+  expect(board().elements()).toHaveLength(361);
   expect(page.getByLabelText("Email").query()).toBeNull();
 });
 
@@ -128,11 +129,11 @@ test("the winner and the score show once both sides pass", async () => {
   await expectText("Black passed. White's turn.");
   await passButton().click();
 
-  await expectText("Black won by 73.5 points.");
+  await expectText("Black won by 353.5 points.");
   await expect
-    .element(page.getByRole("row", { name: "Black 1 80 – 81", exact: true }))
+    .element(page.getByRole("row", { name: "Black 1 360 – 361", exact: true }))
     .toBeVisible();
-  expect(page.getByTestId("surrounded-mark").elements()).toHaveLength(80);
+  expect(page.getByTestId("surrounded-mark").elements()).toHaveLength(360);
   await expect.element(passButton()).not.toBeInTheDocument();
 
   await page.getByRole("button", { name: /^Column 1, row 1,/ }).click();
@@ -181,6 +182,7 @@ test("a visitor who challenges a friend gets the link after signing in", async (
   await expect.element(page.getByLabelText("Email")).toBeVisible();
   expect(services.requests).toEqual([]);
   await app.become(player(creator));
+  await page.getByRole("button", { name: "Create Challenge" }).click();
 
   await expect
     .element(page.getByLabelText("Link for your friend"))
@@ -216,10 +218,11 @@ test("a Challenge that fails can be tried again", async () => {
     body: pending,
   });
   await openPage("/challenges/new", creator);
-  await expectText("That didn't work.");
+  await page.getByRole("button", { name: "Create Challenge" }).click();
+  await expectText("That didn't work. Try again.");
 
   services.answer("POST /challenges", { status: 201, body: pending });
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("button", { name: "Create Challenge" }).click();
 
   await expect
     .element(page.getByLabelText("Link for your friend"))
