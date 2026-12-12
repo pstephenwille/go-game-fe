@@ -9,10 +9,26 @@ const challengePath = `/challenges/${challengeId}`;
 const gamePath = `/games/${gameId}`;
 const readChallenge = `GET ${challengePath}`;
 const acceptChallenge = `POST ${challengePath}/acceptance`;
-const pending = { status: 200, body: { challengeId, status: "pending" } };
+const creator = crypto.randomUUID();
+const friend = crypto.randomUUID();
+const pendingBody = { challengeId, status: "pending", boardSize: 9 };
+const pending = {
+  status: 200,
+  body: { ...pendingBody, creatorPlayerId: creator },
+};
+const friendsPending = {
+  status: 200,
+  body: { ...pendingBody, creatorPlayerId: friend },
+};
 const accepted = {
   status: 200,
-  body: { challengeId, status: "accepted", gameId, color: "black" },
+  body: {
+    challengeId,
+    status: "accepted",
+    boardSize: 9,
+    gameId,
+    color: "black",
+  },
 };
 
 let services: FakeServices;
@@ -25,7 +41,7 @@ beforeEach(() => {
 test("challenging a friend gives a link to send them", async () => {
   services.answer("POST /challenges", { ...pending, status: 201 });
   services.answer(readChallenge, pending);
-  const app = await openPage("/");
+  const app = await openPage("/", creator);
 
   await page.getByRole("button", { name: "Challenge a friend" }).click();
 
@@ -37,11 +53,14 @@ test("challenging a friend gives a link to send them", async () => {
     .toBeVisible();
   expect(app.path()).toBe(challengePath);
   expect(services.requests[0].authorization).toBe("Bearer identity-token");
+  expect(services.received("POST /challenges")[0].body).toEqual({
+    boardSize: 9,
+  });
 });
 
 test("the Game opens when the friend accepts", async () => {
   services.answer(readChallenge, pending);
-  const app = await openPage(challengePath);
+  const app = await openPage(challengePath, creator);
   await expect
     .element(page.getByText("Waiting for your friend to accept…"))
     .toBeVisible();
@@ -63,6 +82,16 @@ test("accepting a friend's Challenge opens the Game", async () => {
   services.answer(readChallenge, problem(403, "not-your-challenge"));
   services.answer(acceptChallenge, accepted);
   const app = await openPage(challengePath);
+
+  await page.getByRole("button", { name: "Accept" }).click();
+
+  await expect.poll(() => app.path()).toBe(gamePath);
+});
+
+test("accepting a friend's pending Challenge opens the Game", async () => {
+  services.answer(readChallenge, friendsPending);
+  services.answer(acceptChallenge, accepted);
+  const app = await openPage(challengePath, creator);
 
   await page.getByRole("button", { name: "Accept" }).click();
 

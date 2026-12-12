@@ -2,6 +2,7 @@ import { Button } from "@heroui/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Navigate, useNavigate, useParams } from "@tanstack/react-router";
 import { Message } from "../message.tsx";
+import type { PendingChallenge } from "../services/players.ts";
 import { isProblem, retryUnlessRefused } from "../services/request.ts";
 import { useServices } from "../services/services.ts";
 
@@ -11,7 +12,7 @@ export function ChallengePage() {
   const { challengeId } = useParams({
     from: "/players-only/challenges/$challengeId",
   });
-  const { players } = useServices();
+  const { players, playerId } = useServices();
   const { data: challenge, error } = useQuery({
     queryKey: ["challenge", challengeId],
     queryFn: () => players.readChallenge(challengeId),
@@ -24,8 +25,10 @@ export function ChallengePage() {
     const { gameId } = challenge;
     return <Navigate to="/games/$gameId" params={{ gameId }} replace />;
   }
-  if (challenge) return <WaitForFriend challengeId={challengeId} />;
-  if (isProblem(error, "not-your-challenge")) {
+  if (challenge && isOwnChallenge(challenge, playerId)) {
+    return <WaitForFriend challengeId={challengeId} />;
+  }
+  if (challenge || isProblem(error, "not-your-challenge")) {
     return <AcceptChallenge challengeId={challengeId} />;
   }
   if (isProblem(error, "challenge-not-found")) {
@@ -35,6 +38,14 @@ export function ChallengePage() {
     return <Message>The Challenge didn't load. Reload the page.</Message>;
   }
   return <Message>Loading…</Message>;
+}
+
+/**
+ * Players before go-game-domain#58 names no creator, and lets only the creator
+ * read a pending Challenge. Remove the fallback in #60, once #58 is deployed.
+ */
+function isOwnChallenge(challenge: PendingChallenge, playerId: string) {
+  return (challenge.creatorPlayerId ?? playerId) === playerId;
 }
 
 interface ChallengeProps {

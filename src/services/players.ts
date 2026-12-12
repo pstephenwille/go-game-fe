@@ -2,14 +2,19 @@ import type { SendRequest } from "./request.ts";
 
 export type Color = "black" | "white";
 
+export type BoardSize = 9 | 13 | 19;
+
 export interface PendingChallenge {
   challengeId: string;
   status: "pending";
+  boardSize: BoardSize;
+  creatorPlayerId: string;
 }
 
 export interface AcceptedChallenge {
   challengeId: string;
   status: "accepted";
+  boardSize: BoardSize;
   gameId: string;
   color: Color;
 }
@@ -22,7 +27,7 @@ export interface Player {
 }
 
 export interface Players {
-  createChallenge(): Promise<Challenge>;
+  createChallenge(boardSize: BoardSize): Promise<Challenge>;
   readChallenge(challengeId: string): Promise<Challenge>;
   acceptChallenge(challengeId: string): Promise<AcceptedChallenge>;
   readPlayer(playerId: string): Promise<Player>;
@@ -31,7 +36,8 @@ export interface Players {
 
 export function createPlayers(send: SendRequest): Players {
   return {
-    createChallenge: () => send("POST", "/challenges") as Promise<Challenge>,
+    createChallenge: (boardSize) =>
+      send("POST", "/challenges", { boardSize }) as Promise<Challenge>,
     readChallenge: (challengeId) =>
       send("GET", `/challenges/${challengeId}`) as Promise<Challenge>,
     acceptChallenge: (challengeId) =>
