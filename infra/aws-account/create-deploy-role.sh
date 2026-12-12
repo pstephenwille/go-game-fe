@@ -20,7 +20,15 @@ else
 fi
 aws iam put-role-policy --role-name "${role_name}" --policy-name deploy --policy-document "${policy}"
 
-gh api --method PUT "repos/${repository}/environments/dev" >/dev/null
+gh api --method PUT "repos/${repository}/environments/dev" --input - >/dev/null <<'JSON'
+{"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+JSON
+deploy_branch="$(gh api "repos/${repository}" --jq .default_branch)"
+if ! gh api "repos/${repository}/environments/dev/deployment-branch-policies" \
+  --jq '.branch_policies[].name' | grep -qx "${deploy_branch}"; then
+  gh api --method POST "repos/${repository}/environments/dev/deployment-branch-policies" \
+    -f name="${deploy_branch}" -f type=branch >/dev/null
+fi
 gh variable set AWS_DEPLOY_ROLE_ARN --repo "${repository}" --env dev \
   --body "arn:aws:iam::${account_id}:role/${role_name}"
 
