@@ -28,6 +28,15 @@ test.afterAll(async () => {
   for (const account of accounts) await deleteAccount(userPoolId, account);
 });
 
+/** Chrome reports what a Content Security Policy blocked only in the console. */
+function recordBlockedLoads(page: Page, blocked: string[]): void {
+  page.on("console", (message) => {
+    if (message.text().includes("Content Security Policy")) {
+      blocked.push(message.text());
+    }
+  });
+}
+
 async function signIn(page: Page, { email, password }: Account) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
@@ -39,6 +48,8 @@ test("two Players meet through a Challenge and play to a winner", async ({
 }) => {
   const creator = await (await browser.newContext()).newPage();
   const friend = await (await browser.newContext()).newPage();
+  const blockedLoads: string[] = [];
+  for (const page of [creator, friend]) recordBlockedLoads(page, blockedLoads);
 
   await creator.goto("/");
   await creator.getByRole("button", EMPTY_CENTER).click();
@@ -114,4 +125,5 @@ test("two Players meet through a Challenge and play to a winner", async ({
     black.getByRole("link", { name: "Sign in", exact: true }),
   ).toBeVisible();
   await expect(black.getByRole("button", EMPTY_CENTER)).toBeVisible();
+  expect(blockedLoads).toEqual([]);
 });

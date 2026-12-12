@@ -27,16 +27,53 @@ export default $config({
       return url.replace(/\/$/, "");
     }
 
+    const { contentSecurityPolicy, REFERRER_POLICY } = await import(
+      "./infra/security-headers.ts"
+    );
+    const playersApiUrl = published("players", "api-url").apply(
+      withoutTrailingSlash,
+    );
+    const gameplayApiUrl = published("gameplay", "api-url").apply(
+      withoutTrailingSlash,
+    );
+    const gameplayWebsocketUrl = published("gameplay", "websocket-url");
+
+    const securityHeaders = new aws.cloudfront.ResponseHeadersPolicy(
+      "SecurityHeaders",
+      {
+        name: `${$app.name}-${$app.stage}-security-headers`,
+        securityHeadersConfig: {
+          contentSecurityPolicy: {
+            contentSecurityPolicy: $resolve([
+              playersApiUrl,
+              gameplayApiUrl,
+              gameplayWebsocketUrl,
+            ]).apply(contentSecurityPolicy),
+            override: true,
+          },
+          contentTypeOptions: { override: true },
+          referrerPolicy: { referrerPolicy: REFERRER_POLICY, override: true },
+          frameOptions: { frameOption: "DENY", override: true },
+        },
+      },
+    );
+
     const site = new sst.aws.StaticSite("Site", {
       build: { command: "pnpm build", output: "dist" },
+      transform: {
+        cdn: (cdn) => {
+          cdn.defaultCacheBehavior = $output(cdn.defaultCacheBehavior).apply(
+            (behavior) => ({
+              ...behavior,
+              responseHeadersPolicyId: securityHeaders.id,
+            }),
+          );
+        },
+      },
       environment: {
-        VITE_PLAYERS_API_URL: published("players", "api-url").apply(
-          withoutTrailingSlash,
-        ),
-        VITE_GAMEPLAY_API_URL: published("gameplay", "api-url").apply(
-          withoutTrailingSlash,
-        ),
-        VITE_GAMEPLAY_WEBSOCKET_URL: published("gameplay", "websocket-url"),
+        VITE_PLAYERS_API_URL: playersApiUrl,
+        VITE_GAMEPLAY_API_URL: gameplayApiUrl,
+        VITE_GAMEPLAY_WEBSOCKET_URL: gameplayWebsocketUrl,
         VITE_NOTIFICATION_PUBLIC_KEY: published(
           "gameplay",
           "notification-public-key",
