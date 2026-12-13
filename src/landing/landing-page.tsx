@@ -20,8 +20,18 @@ export function LandingPage() {
 }
 
 function Welcome({ engine }: { engine: Engine }) {
-  const { record, notice, score, placeStone, pass, startOver } =
-    usePracticeBoard(engine);
+  const {
+    record,
+    notice,
+    score,
+    isChoosingDeadStones,
+    markedDead,
+    choose,
+    pass,
+    scoreGame,
+    startOver,
+  } = usePracticeBoard(engine);
+  const isPlaying = !score && !isChoosingDeadStones;
   return (
     <BoardLayout
       heading={
@@ -37,7 +47,7 @@ function Welcome({ engine }: { engine: Engine }) {
             Try it now. You place the Stones for both sides.
           </p>
           <p role="status" className="text-xl font-semibold tracking-tight">
-            {describePractice(record, score)}
+            {describePractice(record, score, isChoosingDeadStones)}
           </p>
         </div>
       }
@@ -47,8 +57,9 @@ function Welcome({ engine }: { engine: Engine }) {
             game={record}
             stones={engine.stonesOnBoard(record)}
             score={score}
-            colorToPlace={score ? undefined : colorToMove(record)}
-            onChoose={placeStone}
+            colorToPlace={isPlaying ? colorToMove(record) : undefined}
+            markedDead={markedDead}
+            onChoose={choose}
           />
           {notice && <Message>{notice}</Message>}
         </>
@@ -57,9 +68,14 @@ function Welcome({ engine }: { engine: Engine }) {
         <div className="flex flex-col gap-5">
           {score && <ScoreTable score={score} />}
           <div className="flex gap-3">
-            {!score && (
+            {isPlaying && (
               <Button size="lg" variant="secondary" onPress={pass}>
                 Pass
+              </Button>
+            )}
+            {isChoosingDeadStones && (
+              <Button size="lg" onPress={scoreGame}>
+                Score
               </Button>
             )}
             <Button

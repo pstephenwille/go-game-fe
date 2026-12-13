@@ -48,6 +48,9 @@ const SURROUNDED_MARK_FILLS: Record<Color, string> = {
   white: "#f4f2ed",
 };
 
+/** Only White Stones can be proposed as dead (ADR 0007). */
+const DEAD_STONE_COLOR: Color = "white";
+
 function isSamePoint(left: Point, right: Point): boolean {
   return left.column === right.column && left.row === right.row;
 }
@@ -75,6 +78,8 @@ interface BoardProps {
   score?: Score;
   /** The Color the Player may place now. None while they have to wait. */
   colorToPlace?: Color;
+  /** Stones still on the Board that are chosen or proposed as dead. */
+  markedDead?: Point[];
   onChoose: (point: Point) => void;
 }
 
@@ -83,6 +88,7 @@ export function Board({
   stones,
   score,
   colorToPlace,
+  markedDead = [],
   onChoose,
 }: BoardProps) {
   const { boardSize, moves } = game;
@@ -101,6 +107,8 @@ export function Board({
         isSamePoint(surrounded, point),
       ),
     );
+  const isIn = (points: Point[] | undefined, point: Point) =>
+    points?.some((listed) => isSamePoint(listed, point)) ?? false;
   const isPreviewed = (point: Point) =>
     previewedPoint !== undefined && isSamePoint(previewedPoint, point);
 
@@ -133,6 +141,8 @@ export function Board({
             boardSize={boardSize}
             stone={stoneAt(point)}
             surroundedBy={surroundedBy(point)}
+            isMarkedDead={isIn(markedDead, point)}
+            isRemovedDead={isIn(score?.deadStones, point)}
             isLastPlaced={
               lastPoint !== undefined && isSamePoint(lastPoint, point)
             }
@@ -154,6 +164,8 @@ interface BoardPointProps {
   boardSize: number;
   stone?: Color;
   surroundedBy?: Color;
+  isMarkedDead: boolean;
+  isRemovedDead: boolean;
   isLastPlaced: boolean;
   colorToPlace?: Color;
   isPreviewed: boolean;
@@ -165,14 +177,20 @@ function BoardPoint({
   boardSize,
   stone,
   surroundedBy,
+  isMarkedDead,
+  isRemovedDead,
   isLastPlaced,
   colorToPlace,
   isPreviewed,
   onChoose,
 }: BoardPointProps) {
   const { column, row } = point;
-  const contents = stone ? `${stone} stone` : "empty";
-  const lastPlacedLabel = isLastPlaced ? ", last placed" : "";
+  const removedLabel = isRemovedDead
+    ? `dead ${DEAD_STONE_COLOR} stone`
+    : "empty";
+  const contents = stone ? `${stone} stone` : removedLabel;
+  const markedDeadLabel = stone && isMarkedDead ? ", marked dead" : "";
+  const lastPlacedLabel = stone && isLastPlaced ? ", last placed" : "";
   const countsTowardLabel = surroundedBy
     ? `, counts toward ${COLOR_NAMES[surroundedBy]}`
     : "";
@@ -185,7 +203,7 @@ function BoardPoint({
   return (
     <button
       type="button"
-      aria-label={`Column ${column}, row ${row}, ${contents}${lastPlacedLabel}${countsTowardLabel}`}
+      aria-label={`Column ${column}, row ${row}, ${contents}${lastPlacedLabel}${markedDeadLabel}${countsTowardLabel}`}
       className="group aspect-square cursor-pointer focus-visible:outline-2 focus-visible:outline-focus"
       onClick={() => onChoose(point)}
     >
@@ -240,6 +258,27 @@ function BoardPoint({
             <circle cx={1} cy={1} r={0.92} fill={STONE_FILLS[stone]} />
           </>
         )}
+        {!stone && isRemovedDead && (
+          <circle
+            data-testid="removed-dead-stone"
+            cx={1}
+            cy={1}
+            r={0.92}
+            fill={STONE_FILLS[DEAD_STONE_COLOR]}
+            className="opacity-40"
+          />
+        )}
+        {stone && isMarkedDead && (
+          <g
+            data-testid="dead-mark"
+            stroke={MARK_COLORS[stone]}
+            strokeWidth={0.16}
+            strokeLinecap="round"
+          >
+            <line x1={0.6} y1={0.6} x2={1.4} y2={1.4} />
+            <line x1={1.4} y1={0.6} x2={0.6} y2={1.4} />
+          </g>
+        )}
         {!stone && colorToPlace && (
           <circle
             data-testid="preview"
@@ -252,7 +291,7 @@ function BoardPoint({
             }
           />
         )}
-        {stone && isLastPlaced && (
+        {stone && isLastPlaced && !isMarkedDead && (
           <circle
             data-testid="last-placed-mark"
             cx={1}

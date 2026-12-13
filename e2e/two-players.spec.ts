@@ -37,18 +37,6 @@ function recordBlockedLoads(page: Page, blocked: string[]): void {
   });
 }
 
-/**
- * Ends the Game by Resignation, because two Passes now make a Dead Stone
- * Proposal due, and this site cannot make one until go-game-domain#69.
- */
-async function resign(player: Page): Promise<void> {
-  await player.getByRole("button", { name: "Resign", exact: true }).click();
-  await player
-    .getByRole("alertdialog")
-    .getByRole("button", { name: "Resign" })
-    .click();
-}
-
 async function signIn(page: Page, { email, password }: Account) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
@@ -123,15 +111,27 @@ test("two Players meet through a Challenge and play to a winner", async ({
     ).toBeVisible();
   }
 
-  await expect(white.getByText(YOUR_TURN)).toBeVisible();
-  await resign(white);
-  const blackName = creatorIsBlack ? CREATORS_NAME : "Your friend";
-  const whiteName = creatorIsBlack ? "Your friend" : CREATORS_NAME;
+  for (const player of [white, black, white]) {
+    await expect(player.getByText(YOUR_TURN)).toBeVisible();
+    await player.getByRole("button", { name: "Pass", exact: true }).click();
+  }
+  await expect(black.getByText(/Choose the White Stones/)).toBeVisible();
+  await black
+    .getByRole("button", { name: "Column 9, row 9, white stone", exact: true })
+    .click();
   await expect(
-    white.getByText(`You resigned. ${blackName} won.`),
+    black.getByRole("button", { name: /^Column 9, row 9, .*marked dead$/ }),
   ).toBeVisible();
+  await black.getByRole("button", { name: "Propose Dead Stones" }).click();
   await expect(
-    black.getByText(`${whiteName} resigned. You won!`),
+    white.getByRole("button", { name: /^Column 9, row 9, .*marked dead$/ }),
+  ).toBeVisible();
+  await white.getByRole("button", { name: "Accept", exact: true }).click();
+  await expect(black.getByText("You won by 353.5 points.")).toBeVisible();
+  await expect(
+    white.getByText(
+      `${creatorIsBlack ? CREATORS_NAME : "Your friend"} won by 353.5 points.`,
+    ),
   ).toBeVisible();
 
   await black.getByRole("button", { name: "Sign out" }).click();

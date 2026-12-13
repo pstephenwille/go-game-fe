@@ -14,6 +14,13 @@ const DAY_BEFORE = "2026-12-10T12:00:00.000Z";
 
 const blackPass = { type: "pass", moveNumber: 1, color: "black" };
 const whitePass = { type: "pass", moveNumber: 2, color: "white" };
+const noDeadStones = {
+  type: "dead-stone-proposal",
+  moveNumber: 3,
+  color: "black",
+  candidates: [],
+};
+const whiteAccepts = { type: "acceptance", moveNumber: 4, color: "white" };
 const blackResignation = {
   type: "resignation",
   moveNumber: 1,
@@ -123,7 +130,7 @@ test("a Game against a friend without a name says so", async () => {
 
 test("a finished Game shows who won", async () => {
   setGames(
-    listed({ moves: [blackPass, whitePass] }),
+    listed({ moves: [blackPass, whitePass, noDeadStones, whiteAccepts] }),
     listed({ isBlack: false, moves: [blackResignation] }),
   );
 
