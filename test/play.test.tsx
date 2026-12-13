@@ -1220,3 +1220,42 @@ test("after a Dispute, two Passes end the Game with every Stone counted", async 
   await expectText("Your friend won by 6.5 points.");
   await expect.element(point(9, 9, "white stone")).toBeVisible();
 });
+
+/** Black captures White's corner Stone, then White captures Black's. */
+const bothCapture = [
+  placement(1, 2, 1),
+  placement(2, 1, 1),
+  placement(3, 1, 2),
+  placement(4, 9, 8),
+  placement(5, 9, 9),
+  placement(6, 8, 9),
+];
+
+test("each Player's captured Stones are counted", async () => {
+  setGame(...bothCapture.slice(0, 3));
+
+  await openAsBlack();
+
+  await expectText("You have captured 1 Stone.");
+  await expectText("Your friend has captured 0 Stones.");
+  await expectText("Captured Stones are not part of the score.");
+});
+
+test("a Capture announced by the opponent is counted", async () => {
+  setGame(...bothCapture.slice(0, 5));
+  await openAsBlack();
+  await expectText("Your friend has captured 0 Stones.");
+
+  announce(bothCapture[5]);
+
+  await expectText("Your friend has captured 1 Stone.");
+});
+
+test("captured Stones stay counted once the Game is scored", async () => {
+  setGame(...bothCapture, pass(7), pass(8), proposal(9), acceptance(10));
+
+  await openAsWhite();
+
+  await expect.element(page.getByRole("table")).toBeVisible();
+  await expectText("You have captured 1 Stone.");
+});

@@ -7,6 +7,7 @@ import { useServices } from "../services/services.ts";
 import { AnswerButtons, ProposalButtons } from "./agreement-buttons.tsx";
 import { Board } from "./board.tsx";
 import { BoardLayout } from "./board-layout.tsx";
+import { CaptureCounts } from "./capture-counts.tsx";
 import { COLOR_NAMES } from "./color-names.ts";
 import { describeGame } from "./describe-game.ts";
 import type { GameFollower, Refusal } from "./game-follower.ts";
@@ -183,10 +184,15 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
         </>
       }
       controls={
-        <>
+        <div className="flex flex-col gap-5">
           {score && <ScoreTable score={score} />}
           {controls()}
-        </>
+          <CaptureCounts
+            captures={engine.captures(game)}
+            myColor={myColor}
+            opponent={opponent}
+          />
+        </div>
       }
     />
   );

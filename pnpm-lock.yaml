@@ -176,8 +176,8 @@ importers:
         specifier: 3.2.9
         version: 3.2.9(tailwindcss@4.3.5)
       '@pstephenwille/go-game-engine':
-        specifier: 0.6.0
-        version: 0.6.0
+        specifier: 0.6.1
+        version: 0.6.1
       '@tanstack/react-query':
         specifier: 5.108.7
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
@@ -555,8 +555,8 @@ packages:
   '@pstephenwille/go-game-domain@0.15.0':
     resolution: {integrity: sha512-fBBM+I++9hTeKQbo7B5J2gZPkPsbG7gc0ItSfOmixd0WmB5C1DBKSw+FbDCkifwSpywsWPOF1Z+sZEK8OnkKpg==, tarball: https://npm.pkg.github.com/download/@pstephenwille/go-game-domain/0.15.0/c535f991c9a809c910ed76dbfab5bd74348dc632}
 
-  '@pstephenwille/go-game-engine@0.6.0':
-    resolution: {integrity: sha512-4N33JzFFfxSG/gvDzbBNxRNOSFQZKOwrTFqin/lgr+YSgHkAn4cDLd7fcljXk6jES2yprATmgMFYPR3f47Hosw==, tarball: https://npm.pkg.github.com/download/@pstephenwille/go-game-engine/0.6.0/90b7477c5e411a8ae30b75581bfc95459635b847}
+  '@pstephenwille/go-game-engine@0.6.1':
+    resolution: {integrity: sha512-IECRoI96REj4PuQe99JFiX1EUwuizY4iTHkjHpUllHlzkaKlMtWAtE6BSjgNGa/aphAbR581gFezLvlh3HZbLQ==, tarball: https://npm.pkg.github.com/download/@pstephenwille/go-game-engine/0.6.1/4712009bc763e04d01a63098ae1fe68e097a1381}
 
   '@radix-ui/react-arrow@1.1.20':
     resolution: {integrity: sha512-hRuxpiY9akpOFe1LBzSXvST2/qzor5POE2cTyWMcvmCrIp+EZhSnQu11ml9+5gS0A0j7OQ0m0uH/v2N3VGDUPw==}
@@ -2625,7 +2625,7 @@ snapshots:
 
   '@pstephenwille/go-game-domain@0.15.0': {}
 
-  '@pstephenwille/go-game-engine@0.6.0': {}
+  '@pstephenwille/go-game-engine@0.6.1': {}
 
   '@radix-ui/react-arrow@1.1.20(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
