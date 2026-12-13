@@ -1,6 +1,22 @@
 import type { Score } from "@pstephenwille/go-game-engine";
 
 export function ScoreTable({ score }: { score: Score }) {
+  const deadStoneCount = score.deadStones.length;
+  return (
+    <div className="flex flex-col gap-2">
+      <ScoreRows score={score} />
+      {deadStoneCount > 0 && (
+        <p className="text-muted">
+          {deadStoneCount === 1
+            ? "1 Dead Stone was removed."
+            : `${deadStoneCount} Dead Stones were removed.`}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ScoreRows({ score }: { score: Score }) {
   const rows = [
     { name: "Black", ...score.black, komi: "–" },
     { name: "White", ...score.white, komi: score.komi },

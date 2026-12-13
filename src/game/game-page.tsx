@@ -2,17 +2,19 @@ import type { Engine } from "@pstephenwille/go-game-engine";
 import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { Message } from "../message.tsx";
-import type { GameRecord, Point } from "../services/gameplay.ts";
+import type { GameRecord, Move, Point } from "../services/gameplay.ts";
 import { useServices } from "../services/services.ts";
+import { AnswerButtons, ProposalButtons } from "./agreement-buttons.tsx";
 import { Board } from "./board.tsx";
 import { BoardLayout } from "./board-layout.tsx";
 import { COLOR_NAMES } from "./color-names.ts";
 import { describeGame } from "./describe-game.ts";
 import type { GameFollower, Refusal } from "./game-follower.ts";
 import { MoveButtons } from "./move-buttons.tsx";
-import { PLACEMENT_PROBLEMS } from "./placement-problems.ts";
+import { MOVE_PROBLEMS } from "./move-problems.ts";
 import { ScoreTable } from "./score-table.tsx";
 import { readStanding } from "./standing.ts";
+import { proposedStones, useDeadStoneChoice } from "./use-dead-stone-choice.ts";
 import { useEngine } from "./use-engine.ts";
 import { useGame } from "./use-game.ts";
 import { useMakeMove } from "./use-make-move.ts";
@@ -53,42 +55,108 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
   const opponent = useOpponent(game);
   const [notice, setNotice] = useState<string>();
   const { gameId, moves } = game;
-  const { myColor, gameEnd, score, isMyTurn } = readStanding(
-    engine,
-    game,
-    playerId,
-  );
+  const standing = readStanding(engine, game, playerId);
+  const { myColor, gameEnd, dueMove, score, isMyTurn } = standing;
   useTurnTitle(isMyTurn);
 
   const { makeMove, isSending } = useMakeMove(follower);
+  const deadStoneChoice = useDeadStoneChoice(engine, game);
   const canMove = isMyTurn && !isSending;
+  const isChoosingDeadStones = canMove && dueMove === "dead-stone-proposal";
   const moveNumber = moves.length + 1;
+  const hasDispute = moves.some((move) => move.type === "dispute");
+
+  function send(attempt: () => Promise<Move>, rejection: string) {
+    setNotice(undefined);
+    makeMove({ send: attempt, onRejected: () => setNotice(rejection) });
+  }
 
   function choose(point: Point) {
-    if (!canMove) return;
-    const problem = engine.checkPlacement(game, point);
-    setNotice(problem && PLACEMENT_PROBLEMS[problem]);
+    if (isChoosingDeadStones) {
+      const problem = deadStoneChoice.toggle(point);
+      setNotice(problem && MOVE_PROBLEMS[problem]);
+      return;
+    }
+    if (!canMove || dueMove) return;
+    const problem = engine.checkMove(game, { type: "placement", point });
+    setNotice(problem && MOVE_PROBLEMS[problem]);
     if (problem) return;
-    makeMove({
-      send: () => gameplay.placeStone(gameId, moveNumber, point),
-      onRejected: () => setNotice("Your Stone was not accepted."),
-    });
+    send(
+      () => gameplay.placeStone(gameId, moveNumber, point),
+      "Your Stone was not accepted.",
+    );
   }
 
-  function pass() {
-    setNotice(undefined);
-    makeMove({
-      send: () => gameplay.pass(gameId, moveNumber),
-      onRejected: () => setNotice("Your Pass was not accepted."),
-    });
-  }
+  const resign = () =>
+    send(
+      () => gameplay.resign(gameId, moveNumber),
+      "Your Resignation was not accepted.",
+    );
 
-  function resign() {
-    setNotice(undefined);
-    makeMove({
-      send: () => gameplay.resign(gameId, moveNumber),
-      onRejected: () => setNotice("Your Resignation was not accepted."),
-    });
+  const markedDead =
+    dueMove === "answer"
+      ? proposedStones(engine, game)
+      : isChoosingDeadStones
+        ? deadStoneChoice.chosen
+        : [];
+
+  function controls() {
+    if (gameEnd) return undefined;
+    if (dueMove === "dead-stone-proposal") {
+      return isMyTurn ? (
+        <ProposalButtons
+          isDisabled={!canMove}
+          opponentName={opponent.name}
+          onPropose={() =>
+            send(
+              () =>
+                gameplay.proposeDeadStones(
+                  gameId,
+                  moveNumber,
+                  deadStoneChoice.chosen,
+                ),
+              "Your Dead Stone Proposal was not accepted.",
+            )
+          }
+          onResign={resign}
+        />
+      ) : undefined;
+    }
+    if (dueMove === "answer") {
+      return isMyTurn ? (
+        <AnswerButtons
+          isDisabled={!canMove}
+          opponentName={opponent.name}
+          onAccept={() =>
+            send(
+              () => gameplay.accept(gameId, moveNumber),
+              "Your Acceptance was not accepted.",
+            )
+          }
+          onDispute={() =>
+            send(
+              () => gameplay.dispute(gameId, moveNumber),
+              "Your Dispute was not accepted.",
+            )
+          }
+          onResign={resign}
+        />
+      ) : undefined;
+    }
+    return (
+      <MoveButtons
+        isDisabled={!canMove}
+        opponentName={opponent.name}
+        hasDispute={hasDispute}
+        onPass={() =>
+          send(
+            () => gameplay.pass(gameId, moveNumber),
+            "Your Pass was not accepted.",
+          )
+        }
+        onResign={resign}
+      />
+    );
   }
 
   return (
@@ -97,9 +165,7 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
         <>
           <p className="text-muted">{`You play ${COLOR_NAMES[myColor]} against ${opponent.name}.`}</p>
           <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">
-            <span role="status">
-              {describeGame(game, gameEnd, score, myColor, opponent)}
-            </span>
+            <span role="status">{describeGame(game, standing, opponent)}</span>
           </h1>
         </>
       }
@@ -109,7 +175,8 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
             game={game}
             stones={engine.stonesOnBoard(game)}
             score={score}
-            colorToPlace={canMove ? myColor : undefined}
+            colorToPlace={canMove && !dueMove ? myColor : undefined}
+            markedDead={markedDead}
             onChoose={choose}
           />
           {notice && <Message>{notice}</Message>}
@@ -118,14 +185,7 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
       controls={
         <>
           {score && <ScoreTable score={score} />}
-          {!gameEnd && (
-            <MoveButtons
-              isDisabled={!canMove}
-              opponentName={opponent.name}
-              onPass={pass}
-              onResign={resign}
-            />
-          )}
+          {controls()}
         </>
       }
     />

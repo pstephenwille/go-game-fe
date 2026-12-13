@@ -19,7 +19,7 @@ const challengeButton = () =>
 const passButton = () => page.getByRole("button", { name: "Pass" });
 const startOverButton = () => page.getByRole("button", { name: "Start over" });
 
-async function expectText(text: string): Promise<void> {
+async function expectText(text: string | RegExp): Promise<void> {
   await expect.element(page.getByText(text)).toBeVisible();
 }
 
@@ -119,26 +119,43 @@ test("passing gives the other side the turn", async () => {
   await expectText("Black passed. White's turn.");
 });
 
-test("the winner and the score show once both sides pass", async () => {
+test("once both sides pass, the dead White Stones are chosen and the Game is scored", async () => {
   await openLandingPage();
   await point(5, 5, "empty").click();
-  await expectText("White's turn.");
-  await passButton().click();
-  await expectText("White passed. Black's turn.");
+  await point(19, 19, "empty").click();
   await passButton().click();
   await expectText("Black passed. White's turn.");
   await passButton().click();
+  await expectText(
+    "Both sides passed. Choose the White Stones that are dead, then score the Game.",
+  );
+  await expect.element(passButton()).not.toBeInTheDocument();
+
+  await point(19, 19, "white stone").click();
+  await page.getByRole("button", { name: "Score" }).click();
 
   await expectText("Black won by 353.5 points.");
   await expect
     .element(page.getByRole("row", { name: "Black 1 360 – 361", exact: true }))
     .toBeVisible();
   expect(page.getByTestId("surrounded-mark").elements()).toHaveLength(360);
-  await expect.element(passButton()).not.toBeInTheDocument();
 
   await page.getByRole("button", { name: /^Column 1, row 1,/ }).click();
-  expect(page.getByRole("button", { name: /white stone/ }).query()).toBeNull();
+  expect(page.getByRole("button", { name: /white stone$/ }).query()).toBeNull();
   expect(services.requests).toEqual([]);
+});
+
+test("a Black Stone cannot be chosen as dead in practice, with the reason", async () => {
+  await openLandingPage();
+  await point(5, 5, "empty").click();
+  await passButton().click();
+  await passButton().click();
+  await passButton().click();
+  await expectText(/Both sides passed/);
+
+  await point(5, 5, "black stone").click();
+
+  await expectText("Only White Stones can be proposed as dead.");
 });
 
 test("starting over clears the Board", async () => {

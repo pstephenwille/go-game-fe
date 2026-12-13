@@ -25,12 +25,40 @@ export interface Resignation {
   color: Color;
 }
 
-export type Move = Placement | Pass | Resignation;
+export interface DeadStoneProposal {
+  type: "dead-stone-proposal";
+  moveNumber: number;
+  color: Color;
+  candidates: Point[];
+}
+
+export interface Acceptance {
+  type: "acceptance";
+  moveNumber: number;
+  color: Color;
+}
+
+export interface Dispute {
+  type: "dispute";
+  moveNumber: number;
+  color: Color;
+}
+
+export type Move =
+  | Placement
+  | Pass
+  | Resignation
+  | DeadStoneProposal
+  | Acceptance
+  | Dispute;
 
 type MoveEvent =
   | { type: "StonePlaced"; placement: Placement }
   | { type: "PlayerPassed"; pass: Pass }
-  | { type: "PlayerResigned"; resignation: Resignation };
+  | { type: "PlayerResigned"; resignation: Resignation }
+  | { type: "DeadStonesProposed"; proposal: DeadStoneProposal }
+  | { type: "ProposalAccepted"; acceptance: Acceptance }
+  | { type: "ProposalDisputed"; dispute: Dispute };
 
 function moveIn(event: MoveEvent): Move {
   switch (event.type) {
@@ -40,6 +68,12 @@ function moveIn(event: MoveEvent): Move {
       return event.pass;
     case "PlayerResigned":
       return event.resignation;
+    case "DeadStonesProposed":
+      return event.proposal;
+    case "ProposalAccepted":
+      return event.acceptance;
+    case "ProposalDisputed":
+      return event.dispute;
   }
 }
 
@@ -76,6 +110,13 @@ export interface Gameplay {
   ): Promise<Placement>;
   pass(gameId: string, moveNumber: number): Promise<Pass>;
   resign(gameId: string, moveNumber: number): Promise<Resignation>;
+  proposeDeadStones(
+    gameId: string,
+    moveNumber: number,
+    candidates: Point[],
+  ): Promise<DeadStoneProposal>;
+  accept(gameId: string, moveNumber: number): Promise<Acceptance>;
+  dispute(gameId: string, moveNumber: number): Promise<Dispute>;
   turnOnNotifications(subscription: NotificationSubscription): Promise<void>;
   turnOffNotifications(endpoint: string): Promise<void>;
   connect(gameId: string, onMove: (move: Move) => void): Promise<Connection>;
@@ -108,6 +149,22 @@ export function createGameplay(
       send("POST", `/games/${gameId}/resignations`, {
         moveNumber,
       }) as Promise<Resignation>,
+
+    proposeDeadStones: (gameId, moveNumber, candidates) =>
+      send("POST", `/games/${gameId}/dead-stone-proposals`, {
+        moveNumber,
+        candidates,
+      }) as Promise<DeadStoneProposal>,
+
+    accept: (gameId, moveNumber) =>
+      send("POST", `/games/${gameId}/acceptances`, {
+        moveNumber,
+      }) as Promise<Acceptance>,
+
+    dispute: (gameId, moveNumber) =>
+      send("POST", `/games/${gameId}/disputes`, {
+        moveNumber,
+      }) as Promise<Dispute>,
 
     async turnOnNotifications(subscription) {
       await send("PUT", "/notification-subscription", subscription);

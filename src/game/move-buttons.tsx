@@ -3,6 +3,8 @@ import { AlertDialog, Button } from "@heroui/react";
 interface MoveButtonsProps {
   isDisabled: boolean;
   opponentName: string;
+  /** After a Dispute, two Passes end the Game with every Stone counted. */
+  hasDispute: boolean;
   onPass: () => void;
   onResign: () => void;
 }
@@ -10,6 +12,7 @@ interface MoveButtonsProps {
 export function MoveButtons({
   isDisabled,
   opponentName,
+  hasDispute,
   onPass,
   onResign,
 }: MoveButtonsProps) {
@@ -26,20 +29,21 @@ export function MoveButtons({
         />
       </div>
       <p className="text-muted">
-        Before you pass, capture any Stones that can't survive. Every Stone left
-        on the Board counts.
+        {hasDispute
+          ? "After the Dispute, every Stone left on the Board counts when you both pass."
+          : "When you both pass, Black proposes which White Stones are dead."}
       </p>
     </div>
   );
 }
 
-interface ResignButtonProps {
+export interface ResignButtonProps {
   isDisabled: boolean;
   opponentName: string;
   onResign: () => void;
 }
 
-function ResignButton({
+export function ResignButton({
   isDisabled,
   opponentName,
   onResign,

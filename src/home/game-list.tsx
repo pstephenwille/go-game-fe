@@ -45,7 +45,7 @@ export function GameList() {
 function ListedGame({ game, lastPlayedAt, standing }: GameWithStanding) {
   const opponent = useOpponent(game);
   const { gameId } = game;
-  const { myColor, gameEnd, score, isMyTurn } = standing;
+  const { myColor, isMyTurn } = standing;
   return (
     <li>
       <Link
@@ -55,7 +55,7 @@ function ListedGame({ game, lastPlayedAt, standing }: GameWithStanding) {
       >
         <span className="text-lg font-semibold">{opponent.nameAtStart}</span>
         <span className={`sm:text-right ${isMyTurn ? "font-semibold" : ""}`}>
-          {describeGame(game, gameEnd, score, myColor, opponent)}
+          {describeGame(game, standing, opponent)}
         </span>
         <span className="text-muted">
           {`${boardSizeName(game.boardSize)} · You play ${COLOR_NAMES[myColor]}`}
