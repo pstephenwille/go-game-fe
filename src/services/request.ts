@@ -1,6 +1,6 @@
 const NO_CONTENT = 204;
 const NETWORK_RETRIES = 3;
-const PROBLEM_MEDIA_TYPES = ["application/problem+json", "application/json"];
+const PROBLEM_MEDIA_TYPE = "application/problem+json";
 
 /** Why a service refused a request, as a code to act on. */
 export class ServiceProblem extends Error {
@@ -26,7 +26,7 @@ export function retryUnlessRefused(
 
 async function readProblemCode(response: Response): Promise<string> {
   const mediaType = response.headers.get("content-type")?.split(";")[0] ?? "";
-  if (!PROBLEM_MEDIA_TYPES.includes(mediaType)) return "unknown";
+  if (mediaType !== PROBLEM_MEDIA_TYPE) return "unknown";
   const { code }: { code?: string } = await response.json();
   return code ?? "unknown";
 }
