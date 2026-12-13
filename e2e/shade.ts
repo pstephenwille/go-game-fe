@@ -7,12 +7,22 @@ const SAMPLE_ACROSS = 0.62;
 const SAMPLE_DOWN = 0.66;
 
 /**
- * Reads the color drawn at a Point, which its label cannot vouch for. The page
- * decodes the screenshot, since it already has an image decoder.
+ * Reads the color drawn at a Point, which its label cannot vouch for. A blank
+ * page decodes the screenshot, because the site's own policy refuses data
+ * images.
  */
-export async function shadeAt(page: Page, point: Locator): Promise<Shade> {
+export async function shadeAt(point: Locator): Promise<Shade> {
   const base64 = (await point.screenshot()).toString("base64");
-  return page.evaluate(
+  const decoder = await point.page().context().newPage();
+  try {
+    return await readShade(decoder, base64);
+  } finally {
+    await decoder.close();
+  }
+}
+
+function readShade(decoder: Page, base64: string): Promise<Shade> {
+  return decoder.evaluate(
     async ({ base64, across, down }) => {
       const woodWarmth = 60;
       const darkestWhiteStone = 180;
