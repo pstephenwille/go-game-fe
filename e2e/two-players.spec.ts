@@ -5,6 +5,7 @@ import {
   deleteAccount,
   findUserPool,
 } from "./accounts.ts";
+import { shadeAt } from "./shade.ts";
 
 const CLEANUP_TIMEOUT_MILLISECONDS = 120_000;
 const CREATORS_NAME = "Ada.Lovelace";
@@ -84,6 +85,9 @@ test("two Players meet through a Challenge and play to a winner", async ({
 
   for (const player of [black, white]) {
     await expect(player.getByRole("button", BLACK_CENTER)).toBeVisible();
+    expect(
+      await shadeAt(player, player.getByRole("button", BLACK_CENTER)),
+    ).toBe("black");
   }
   await expect(white.getByText(YOUR_TURN)).toBeVisible();
 
@@ -109,6 +113,10 @@ test("two Players meet through a Challenge and play to a winner", async ({
     await expect(
       player.getByRole("button", { name: "Column 1, row 1, empty" }),
     ).toBeVisible();
+    const whiteStone = player.getByRole("button", {
+      name: /^Column 9, row 9, white stone/,
+    });
+    expect(await shadeAt(player, whiteStone)).toBe("white");
   }
 
   for (const player of [white, black, white]) {

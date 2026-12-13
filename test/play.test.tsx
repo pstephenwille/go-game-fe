@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { point, touch } from "./support/board.ts";
+import { point, shadeAt, touch } from "./support/board.ts";
 import { FakeServices, problem } from "./support/fake-services.ts";
 import { openPage } from "./support/open-page.tsx";
 
@@ -240,6 +240,17 @@ test("a Game in progress shows its Stones", async () => {
   await expectText(OPPONENTS_TURN);
 });
 
+test("Stones are drawn in their Colors, and an empty Point shows the Board", async () => {
+  setGame(first, second);
+
+  await openAsBlack();
+
+  await expect.element(point(6, 5, "white stone")).toBeVisible();
+  expect(await shadeAt(point(5, 5, "black stone"))).toBe("black");
+  expect(await shadeAt(point(6, 5, "white stone"))).toBe("white");
+  expect(await shadeAt(point(4, 5, "empty"))).toBe("wood");
+});
+
 test("a Game that has only just started appears once it exists", async () => {
   services.acceptsConnections = false;
   services.answer(readGame, problem(404, "game-not-found"));
@@ -439,6 +450,23 @@ test("leaving a Game closes its connection", async () => {
   await page.getByRole("link", { name: "Go" }).click();
 
   await expect.poll(() => onClose.mock.calls.length).toBeGreaterThan(0);
+});
+
+/** Longer than the first two waits before reconnecting, 500 and 1000 milliseconds. */
+const LONGER_THAN_TWO_RETRIES_MILLISECONDS = 1_700;
+
+test("a Game that was left stays disconnected", async () => {
+  setGame();
+  await openAsBlack();
+  await expectText(YOUR_TURN);
+  const connectionCount = services.connections.length;
+
+  await page.getByRole("link", { name: "Go" }).click();
+  await new Promise((resolve) =>
+    setTimeout(resolve, LONGER_THAN_TWO_RETRIES_MILLISECONDS),
+  );
+
+  expect(services.connections).toHaveLength(connectionCount);
 });
 
 test("only the last Stone placed is marked", async () => {

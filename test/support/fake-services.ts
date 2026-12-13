@@ -20,6 +20,9 @@ export const FAKE_SETTINGS: Settings = {
 };
 
 const NO_CONTENT = 204;
+const FIRST_ERROR_STATUS = 400;
+/** What Players and Gameplay send for every refusal, as the contracts say. */
+const PROBLEM_MEDIA_TYPE = "application/problem+json";
 
 interface Answer {
   status: number;
@@ -123,8 +126,12 @@ export class FakeServices {
     const { status, body } = answer;
     assertResponse(service, request.method, pathname, status, body);
     await this.held.get(name);
-    return status === NO_CONTENT
-      ? new Response(null, { status })
-      : Response.json(body, { status });
+    if (status === NO_CONTENT) return new Response(null, { status });
+    const mediaType =
+      status >= FIRST_ERROR_STATUS ? PROBLEM_MEDIA_TYPE : "application/json";
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { "content-type": mediaType },
+    });
   }
 }
