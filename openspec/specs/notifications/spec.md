@@ -85,5 +85,10 @@ The browser SHALL show a Player's Notifications whether or not the site is open.
 
 #### Scenario: Game in view
 
-- **WHEN** a Notification arrives while the Player has that Game in view
+- **WHEN** a Notification arrives while a tab showing that Game has focus
 - **THEN** the browser shows nothing
+
+#### Scenario: Game open without focus
+
+- **WHEN** a Notification arrives while that Game is visible but another window or app has focus
+- **THEN** the browser shows it
