@@ -37,6 +37,18 @@ function recordBlockedLoads(page: Page, blocked: string[]): void {
   });
 }
 
+/**
+ * Ends the Game by Resignation, because two Passes now make a Dead Stone
+ * Proposal due, and this site cannot make one until go-game-domain#69.
+ */
+async function resign(player: Page): Promise<void> {
+  await player.getByRole("button", { name: "Resign", exact: true }).click();
+  await player
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Resign" })
+    .click();
+}
+
 async function signIn(page: Page, { email, password }: Account) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
@@ -111,15 +123,15 @@ test("two Players meet through a Challenge and play to a winner", async ({
     ).toBeVisible();
   }
 
-  for (const player of [white, black, white]) {
-    await expect(player.getByText(YOUR_TURN)).toBeVisible();
-    await player.getByRole("button", { name: "Pass", exact: true }).click();
-  }
-  await expect(white.getByText("You won by 4.5 points.")).toBeVisible();
+  await expect(white.getByText(YOUR_TURN)).toBeVisible();
+  await resign(white);
+  const blackName = creatorIsBlack ? CREATORS_NAME : "Your friend";
+  const whiteName = creatorIsBlack ? "Your friend" : CREATORS_NAME;
   await expect(
-    black.getByText(
-      `${creatorIsBlack ? "Your friend" : CREATORS_NAME} won by 4.5 points.`,
-    ),
+    white.getByText(`You resigned. ${blackName} won.`),
+  ).toBeVisible();
+  await expect(
+    black.getByText(`${whiteName} resigned. You won!`),
   ).toBeVisible();
 
   await black.getByRole("button", { name: "Sign out" }).click();
