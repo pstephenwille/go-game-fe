@@ -85,9 +85,9 @@ test("two Players meet through a Challenge and play to a winner", async ({
 
   for (const player of [black, white]) {
     await expect(player.getByRole("button", BLACK_CENTER)).toBeVisible();
-    expect(
-      await shadeAt(player, player.getByRole("button", BLACK_CENTER)),
-    ).toBe("black");
+    expect(await shadeAt(player.getByRole("button", BLACK_CENTER))).toBe(
+      "black",
+    );
   }
   await expect(white.getByText(YOUR_TURN)).toBeVisible();
 
@@ -116,7 +116,7 @@ test("two Players meet through a Challenge and play to a winner", async ({
     const whiteStone = player.getByRole("button", {
       name: /^Column 9, row 9, white stone/,
     });
-    expect(await shadeAt(player, whiteStone)).toBe("white");
+    expect(await shadeAt(whiteStone)).toBe("white");
   }
 
   for (const player of [white, black, white]) {
