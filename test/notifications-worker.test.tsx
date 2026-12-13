@@ -4,6 +4,7 @@ import { assertNotification } from "./support/contracts.ts";
 interface Tab {
   url: string;
   visibilityState: "visible" | "hidden";
+  focused: boolean;
   focus(): Promise<void>;
 }
 
@@ -51,10 +52,12 @@ function receive(notification: object): Promise<void> {
 function addTab(
   path: string,
   visibilityState: Tab["visibilityState"] = "visible",
+  focused = false,
 ) {
   const tab = {
     url: new URL(path, location.href).href,
     visibilityState,
+    focused,
     focus: vi.fn(async () => undefined),
   };
   tabs.push(tab);
@@ -99,7 +102,7 @@ test("a Notification replaces, and sounds again after, one from the same Game", 
 });
 
 test("nothing is shown while the Player has the Game in view", async () => {
-  addTab(gamePath);
+  addTab(gamePath, "visible", true);
 
   await receive(yourTurn);
 
@@ -107,12 +110,18 @@ test("nothing is shown while the Player has the Game in view", async () => {
 });
 
 test.each([
-  ["the Game is in a hidden tab", gamePath, "hidden"],
-  ["another page is in view", "/", "visible"],
+  ["the Game is in a hidden tab", gamePath, "hidden", false],
+  ["another page is in view", "/", "visible", true],
+  [
+    "the Game is visible but another window has focus",
+    gamePath,
+    "visible",
+    false,
+  ],
 ] as const)(
   "a Notification is shown while %s",
-  async (_case, path, visibility) => {
-    addTab(path, visibility);
+  async (_case, path, visibility, focused) => {
+    addTab(path, visibility, focused);
 
     await receive(yourTurn);
 
