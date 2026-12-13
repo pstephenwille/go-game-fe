@@ -3,8 +3,6 @@ import { assertNotification } from "./support/contracts.ts";
 
 interface Tab {
   url: string;
-  visibilityState: "visible" | "hidden";
-  focused: boolean;
   focus(): Promise<void>;
 }
 
@@ -49,15 +47,9 @@ function receive(notification: object): Promise<void> {
   return dispatch("push", { data: { json: () => notification } });
 }
 
-function addTab(
-  path: string,
-  visibilityState: Tab["visibilityState"] = "visible",
-  focused = false,
-) {
+function addTab(path: string) {
   const tab = {
     url: new URL(path, location.href).href,
-    visibilityState,
-    focused,
     focus: vi.fn(async () => undefined),
   };
   tabs.push(tab);
@@ -101,33 +93,13 @@ test("a Notification replaces, and sounds again after, one from the same Game", 
   );
 });
 
-test("nothing is shown while the Player has the Game in view", async () => {
-  addTab(gamePath, "visible", true);
+test("a Notification is shown while the Player has the Game in view", async () => {
+  addTab(gamePath);
 
   await receive(yourTurn);
 
-  expect(showNotification).not.toHaveBeenCalled();
+  expect(showNotification).toHaveBeenCalledOnce();
 });
-
-test.each([
-  ["the Game is in a hidden tab", gamePath, "hidden", false],
-  ["another page is in view", "/", "visible", true],
-  [
-    "the Game is visible but another window has focus",
-    gamePath,
-    "visible",
-    false,
-  ],
-] as const)(
-  "a Notification is shown while %s",
-  async (_case, path, visibility, focused) => {
-    addTab(path, visibility, focused);
-
-    await receive(yourTurn);
-
-    expect(showNotification).toHaveBeenCalledOnce();
-  },
-);
 
 test("choosing a Notification opens its Game", async () => {
   const { close } = await choose();
@@ -138,7 +110,7 @@ test("choosing a Notification opens its Game", async () => {
 
 test("choosing a Notification goes to the tab its Game is already in", async () => {
   addTab("/");
-  const tab = addTab(gamePath, "hidden");
+  const tab = addTab(gamePath);
 
   await choose();
 

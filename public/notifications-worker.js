@@ -16,9 +16,6 @@ async function findTabsWith(gameId) {
 }
 
 async function notifyPlayer({ gameId, reason }) {
-  const tabs = await findTabsWith(gameId);
-  const isInView = tabs.some((tab) => tab.focused);
-  if (isInView) return;
   await self.registration.showNotification(MESSAGES[reason], {
     tag: gameId,
     renotify: true,
