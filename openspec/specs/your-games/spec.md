@@ -96,3 +96,17 @@ A signed-in Player's home page SHALL list, above their Games, the Pending Challe
 
 - **WHEN** the Pending Challenges cannot be read
 - **THEN** the Player is told to reload the page, and their Games still show
+
+### Requirement: Head the Games
+
+A signed-in Player's home page SHALL head their Games with "Games", below the Pending Challenges.
+
+#### Scenario: Games headed
+
+- **WHEN** a Player with Games opens the home page
+- **THEN** a "Games" heading names the list of their Games
+
+#### Scenario: No Games under their heading
+
+- **WHEN** a Player without Games opens the home page
+- **THEN** "You have no Games yet." shows under the "Games" heading, apart from the Pending Challenges

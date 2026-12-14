@@ -261,3 +261,30 @@ describe("on a phone", () => {
     expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
   });
 });
+
+test('the Games are headed "Games"', async () => {
+  setGames(listed());
+
+  await openPage("/", playerId);
+
+  await expect
+    .element(page.getByRole("heading", { name: "Games", exact: true }))
+    .toBeVisible();
+  await expect.element(games().first()).toBeVisible();
+});
+
+test("with no Games, the message sits under the Games heading, apart from the Pending Challenges", async () => {
+  await openPage("/", playerId);
+
+  const noGames = "You have no Games yet.";
+  await expect
+    .element(page.getByRole("region", { name: "Games" }).getByText(noGames))
+    .toBeVisible();
+  await expect
+    .element(
+      page
+        .getByRole("region", { name: "Pending Challenges" })
+        .getByText(noGames),
+    )
+    .not.toBeInTheDocument();
+});
