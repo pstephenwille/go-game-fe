@@ -1,6 +1,10 @@
 import { beforeEach, expect, test } from "vitest";
 import { page } from "vitest/browser";
-import { FakeServices, problem } from "./support/fake-services.ts";
+import {
+  CHALLENGE_CREATED_AT,
+  FakeServices,
+  problem,
+} from "./support/fake-services.ts";
 import { openPage } from "./support/open-page.tsx";
 
 const challengeId = crypto.randomUUID();
@@ -11,7 +15,12 @@ const readChallenge = `GET ${challengePath}`;
 const acceptChallenge = `POST ${challengePath}/acceptance`;
 const creator = crypto.randomUUID();
 const friend = crypto.randomUUID();
-const pendingBody = { challengeId, status: "pending", boardSize: 9 };
+const pendingBody = {
+  challengeId,
+  status: "pending",
+  boardSize: 9,
+  createdAt: CHALLENGE_CREATED_AT,
+};
 const pending = {
   status: 200,
   body: { ...pendingBody, creatorPlayerId: creator },

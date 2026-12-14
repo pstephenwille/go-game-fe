@@ -31,7 +31,9 @@ export default mergeConfig(
         enabled: true,
         headless: true,
         screenshotFailures: false,
-        provider: playwright(),
+        provider: playwright({
+          contextOptions: { timezoneId: "UTC", locale: "en-US" },
+        }),
         instances: [{ browser: "chromium" }],
       },
     },

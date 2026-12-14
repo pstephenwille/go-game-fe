@@ -2,6 +2,7 @@ import { ChallengeButton } from "../challenges/challenge-button.tsx";
 import { GameList } from "./game-list.tsx";
 import { NameInvitation } from "./name-invitation.tsx";
 import { NotificationInvitation } from "./notification-invitation.tsx";
+import { PendingChallengeList } from "./pending-challenge-list.tsx";
 
 export function HomePage() {
   return (
@@ -12,6 +13,7 @@ export function HomePage() {
         <h1 className="text-3xl font-semibold tracking-tight">Your Games</h1>
         <ChallengeButton />
       </div>
+      <PendingChallengeList />
       <GameList />
     </>
   );
