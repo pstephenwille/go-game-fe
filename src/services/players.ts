@@ -31,6 +31,7 @@ export interface Players {
   createChallenge(boardSize: BoardSize): Promise<Challenge>;
   readChallenge(challengeId: string): Promise<Challenge>;
   listPendingChallenges(): Promise<PendingChallenge[]>;
+  cancelChallenge(challengeId: string): Promise<void>;
   acceptChallenge(challengeId: string): Promise<AcceptedChallenge>;
   readPlayer(playerId: string): Promise<Player>;
   choosePlayerName(playerName: string): Promise<Player>;
@@ -47,6 +48,9 @@ export function createPlayers(send: SendRequest): Players {
         challenges: PendingChallenge[];
       };
       return challenges;
+    },
+    cancelChallenge: async (challengeId) => {
+      await send("DELETE", `/challenges/${challengeId}`);
     },
     acceptChallenge: (challengeId) =>
       send(

@@ -9,6 +9,8 @@ import { useServices } from "../services/services.ts";
 import { ChallengeLink } from "./challenge-link.tsx";
 
 const ACCEPTANCE_CHECK_MILLISECONDS = 2000;
+/** Says the same for a canceled link and one that never was, as invite links elsewhere do. */
+const NO_LONGER_ACTIVE = "This Challenge link is no longer active.";
 
 export function ChallengePage() {
   const { challengeId } = useParams({
@@ -35,7 +37,7 @@ export function ChallengePage() {
     return <Message>Someone else has already accepted this Challenge.</Message>;
   }
   if (isProblem(error, "challenge-not-found")) {
-    return <Message>There is no such Challenge.</Message>;
+    return <Message>{NO_LONGER_ACTIVE}</Message>;
   }
   if (error) {
     return <Message>The Challenge didn't load. Reload the page.</Message>;
@@ -78,6 +80,9 @@ function AcceptChallenge({ challenge }: ChallengeProps) {
 
   if (isProblem(acceptance.error, "challenge-already-accepted")) {
     return <Message>Someone else has already accepted this Challenge.</Message>;
+  }
+  if (isProblem(acceptance.error, "challenge-not-found")) {
+    return <Message>{NO_LONGER_ACTIVE}</Message>;
   }
   return (
     <>

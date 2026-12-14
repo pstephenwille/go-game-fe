@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { Button } from "@heroui/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId } from "react";
 import { ChallengeLink } from "../challenges/challenge-link.tsx";
 import { boardSizeName } from "../game/board-size-name.ts";
@@ -6,6 +7,8 @@ import { Message } from "../message.tsx";
 import type { PendingChallenge } from "../services/players.ts";
 import { retryUnlessRefused } from "../services/request.ts";
 import { useServices } from "../services/services.ts";
+
+const PENDING_CHALLENGES_KEY = ["pending-challenges"];
 
 const createdFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
@@ -16,7 +19,7 @@ export function PendingChallengeList() {
   const headingId = useId();
   const { players } = useServices();
   const { data: challenges, isError } = useQuery({
-    queryKey: ["pending-challenges"],
+    queryKey: PENDING_CHALLENGES_KEY,
     queryFn: () => players.listPendingChallenges(),
     retry: retryUnlessRefused,
   });
@@ -66,6 +69,21 @@ function PendingChallengesContent({
   return <Message>Loading…</Message>;
 }
 
+/** Drops it from the list at once, because Players' list can trail a cancel by a moment. */
+function useCancelChallenge(challengeId: string) {
+  const { players } = useServices();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => players.cancelChallenge(challengeId),
+    onSuccess: () =>
+      queryClient.setQueryData<PendingChallenge[]>(
+        PENDING_CHALLENGES_KEY,
+        (listed) =>
+          listed?.filter((challenge) => challenge.challengeId !== challengeId),
+      ),
+  });
+}
+
 function ListedChallenge({
   challengeId,
   boardSize,
@@ -82,6 +100,23 @@ function ListedChallenge({
         </time>
       </div>
       <ChallengeLink challengeId={challengeId} />
+      <CancelButton challengeId={challengeId} />
     </li>
+  );
+}
+
+function CancelButton({ challengeId }: { challengeId: string }) {
+  const cancellation = useCancelChallenge(challengeId);
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button
+        variant="secondary"
+        isDisabled={cancellation.isPending}
+        onPress={() => cancellation.mutate()}
+      >
+        Cancel Challenge
+      </Button>
+      {cancellation.isError && <Message>That didn't work. Try again.</Message>}
+    </div>
   );
 }

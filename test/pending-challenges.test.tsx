@@ -129,3 +129,57 @@ test("a Player whose Pending Challenges don't load is told to reload, and their 
     .toBeVisible();
   await expect.element(listedGames().first()).toBeVisible();
 });
+
+test("Cancel Challenge cancels that Pending Challenge, which leaves the list at once", async () => {
+  setPendingChallenges(
+    pending(newerId, 13, "2026-12-14T15:30:00.000Z"),
+    pending(olderId, 19, "2026-12-14T09:00:00.000Z"),
+  );
+  services.answer(`DELETE /challenges/${olderId}`, { status: 204, body: {} });
+
+  await openPage("/", playerId);
+  await pendingChallenges()
+    .nth(1)
+    .getByRole("button", { name: "Cancel Challenge" })
+    .click();
+
+  await expect.element(pendingChallenges().nth(1)).not.toBeInTheDocument();
+  await expect
+    .element(
+      pendingChallenges()
+        .first()
+        .getByRole("textbox", { name: "Link for your friend" }),
+    )
+    .toHaveValue(`${location.origin}/challenges/${newerId}`);
+  expect(services.received(`DELETE /challenges/${olderId}`)).toHaveLength(1);
+});
+
+test("canceling the only Pending Challenge leaves none", async () => {
+  setPendingChallenges(pending(olderId, 19, "2026-12-14T09:00:00.000Z"));
+  services.answer(`DELETE /challenges/${olderId}`, { status: 204, body: {} });
+
+  await openPage("/", playerId);
+  await page.getByRole("button", { name: "Cancel Challenge" }).click();
+
+  await expect
+    .element(page.getByText("You have no pending Challenges."))
+    .toBeVisible();
+});
+
+test("a cancel that fails keeps the Pending Challenge and says to try again", async () => {
+  setPendingChallenges(pending(olderId, 19, "2026-12-14T09:00:00.000Z"));
+  services.answer(
+    `DELETE /challenges/${olderId}`,
+    problem(401, "unauthenticated"),
+  );
+
+  await openPage("/", playerId);
+  await page.getByRole("button", { name: "Cancel Challenge" }).click();
+
+  await expect
+    .element(
+      pendingChallenges().first().getByText("That didn't work. Try again."),
+    )
+    .toBeVisible();
+  await expect.element(pendingChallenges().first()).toBeVisible();
+});

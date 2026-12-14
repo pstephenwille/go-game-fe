@@ -170,12 +170,22 @@ test("a Player is told when a Challenge is taken", async () => {
     .toBeVisible();
 });
 
-test("a Player is told when there is no such Challenge", async () => {
+const NO_LONGER_ACTIVE = "This Challenge link is no longer active.";
+
+test("a link to a Challenge that is gone, or never was, is no longer active", async () => {
   services.answer(readChallenge, problem(404, "challenge-not-found"));
 
   await openPage(challengePath);
 
-  await expect
-    .element(page.getByText("There is no such Challenge."))
-    .toBeVisible();
+  await expect.element(page.getByText(NO_LONGER_ACTIVE)).toBeVisible();
+});
+
+test("pressing Accept after the creator canceled says the link is no longer active", async () => {
+  services.answer(readChallenge, friendsPending);
+  services.answer(acceptChallenge, problem(404, "challenge-not-found"));
+  await openPage(challengePath);
+
+  await page.getByRole("button", { name: "Accept" }).click();
+
+  await expect.element(page.getByText(NO_LONGER_ACTIVE)).toBeVisible();
 });

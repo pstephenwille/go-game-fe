@@ -110,3 +110,22 @@ A signed-in Player's home page SHALL head their Games with "Games", below the Pe
 
 - **WHEN** a Player without Games opens the home page
 - **THEN** "You have no Games yet." shows under the "Games" heading, apart from the Pending Challenges
+
+### Requirement: Cancel a Pending Challenge
+
+Each Pending Challenge on the home page SHALL offer Cancel Challenge, which cancels it without asking to confirm.
+
+#### Scenario: Canceling
+
+- **WHEN** a Player presses Cancel Challenge on one of two Pending Challenges
+- **THEN** that Challenge is canceled and leaves the list at once, and the other stays
+
+#### Scenario: Last one canceled
+
+- **WHEN** a Player cancels their only Pending Challenge
+- **THEN** they are told "You have no pending Challenges."
+
+#### Scenario: Cancel fails
+
+- **WHEN** canceling a Pending Challenge fails
+- **THEN** it stays in the list and the Player is told "That didn't work. Try again."
