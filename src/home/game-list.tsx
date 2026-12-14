@@ -29,7 +29,7 @@ export function GameList() {
       standing: readStanding(engine, played.game, playerId),
     }));
     return (
-      <ul className="flex w-full flex-col gap-3">
+      <ul aria-label="Games" className="flex w-full flex-col gap-3">
         {inOrder(gamesWithStanding).map((played) => (
           <ListedGame key={played.game.gameId} {...played} />
         ))}

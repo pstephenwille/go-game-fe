@@ -6,6 +6,7 @@ import { Message } from "../message.tsx";
 import type { PendingChallenge } from "../services/players.ts";
 import { isProblem, retryUnlessRefused } from "../services/request.ts";
 import { useServices } from "../services/services.ts";
+import { ChallengeLink } from "./challenge-link.tsx";
 
 const ACCEPTANCE_CHECK_MILLISECONDS = 2000;
 
@@ -53,25 +54,12 @@ function BoardSizeNote({ challenge }: ChallengeProps) {
 }
 
 function WaitForFriend({ challenge }: ChallengeProps) {
-  const { challengeId } = challenge;
-  const link = `${location.origin}/challenges/${challengeId}`;
   return (
     <>
       <h1 className="text-3xl font-semibold tracking-tight">
         Send this link to your friend
       </h1>
-      <div className="flex w-full max-w-xl gap-2">
-        <input
-          aria-label="Link for your friend"
-          className="min-w-0 grow rounded-lg border border-border bg-surface px-3 py-2"
-          readOnly
-          value={link}
-          onFocus={(event) => event.target.select()}
-        />
-        <Button onPress={() => navigator.clipboard.writeText(link)}>
-          Copy
-        </Button>
-      </div>
+      <ChallengeLink challengeId={challenge.challengeId} />
       <BoardSizeNote challenge={challenge} />
       <Message>Waiting for your friend to accept…</Message>
     </>

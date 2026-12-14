@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { FakeServices, problem } from "./support/fake-services.ts";
+import {
+  CHALLENGE_CREATED_AT,
+  FakeServices,
+  problem,
+} from "./support/fake-services.ts";
 import {
   LOADING,
   openPage,
@@ -112,6 +116,7 @@ describe("on a phone", () => {
         status: "pending",
         boardSize: 9,
         creatorPlayerId: creator,
+        createdAt: CHALLENGE_CREATED_AT,
       },
     });
     await openPage(challengePath, creator);
@@ -130,6 +135,7 @@ describe("on a phone", () => {
         status: "pending",
         boardSize: 19,
         creatorPlayerId: crypto.randomUUID(),
+        createdAt: CHALLENGE_CREATED_AT,
       },
     });
     await openPage(challengePath);

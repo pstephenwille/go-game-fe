@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { point, touch } from "./support/board.ts";
-import { FakeServices } from "./support/fake-services.ts";
+import { CHALLENGE_CREATED_AT, FakeServices } from "./support/fake-services.ts";
 import {
   LOADING,
   openPage,
@@ -187,6 +187,7 @@ test("a visitor who challenges a friend gets the link after signing in", async (
     status: "pending",
     boardSize: 9,
     creatorPlayerId: creator,
+    createdAt: CHALLENGE_CREATED_AT,
   };
   services.answer("POST /challenges", { status: 201, body: pending });
   services.answer(`GET /challenges/${challengeId}`, {
@@ -229,6 +230,7 @@ test("a Challenge that fails can be tried again", async () => {
     status: "pending",
     boardSize: 9,
     creatorPlayerId: creator,
+    createdAt: CHALLENGE_CREATED_AT,
   };
   services.answer(`GET /challenges/${challengeId}`, {
     status: 200,

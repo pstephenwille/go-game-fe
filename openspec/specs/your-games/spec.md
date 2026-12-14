@@ -72,3 +72,27 @@ The home page SHALL invite a Player without a Player Name to choose one.
 
 - **WHEN** the Player's own name has not arrived or cannot be read
 - **THEN** they see no invitation
+
+### Requirement: List a Player's Pending Challenges
+
+A signed-in Player's home page SHALL list, above their Games, the Pending Challenges they created, newest first, each with its link ready to copy.
+
+#### Scenario: Pending Challenges listed
+
+- **WHEN** a Player with two Pending Challenges opens the home page
+- **THEN** each shows its Board Size, the date and time it was created and its link, the newer one first
+
+#### Scenario: Copying a link
+
+- **WHEN** a Player presses Copy on a Pending Challenge
+- **THEN** that Challenge's link is on their clipboard
+
+#### Scenario: No Pending Challenges
+
+- **WHEN** a Player without Pending Challenges opens the home page
+- **THEN** they are told "You have no pending Challenges." and their Games still show
+
+#### Scenario: Pending Challenges do not load
+
+- **WHEN** the Pending Challenges cannot be read
+- **THEN** the Player is told to reload the page, and their Games still show

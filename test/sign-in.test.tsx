@@ -2,7 +2,11 @@ import { Amplify } from "aws-amplify";
 import { beforeEach, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { amplifySettings } from "../src/settings.ts";
-import { FAKE_SETTINGS, FakeServices } from "./support/fake-services.ts";
+import {
+  CHALLENGE_CREATED_AT,
+  FAKE_SETTINGS,
+  FakeServices,
+} from "./support/fake-services.ts";
 import { LOADING, openPageAs, player, VISITOR } from "./support/open-page.tsx";
 import { usePhoneScreen } from "./support/screens.ts";
 
@@ -22,6 +26,7 @@ beforeEach(() => {
       status: "pending",
       boardSize: 9,
       creatorPlayerId: creator,
+      createdAt: CHALLENGE_CREATED_AT,
     },
   });
 });

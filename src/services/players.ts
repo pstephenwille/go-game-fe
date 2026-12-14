@@ -9,6 +9,7 @@ export interface PendingChallenge {
   status: "pending";
   boardSize: BoardSize;
   creatorPlayerId: string;
+  createdAt: string;
 }
 
 export interface AcceptedChallenge {
@@ -29,6 +30,7 @@ export interface Player {
 export interface Players {
   createChallenge(boardSize: BoardSize): Promise<Challenge>;
   readChallenge(challengeId: string): Promise<Challenge>;
+  listPendingChallenges(): Promise<PendingChallenge[]>;
   acceptChallenge(challengeId: string): Promise<AcceptedChallenge>;
   readPlayer(playerId: string): Promise<Player>;
   choosePlayerName(playerName: string): Promise<Player>;
@@ -40,6 +42,12 @@ export function createPlayers(send: SendRequest): Players {
       send("POST", "/challenges", { boardSize }) as Promise<Challenge>,
     readChallenge: (challengeId) =>
       send("GET", `/challenges/${challengeId}`) as Promise<Challenge>,
+    listPendingChallenges: async () => {
+      const { challenges } = (await send("GET", "/challenges")) as {
+        challenges: PendingChallenge[];
+      };
+      return challenges;
+    },
     acceptChallenge: (challengeId) =>
       send(
         "POST",

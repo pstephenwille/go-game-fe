@@ -36,6 +36,9 @@ interface ReceivedRequest {
   authorization: string | null;
 }
 
+/** When the tests' pending Challenges were created, as Players records it. */
+export const CHALLENGE_CREATED_AT = "2026-12-14T09:00:00.000Z";
+
 export function problem(status: number, code: string): Answer {
   return { status, body: { title: code, status, code } };
 }
@@ -49,6 +52,7 @@ export class FakeServices {
   allowBadRequests = false;
   private readonly answers = new Map<string, Answer>([
     ["GET /games", { status: 200, body: { games: [] } }],
+    ["GET /challenges", { status: 200, body: { challenges: [] } }],
   ]);
   private readonly held = new Map<string, Promise<void>>();
 

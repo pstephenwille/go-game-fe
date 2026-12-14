@@ -29,7 +29,8 @@ const blackResignation = {
 
 let services: FakeServices;
 
-const games = () => page.getByRole("main").getByRole("listitem");
+const games = () =>
+  page.getByRole("list", { name: "Games" }).getByRole("listitem");
 const challengeButton = () =>
   page.getByRole("button", { name: "Challenge a friend" });
 const invitation = () =>
