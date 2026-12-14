@@ -2,6 +2,8 @@
 
 const AWS_REGION = "us-east-1";
 const SHARED_STAGE = "dev";
+/** swille.site's DNS stays at Namecheap, so its records are added there by hand. */
+const SITE_DOMAIN = "go.swille.site";
 
 export default $config({
   app(input) {
@@ -17,7 +19,7 @@ export default $config({
   },
 
   async run() {
-    function published(service: "players" | "gameplay", name: string) {
+    function published(service: "players" | "gameplay" | "web", name: string) {
       return aws.ssm.getParameterOutput({
         name: `/go-game/${$app.stage}/${service}/${name}`,
       }).insecureValue;
@@ -59,6 +61,11 @@ export default $config({
     );
 
     const site = new sst.aws.StaticSite("Site", {
+      domain: {
+        name: SITE_DOMAIN,
+        dns: false,
+        cert: published("web", "certificate-arn"),
+      },
       build: { command: "pnpm build", output: "dist" },
       transform: {
         cdn: (cdn) => {
