@@ -41,8 +41,13 @@ A Player SHALL be able to accept a Challenge by opening its link.
 
 #### Scenario: No such Challenge
 
-- **WHEN** a Player opens a link to a Challenge that does not exist
-- **THEN** they are told that there is no such Challenge
+- **WHEN** a Player opens a link to a Challenge that does not exist or was canceled
+- **THEN** they are told "This Challenge link is no longer active."
+
+#### Scenario: Canceled before accepting
+
+- **WHEN** a Player presses Accept after the creator canceled the Challenge
+- **THEN** they are told "This Challenge link is no longer active."
 
 ### Requirement: Challenge a friend before signing in
 
