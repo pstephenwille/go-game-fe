@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useId } from "react";
 import { boardSizeName } from "../game/board-size-name.ts";
 import { COLOR_NAMES } from "../game/color-names.ts";
 import { describeGame } from "../game/describe-game.ts";
@@ -14,6 +15,18 @@ import { type GameWithStanding, inOrder } from "./game-order.ts";
 const dayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 export function GameList() {
+  const headingId = useId();
+  return (
+    <section aria-labelledby={headingId} className="flex w-full flex-col gap-3">
+      <h2 id={headingId} className="text-xl font-semibold">
+        Games
+      </h2>
+      <GameListContent headingId={headingId} />
+    </section>
+  );
+}
+
+function GameListContent({ headingId }: { headingId: string }) {
   const { playerId, gameplay } = useServices();
   const { engine, isEngineMissing } = useEngine();
   const { data: games, isError } = useQuery({
@@ -29,7 +42,7 @@ export function GameList() {
       standing: readStanding(engine, played.game, playerId),
     }));
     return (
-      <ul aria-label="Games" className="flex w-full flex-col gap-3">
+      <ul aria-labelledby={headingId} className="flex w-full flex-col gap-3">
         {inOrder(gamesWithStanding).map((played) => (
           <ListedGame key={played.game.gameId} {...played} />
         ))}
