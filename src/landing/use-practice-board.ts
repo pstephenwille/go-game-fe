@@ -18,7 +18,11 @@ export function usePracticeBoard(engine: Engine) {
   const hasEnded = engine.gameEnd(record) !== undefined;
   const score = hasEnded ? engine.score(record) : undefined;
   const isChoosingDeadStones = engine.dueMove(record) === "dead-stone-proposal";
-  const deadStoneChoice = useDeadStoneChoice(engine, record);
+  const deadStoneChoice = useDeadStoneChoice(
+    engine,
+    record,
+    "dead-stone-proposal",
+  );
 
   function choose(point: Point) {
     if (hasEnded) return;

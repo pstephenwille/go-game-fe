@@ -48,9 +48,6 @@ const SURROUNDED_MARK_FILLS: Record<Color, string> = {
   white: "#f4f2ed",
 };
 
-/** Only White Stones can be proposed as dead (ADR 0007). */
-const DEAD_STONE_COLOR: Color = "white";
-
 function isSamePoint(left: Point, right: Point): boolean {
   return left.column === right.column && left.row === right.row;
 }
@@ -80,6 +77,8 @@ interface BoardProps {
   colorToPlace?: Color;
   /** Stones still on the Board that are chosen or proposed as dead. */
   markedDead?: Point[];
+  /** Dead Stones already taken off the Board, shown faded in their Colors. */
+  removedDead?: Stone[];
   onChoose: (point: Point) => void;
 }
 
@@ -89,6 +88,7 @@ export function Board({
   score,
   colorToPlace,
   markedDead = [],
+  removedDead = [],
   onChoose,
 }: BoardProps) {
   const { boardSize, moves } = game;
@@ -142,7 +142,9 @@ export function Board({
             stone={stoneAt(point)}
             surroundedBy={surroundedBy(point)}
             isMarkedDead={isIn(markedDead, point)}
-            isRemovedDead={isIn(score?.deadStones, point)}
+            removedDead={
+              removedDead.find((dead) => isSamePoint(dead.point, point))?.color
+            }
             isLastPlaced={
               lastPoint !== undefined && isSamePoint(lastPoint, point)
             }
@@ -165,7 +167,8 @@ interface BoardPointProps {
   stone?: Color;
   surroundedBy?: Color;
   isMarkedDead: boolean;
-  isRemovedDead: boolean;
+  /** The Color of the Dead Stone removed from this Point, if any. */
+  removedDead?: Color;
   isLastPlaced: boolean;
   colorToPlace?: Color;
   isPreviewed: boolean;
@@ -178,16 +181,14 @@ function BoardPoint({
   stone,
   surroundedBy,
   isMarkedDead,
-  isRemovedDead,
+  removedDead,
   isLastPlaced,
   colorToPlace,
   isPreviewed,
   onChoose,
 }: BoardPointProps) {
   const { column, row } = point;
-  const removedLabel = isRemovedDead
-    ? `dead ${DEAD_STONE_COLOR} stone`
-    : "empty";
+  const removedLabel = removedDead ? `dead ${removedDead} stone` : "empty";
   const contents = stone ? `${stone} stone` : removedLabel;
   const markedDeadLabel = stone && isMarkedDead ? ", marked dead" : "";
   const lastPlacedLabel = stone && isLastPlaced ? ", last placed" : "";
@@ -258,13 +259,13 @@ function BoardPoint({
             <circle cx={1} cy={1} r={0.92} fill={STONE_FILLS[stone]} />
           </>
         )}
-        {!stone && isRemovedDead && (
+        {!stone && removedDead && (
           <circle
             data-testid="removed-dead-stone"
             cx={1}
             cy={1}
             r={0.92}
-            fill={STONE_FILLS[DEAD_STONE_COLOR]}
+            fill={STONE_FILLS[removedDead]}
             className="opacity-40"
           />
         )}

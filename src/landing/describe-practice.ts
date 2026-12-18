@@ -1,8 +1,8 @@
-import type { GameRecord, Score } from "@pstephenwille/go-game-engine";
+import type { Engine, GameRecord, Score } from "@pstephenwille/go-game-engine";
 import { COLOR_NAMES } from "../game/color-names.ts";
-import { colorToMove } from "../game/describe-game.ts";
 
 export function describePractice(
+  engine: Engine,
   record: GameRecord,
   score: Score | undefined,
   isChoosingDeadStones: boolean,
@@ -13,7 +13,7 @@ export function describePractice(
   if (isChoosingDeadStones) {
     return "Both sides passed. Choose the White Stones that are dead, then score the Game.";
   }
-  const color = colorToMove(record);
+  const color = engine.colorToMove(record);
   const turn = `${COLOR_NAMES[color]}'s turn.`;
   if (record.moves.at(-1)?.type !== "pass") return turn;
   const passedColor = color === "black" ? "white" : "black";

@@ -36,6 +36,8 @@ export interface Acceptance {
   type: "acceptance";
   moveNumber: number;
   color: Color;
+  /** Only on White's Acceptance of a Dead Stone Proposal: Points of Black Stones. */
+  candidates?: Point[];
 }
 
 export interface Dispute {
@@ -57,8 +59,8 @@ type MoveEvent =
   | { type: "PlayerPassed"; pass: Pass }
   | { type: "PlayerResigned"; resignation: Resignation }
   | { type: "DeadStonesProposed"; proposal: DeadStoneProposal }
-  | { type: "ProposalAccepted"; acceptance: Acceptance }
-  | { type: "ProposalDisputed"; dispute: Dispute };
+  | { type: "CandidatesAccepted"; acceptance: Acceptance }
+  | { type: "CandidatesDisputed"; dispute: Dispute };
 
 function moveIn(event: MoveEvent): Move {
   switch (event.type) {
@@ -70,9 +72,9 @@ function moveIn(event: MoveEvent): Move {
       return event.resignation;
     case "DeadStonesProposed":
       return event.proposal;
-    case "ProposalAccepted":
+    case "CandidatesAccepted":
       return event.acceptance;
-    case "ProposalDisputed":
+    case "CandidatesDisputed":
       return event.dispute;
   }
 }
@@ -115,7 +117,12 @@ export interface Gameplay {
     moveNumber: number,
     candidates: Point[],
   ): Promise<DeadStoneProposal>;
-  accept(gameId: string, moveNumber: number): Promise<Acceptance>;
+  /** White may send the Black Stones they mark dead; Black sends none. */
+  accept(
+    gameId: string,
+    moveNumber: number,
+    candidates: Point[],
+  ): Promise<Acceptance>;
   dispute(gameId: string, moveNumber: number): Promise<Dispute>;
   turnOnNotifications(subscription: NotificationSubscription): Promise<void>;
   turnOffNotifications(endpoint: string): Promise<void>;
@@ -156,9 +163,10 @@ export function createGameplay(
         candidates,
       }) as Promise<DeadStoneProposal>,
 
-    accept: (gameId, moveNumber) =>
+    accept: (gameId, moveNumber, candidates) =>
       send("POST", `/games/${gameId}/acceptances`, {
         moveNumber,
+        ...(candidates.length > 0 && { candidates }),
       }) as Promise<Acceptance>,
 
     dispute: (gameId, moveNumber) =>

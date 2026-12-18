@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { point, shadeAt, touch } from "./support/board.ts";
 import { FakeServices, problem } from "./support/fake-services.ts";
@@ -42,6 +42,13 @@ interface StonelessMove {
   color: "black" | "white";
 }
 
+interface AcceptanceMarkingStones {
+  type: "acceptance";
+  moveNumber: number;
+  color: "white";
+  candidates: { column: number; row: number }[];
+}
+
 function pass(moveNumber: number): StonelessMove {
   return { type: "pass", moveNumber, color: colorOfMove(moveNumber) };
 }
@@ -69,15 +76,34 @@ function proposal(
   };
 }
 
-function acceptance(moveNumber: number): StonelessMove {
-  return { type: "acceptance", moveNumber, color: "white" };
+function acceptance(
+  moveNumber: number,
+  color: "black" | "white" = "white",
+): StonelessMove {
+  return { type: "acceptance", moveNumber, color };
 }
 
-function dispute(moveNumber: number): StonelessMove {
-  return { type: "dispute", moveNumber, color: "white" };
+/** White's Acceptance of Black's proposal, marking Black Stones dead too. */
+function acceptanceMarking(
+  moveNumber: number,
+  ...candidates: [number, number][]
+): AcceptanceMarkingStones {
+  return {
+    type: "acceptance",
+    moveNumber,
+    color: "white",
+    candidates: candidates.map(([column, row]) => ({ column, row })),
+  };
 }
 
-type AnyMove = Placement | StonelessMove | Proposal;
+function dispute(
+  moveNumber: number,
+  color: "black" | "white" = "white",
+): StonelessMove {
+  return { type: "dispute", moveNumber, color };
+}
+
+type AnyMove = Placement | StonelessMove | Proposal | AcceptanceMarkingStones;
 
 const first = placement(1, 5, 5);
 const second = placement(2, 6, 5);
@@ -1068,7 +1094,7 @@ test("a Black Stone cannot be proposed, with the reason", async () => {
 
   await point(1, 2, "black stone").click();
 
-  await expectText("Only White Stones can be proposed as dead.");
+  await expectText("Only the other Player's Stones can be marked dead.");
   expect(markedDead().elements()).toHaveLength(0);
 });
 
@@ -1186,7 +1212,7 @@ test("the opponent's Acceptance is announced", async () => {
   await expectText(/It's your friend's turn to accept/);
 
   services.announce({
-    type: "ProposalAccepted",
+    type: "CandidatesAccepted",
     gameId,
     acceptance: acceptance(8),
   });
@@ -1200,7 +1226,7 @@ test("the opponent's Dispute is announced, and Black plays on", async () => {
   await expectText(/It's your friend's turn to accept/);
 
   services.announce({
-    type: "ProposalDisputed",
+    type: "CandidatesDisputed",
     gameId,
     dispute: dispute(8),
   });
@@ -1210,6 +1236,147 @@ test("the opponent's Dispute is announced, and Black plays on", async () => {
   await expectText(
     "After the Dispute, every Stone left on the Board counts when you both pass.",
   );
+});
+
+function markedStone(column: number, row: number, color: "black" | "white") {
+  return page.getByRole("button", {
+    name: new RegExp(
+      `^Column ${column}, row ${row}, ${color} stone(, last placed)?, marked dead$`,
+    ),
+  });
+}
+
+describe("After Black proposes White's dead Stones", () => {
+  describe("White's answer", () => {
+    test("can mark Black Stones dead too, which the Acceptance sends", async () => {
+      setGame(...whiteGroupProposed);
+      services.answer(acceptances, {
+        status: 201,
+        body: acceptanceMarking(8, [1, 2]),
+      });
+      await openAsWhite();
+
+      await point(1, 2, "black stone").click();
+      await expect.element(markedStone(1, 2, "black")).toBeVisible();
+      await acceptButton().click();
+
+      await expectText(
+        "You accepted, and marked Black Stones dead. It's your friend's turn to accept or dispute.",
+      );
+      expect(services.received(acceptances)).toMatchObject([
+        { body: { moveNumber: 8, candidates: [{ column: 1, row: 2 }] } },
+      ]);
+    });
+
+    test("cannot mark White's own Stones dead, with the reason", async () => {
+      setGame(...whiteGroupProposed);
+      await openAsWhite();
+      await expect.element(markedPoint(9, 9)).toBeVisible();
+
+      await markedPoint(9, 9).click();
+
+      await expectText("Only the other Player's Stones can be marked dead.");
+      expect(markedDead().elements()).toHaveLength(2);
+    });
+
+    test("can clear a Black Stone it marked", async () => {
+      setGame(...whiteGroupProposed);
+      await openAsWhite();
+      await point(1, 2, "black stone").click();
+      await expect.element(markedStone(1, 2, "black")).toBeVisible();
+
+      await markedStone(1, 2, "black").click();
+
+      await expect.element(point(1, 2, "black stone")).toBeVisible();
+      expect(markedDead().elements()).toHaveLength(2);
+    });
+  });
+});
+
+describe("After White accepts Black's proposal and marks Black Stones dead", () => {
+  const whiteMarkedBlack = [
+    ...whiteGroupProposed,
+    acceptanceMarking(8, [1, 2]),
+  ];
+
+  describe("Black's answer to White's marked Stones", () => {
+    test("is asked for, with both Players' marked Stones shown", async () => {
+      setGame(...whiteMarkedBlack);
+
+      await openAsBlack();
+
+      await expectText(
+        "Your friend accepted, and marked Black Stones dead. It's your turn to accept or dispute.",
+      );
+      expect(markedDead().elements()).toHaveLength(3);
+      await expect.element(markedStone(1, 2, "black")).toBeVisible();
+    });
+
+    test("can accept them, which ends the Game with all of them removed", async () => {
+      setGame(...whiteMarkedBlack);
+      services.answer(acceptances, {
+        status: 201,
+        body: acceptance(9, "black"),
+      });
+      await openAsBlack();
+
+      await acceptButton().click();
+
+      await expectText("You won by 73.5 points.");
+      await expectText("3 Dead Stones were removed.");
+      await expect
+        .element(
+          page.getByRole("button", {
+            name: "Column 1, row 2, dead black stone, counts toward Black",
+          }),
+        )
+        .toBeVisible();
+      expect(services.received(acceptances)).toMatchObject([
+        { body: { moveNumber: 9 } },
+      ]);
+    });
+
+    test("can dispute them, which gives Black the next Turn", async () => {
+      setGame(...whiteMarkedBlack);
+      services.answer(disputes, { status: 201, body: dispute(9, "black") });
+      await openAsBlack();
+
+      await disputeButton().click();
+
+      await expectText("You disputed the Dead Stones. It's your turn.");
+      expect(markedDead().elements()).toHaveLength(0);
+      await expect.element(passButton()).toBeEnabled();
+    });
+  });
+
+  test("White waits for Black's answer", async () => {
+    setGame(...whiteMarkedBlack);
+
+    await openAsWhite();
+
+    await expectText(
+      "You accepted, and marked Black Stones dead. It's your friend's turn to accept or dispute.",
+    );
+    expect(markedDead().elements()).toHaveLength(3);
+    await expect.element(acceptButton()).not.toBeInTheDocument();
+  });
+
+  test("Black's Dispute is announced to White, and Black plays on", async () => {
+    setGame(...whiteMarkedBlack);
+    await openAsWhite();
+    await expectText(/It's your friend's turn to accept/);
+
+    services.announce({
+      type: "CandidatesDisputed",
+      gameId,
+      dispute: dispute(9, "black"),
+    });
+
+    await expectText(
+      "Your friend disputed the Dead Stones. It's your friend's turn.",
+    );
+    await expect.element(passButton()).toBeDisabled();
+  });
 });
 
 test("after a Dispute, two Passes end the Game with every Stone counted", async () => {
