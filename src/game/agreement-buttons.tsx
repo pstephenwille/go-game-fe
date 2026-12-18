@@ -37,6 +37,7 @@ export function ProposalButtons({
 interface AnswerButtonsProps {
   isDisabled: boolean;
   opponentName: string;
+  explanation: string;
   onAccept: () => void;
   onDispute: () => void;
   onResign: () => void;
@@ -45,6 +46,7 @@ interface AnswerButtonsProps {
 export function AnswerButtons({
   isDisabled,
   opponentName,
+  explanation,
   onAccept,
   onDispute,
   onResign,
@@ -69,11 +71,7 @@ export function AnswerButtons({
           onResign={onResign}
         />
       </div>
-      <p className="text-muted">
-        If you accept, the marked Stones are removed and the Game is scored. If
-        you dispute, the Game goes on, and once you both pass again every Stone
-        left on the Board counts.
-      </p>
+      <p className="text-muted">{explanation}</p>
     </div>
   );
 }

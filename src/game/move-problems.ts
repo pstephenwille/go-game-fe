@@ -8,10 +8,11 @@ export const MOVE_PROBLEMS: Record<MoveProblem, string> = {
   "situational-superko": "That Placement would repeat an earlier Board.",
   "dead-stone-proposal-due":
     "You both passed, so propose the Dead Stones first.",
-  "answer-due": "Accept or dispute the Dead Stone Proposal first.",
+  "answer-due": "Accept or dispute the marked Stones first.",
   "no-dead-stone-proposal-due":
     "Dead Stones are proposed only after you both pass.",
-  "no-dead-stone-proposal": "There is no Dead Stone Proposal to answer.",
+  "no-candidates-to-answer": "There are no marked Stones to answer.",
+  "candidates-not-allowed": "Only White marks Stones dead while accepting.",
   "point-empty": "There is no Stone on that Point.",
-  "own-stone": "Only White Stones can be proposed as dead.",
+  "own-stone": "Only the other Player's Stones can be marked dead.",
 };

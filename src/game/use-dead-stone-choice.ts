@@ -11,15 +11,22 @@ interface Choice {
   points: Point[];
 }
 
+/** Black marks Stones in a Dead Stone Proposal, White in its Acceptance. */
+export type MarkingMove = "dead-stone-proposal" | "acceptance";
+
 function isSamePoint(left: Point, right: Point): boolean {
   return left.column === right.column && left.row === right.row;
 }
 
 /**
- * The Stones Black has marked dead but not yet proposed. A choice made
+ * The Stones a Player has marked dead but not yet sent. A choice made
  * before the latest Move no longer applies, so it is dropped.
  */
-export function useDeadStoneChoice(engine: Engine, game: GameRecord) {
+export function useDeadStoneChoice(
+  engine: Engine,
+  game: GameRecord,
+  markingMove: MarkingMove,
+) {
   const [choice, setChoice] = useState<Choice>();
   const moveCount = game.moves.length;
   const chosen = choice?.moveCount === moveCount ? choice.points : [];
@@ -27,7 +34,7 @@ export function useDeadStoneChoice(engine: Engine, game: GameRecord) {
   /** Marks or clears the Stone and every Stone connected to it. */
   function toggle(point: Point): MoveProblem | undefined {
     const problem = engine.checkMove(game, {
-      type: "dead-stone-proposal",
+      type: markingMove,
       candidates: [point],
     });
     if (problem) return problem;
@@ -48,11 +55,23 @@ export function useDeadStoneChoice(engine: Engine, game: GameRecord) {
   return { chosen, toggle };
 }
 
-/** Every Stone a recorded proposal's candidates bring with them. */
-export function proposedStones(engine: Engine, game: GameRecord): Point[] {
-  const lastMove = game.moves.at(-1);
-  if (lastMove?.type !== "dead-stone-proposal") return [];
-  return lastMove.candidates.flatMap((candidate) =>
+/**
+ * Every Stone the candidates awaiting an answer bring with them: Black's
+ * proposal, and White's own candidates when its Acceptance carries some.
+ */
+export function stonesAwaitingAnswer(
+  engine: Engine,
+  game: GameRecord,
+): Point[] {
+  const [lastMove, moveBefore] = game.moves.slice(-2).reverse();
+  const awaiting =
+    lastMove?.type === "acceptance" &&
+    moveBefore?.type === "dead-stone-proposal"
+      ? [...moveBefore.candidates, ...(lastMove.candidates ?? [])]
+      : lastMove?.type === "dead-stone-proposal"
+        ? lastMove.candidates
+        : [];
+  return awaiting.flatMap((candidate) =>
     engine.connectedStones(game, candidate).map((stone) => stone.point),
   );
 }

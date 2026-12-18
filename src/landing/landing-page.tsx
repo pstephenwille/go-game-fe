@@ -3,7 +3,7 @@ import type { Engine } from "@pstephenwille/go-game-engine";
 import { ChallengeButton } from "../challenges/challenge-button.tsx";
 import { Board } from "../game/board.tsx";
 import { BoardLayout } from "../game/board-layout.tsx";
-import { colorToMove } from "../game/describe-game.ts";
+import { removedDeadStones } from "../game/removed-dead-stones.ts";
 import { ScoreTable } from "../game/score-table.tsx";
 import { useEngine } from "../game/use-engine.ts";
 import { Message } from "../message.tsx";
@@ -47,7 +47,7 @@ function Welcome({ engine }: { engine: Engine }) {
             Try it now. You place the Stones for both sides.
           </p>
           <p role="status" className="text-xl font-semibold tracking-tight">
-            {describePractice(record, score, isChoosingDeadStones)}
+            {describePractice(engine, record, score, isChoosingDeadStones)}
           </p>
         </div>
       }
@@ -57,8 +57,9 @@ function Welcome({ engine }: { engine: Engine }) {
             game={record}
             stones={engine.stonesOnBoard(record)}
             score={score}
-            colorToPlace={isPlaying ? colorToMove(record) : undefined}
+            colorToPlace={isPlaying ? engine.colorToMove(record) : undefined}
             markedDead={markedDead}
+            removedDead={removedDeadStones(engine, record, score)}
             onChoose={choose}
           />
           {notice && <Message>{notice}</Message>}

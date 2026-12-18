@@ -13,14 +13,23 @@ import { describeGame } from "./describe-game.ts";
 import type { GameFollower, Refusal } from "./game-follower.ts";
 import { MoveButtons } from "./move-buttons.tsx";
 import { MOVE_PROBLEMS } from "./move-problems.ts";
+import { removedDeadStones } from "./removed-dead-stones.ts";
 import { ScoreTable } from "./score-table.tsx";
 import { readStanding } from "./standing.ts";
-import { proposedStones, useDeadStoneChoice } from "./use-dead-stone-choice.ts";
+import {
+  stonesAwaitingAnswer,
+  useDeadStoneChoice,
+} from "./use-dead-stone-choice.ts";
 import { useEngine } from "./use-engine.ts";
 import { useGame } from "./use-game.ts";
 import { useMakeMove } from "./use-make-move.ts";
 import { useOpponent } from "./use-opponent.ts";
 import { useTurnTitle } from "./use-turn-title.ts";
+
+const WHITES_ANSWER =
+  "You may also mark Black Stones you think are dead, and Black then answers them. If you accept without marking any, the marked Stones are removed and the Game is scored. If you dispute, the Game goes on, and once you both pass again every Stone left on the Board counts.";
+const BLACKS_ANSWER =
+  "If you accept, every marked Stone is removed and the Game is scored. If you dispute, none are removed and you play next, and once you both pass again every Stone left on the Board counts.";
 
 const REFUSALS: Record<Refusal, string> = {
   "not-your-game": "You don't play in this Game.",
@@ -61,9 +70,16 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
   useTurnTitle(isMyTurn);
 
   const { makeMove, isSending } = useMakeMove(follower);
-  const deadStoneChoice = useDeadStoneChoice(engine, game);
+  const isAnsweringProposal =
+    dueMove === "answer" && moves.at(-1)?.type === "dead-stone-proposal";
+  const deadStoneChoice = useDeadStoneChoice(
+    engine,
+    game,
+    isAnsweringProposal ? "acceptance" : "dead-stone-proposal",
+  );
   const canMove = isMyTurn && !isSending;
-  const isChoosingDeadStones = canMove && dueMove === "dead-stone-proposal";
+  const isChoosingDeadStones =
+    canMove && (dueMove === "dead-stone-proposal" || isAnsweringProposal);
   const moveNumber = moves.length + 1;
   const hasDispute = moves.some((move) => move.type === "dispute");
 
@@ -94,12 +110,11 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
       "Your Resignation was not accepted.",
     );
 
+  const chosenDead = isChoosingDeadStones ? deadStoneChoice.chosen : [];
   const markedDead =
     dueMove === "answer"
-      ? proposedStones(engine, game)
-      : isChoosingDeadStones
-        ? deadStoneChoice.chosen
-        : [];
+      ? [...stonesAwaitingAnswer(engine, game), ...chosenDead]
+      : chosenDead;
 
   function controls() {
     if (gameEnd) return undefined;
@@ -128,9 +143,10 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
         <AnswerButtons
           isDisabled={!canMove}
           opponentName={opponent.name}
+          explanation={isAnsweringProposal ? WHITES_ANSWER : BLACKS_ANSWER}
           onAccept={() =>
             send(
-              () => gameplay.accept(gameId, moveNumber),
+              () => gameplay.accept(gameId, moveNumber, chosenDead),
               "Your Acceptance was not accepted.",
             )
           }
@@ -178,6 +194,7 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
             score={score}
             colorToPlace={canMove && !dueMove ? myColor : undefined}
             markedDead={markedDead}
+            removedDead={removedDeadStones(engine, game, score)}
             onChoose={choose}
           />
           {notice && <Message>{notice}</Message>}
