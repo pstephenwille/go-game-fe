@@ -141,6 +141,22 @@ describe("When Help can't answer", () => {
       .toBeVisible();
   });
 
+  test.each([
+    ["not-in-english", "Help answers questions in English only."],
+    ["not-plain-text", "Ask in plain words, without code or encoded text."],
+  ])(
+    "when it won't read the question (%s), says why",
+    async (code, message) => {
+      services.answer(askQuestion, problem(400, code));
+      await openPageAs(VISITOR, "/");
+
+      await helpButton().click();
+      await ask(QUESTION);
+
+      await expect.element(page.getByText(message)).toBeVisible();
+    },
+  );
+
   test("when it can't be reached, says so, and the question can be asked again", async () => {
     services.answer(askQuestion, { status: 500, body: {} });
     await openPageAs(VISITOR, "/");
