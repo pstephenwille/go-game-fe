@@ -9,7 +9,7 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useHelp } from "../services/help.ts";
-import { isProblem } from "../services/request.ts";
+import { ServiceProblem } from "../services/request.ts";
 
 const LONGEST_QUESTION = 500;
 
@@ -17,14 +17,17 @@ interface HelpPanelProps {
   state: UseOverlayStateReturn;
 }
 
+const REFUSALS: Record<string, string> = {
+  "not-in-english": "Help answers questions in English only.",
+  "not-plain-text": "Ask in plain words, without code or encoded text.",
+  "daily-limit-reached":
+    "You have asked Help 20 questions today. Ask again tomorrow.",
+  "help-unavailable": "Help is unavailable until next month.",
+};
+
 function describeFailure(error: unknown): string {
-  if (isProblem(error, "daily-limit-reached")) {
-    return "You have asked Help 20 questions today. Ask again tomorrow.";
-  }
-  if (isProblem(error, "help-unavailable")) {
-    return "Help is unavailable until next month.";
-  }
-  return "Help didn't answer. Try again.";
+  const refusal = error instanceof ServiceProblem && REFUSALS[error.code];
+  return refusal || "Help didn't answer. Try again.";
 }
 
 export function HelpPanel({ state }: HelpPanelProps) {
