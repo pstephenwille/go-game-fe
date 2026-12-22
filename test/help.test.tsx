@@ -72,6 +72,18 @@ describe("A visitor on a computer opens Help from the menu", () => {
     expect(second).toBe(first);
   });
 
+  test("is told, before asking, that questions are kept for 30 days and not to include personal details", async () => {
+    await openPageAs(VISITOR, "/");
+
+    await helpButton().click();
+
+    await expect
+      .element(questionBox())
+      .toHaveAccessibleDescription(
+        "Questions and answers are kept for 30 days to improve Help. Don't include personal details.",
+      );
+  });
+
   test("can't ask until there is a question", async () => {
     await openPageAs(VISITOR, "/");
 

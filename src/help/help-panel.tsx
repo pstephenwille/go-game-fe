@@ -1,5 +1,6 @@
 import {
   Button,
+  Description,
   Drawer,
   Label,
   TextArea,
@@ -95,6 +96,10 @@ export function HelpPanel({ state }: HelpPanelProps) {
                 >
                   <Label>Your question</Label>
                   <TextArea rows={3} />
+                  <Description>
+                    Questions and answers are kept for 30 days to improve Help.
+                    Don't include personal details.
+                  </Description>
                 </TextField>
                 <Button
                   type="submit"
