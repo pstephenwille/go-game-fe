@@ -3,6 +3,7 @@ import { type Mock, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import type { Account } from "../../src/accounts/account.ts";
 import { createAppRouter, Pages } from "../../src/pages.tsx";
+import { createHelp } from "../../src/services/help.ts";
 import { createServices } from "../../src/services/services.ts";
 import { FAKE_SETTINGS } from "./fake-services.ts";
 
@@ -38,7 +39,12 @@ export async function openPageAs(
   );
   const signOut = vi.fn<() => void>();
   const pagesFor = (current: Account) => (
-    <Pages router={router} account={current} signOut={signOut} />
+    <Pages
+      router={router}
+      account={current}
+      help={createHelp(FAKE_SETTINGS.helpApiUrl)}
+      signOut={signOut}
+    />
   );
   const { rerender } = await render(pagesFor(account));
   return {

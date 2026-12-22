@@ -2,7 +2,7 @@ import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { parse } from "yaml";
 
-type Service = "players" | "gameplay";
+type Service = "players" | "gameplay" | "help";
 
 interface Reference {
   $ref: string;
@@ -22,11 +22,15 @@ interface Contract {
   components: { responses: Record<string, Body> };
 }
 
+/** Players and Gameplay publish in the domain package; Help publishes its own (ADR 0019). */
 const CONTRACT_FOLDER =
-  /^.*\/@pstephenwille\/go-game-domain\/contracts\/(?=players|gameplay)/;
+  /^.*\/@pstephenwille\/go-game-(domain|help)\/contracts\/(?=players|gameplay|help)/;
 const SCHEMA_BASE = "https://contracts.example/";
 const rawFiles = import.meta.glob<string>(
-  "/node_modules/@pstephenwille/go-game-domain/contracts/**/*.{json,yaml}",
+  [
+    "/node_modules/@pstephenwille/go-game-domain/contracts/**/*.{json,yaml}",
+    "/node_modules/@pstephenwille/go-game-help/contracts/**/*.{json,yaml}",
+  ],
   { eager: true, query: "?raw", import: "default" },
 );
 const files = new Map(
@@ -54,6 +58,7 @@ function read(path: string): string {
 const contracts: Record<Service, Contract> = {
   players: parse(read("players/openapi.yaml")),
   gameplay: parse(read("gameplay/openapi.yaml")),
+  help: parse(read("help/openapi.yaml")),
 };
 const { channels } = parse(read("gameplay/asyncapi.yaml"));
 const { messages } = channels.game;

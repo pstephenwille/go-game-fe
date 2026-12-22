@@ -26,6 +26,7 @@ import { Message } from "./message.tsx";
 import { NavMenu } from "./nav-menu.tsx";
 import type { BrowserNotifications } from "./notifications/browser-notifications.ts";
 import { ProfilePage } from "./profile/profile-page.tsx";
+import { type Help, HelpContext } from "./services/help.ts";
 
 const STOPPING_PATIENCE_MILLISECONDS = 2000;
 
@@ -157,6 +158,7 @@ declare module "@tanstack/react-router" {
 interface PagesProps {
   router: AppRouter;
   account: Account;
+  help: Help;
   signOut: () => void;
 }
 
@@ -164,12 +166,14 @@ export function Pages({ account, ...rest }: PagesProps) {
   return <AccountPages key={keyOf(account)} account={account} {...rest} />;
 }
 
-function AccountPages({ router, account, signOut }: PagesProps) {
+function AccountPages({ router, account, help, signOut }: PagesProps) {
   const [queryClient] = useState(() => new QueryClient());
   return (
     <QueryClientProvider client={queryClient}>
       <AccountContext value={account}>
-        <RouterProvider router={router} context={{ signOut }} />
+        <HelpContext value={help}>
+          <RouterProvider router={router} context={{ signOut }} />
+        </HelpContext>
       </AccountContext>
     </QueryClientProvider>
   );

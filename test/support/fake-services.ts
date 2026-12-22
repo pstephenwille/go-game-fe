@@ -6,6 +6,7 @@ import { FakeConnection } from "./fake-connection.ts";
 const HOSTS = {
   "players.test": "players",
   "gameplay.test": "gameplay",
+  "help.test": "help",
 } as const;
 
 type Service = (typeof HOSTS)[keyof typeof HOSTS];
@@ -13,6 +14,7 @@ type Service = (typeof HOSTS)[keyof typeof HOSTS];
 export const FAKE_SETTINGS: Settings = {
   playersApiUrl: "https://players.test",
   gameplayApiUrl: "https://gameplay.test",
+  helpApiUrl: "https://help.test",
   gameplayWebsocketUrl: "wss://live.test",
   userPoolId: "us-east-1_test",
   webClientId: "test-client",
@@ -21,7 +23,7 @@ export const FAKE_SETTINGS: Settings = {
 
 const NO_CONTENT = 204;
 const FIRST_ERROR_STATUS = 400;
-/** What Players and Gameplay send for every refusal, as the contracts say. */
+/** What the services send for every refusal, as the contracts say. */
 const PROBLEM_MEDIA_TYPE = "application/problem+json";
 
 interface Answer {
@@ -43,7 +45,7 @@ export function problem(status: number, code: string): Answer {
   return { status, body: { title: code, status, code } };
 }
 
-/** Stands in for Players and Gameplay, and holds both sides to the contracts. */
+/** Stands in for Players, Gameplay and Help, and holds both sides to the contracts. */
 export class FakeServices {
   readonly requests: ReceivedRequest[] = [];
   readonly connections: FakeConnection[] = [];

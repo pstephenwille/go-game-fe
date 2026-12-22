@@ -19,7 +19,10 @@ export default $config({
   },
 
   async run() {
-    function published(service: "players" | "gameplay" | "web", name: string) {
+    function published(
+      service: "players" | "gameplay" | "help" | "web",
+      name: string,
+    ) {
       return aws.ssm.getParameterOutput({
         name: `/go-game/${$app.stage}/${service}/${name}`,
       }).insecureValue;
@@ -39,6 +42,7 @@ export default $config({
       withoutTrailingSlash,
     );
     const gameplayWebsocketUrl = published("gameplay", "websocket-url");
+    const helpApiUrl = published("help", "api-url").apply(withoutTrailingSlash);
 
     const securityHeaders = new aws.cloudfront.ResponseHeadersPolicy(
       "SecurityHeaders",
@@ -50,6 +54,7 @@ export default $config({
               playersApiUrl,
               gameplayApiUrl,
               gameplayWebsocketUrl,
+              helpApiUrl,
             ]).apply(contentSecurityPolicy),
             override: true,
           },
@@ -81,6 +86,7 @@ export default $config({
         VITE_PLAYERS_API_URL: playersApiUrl,
         VITE_GAMEPLAY_API_URL: gameplayApiUrl,
         VITE_GAMEPLAY_WEBSOCKET_URL: gameplayWebsocketUrl,
+        VITE_HELP_API_URL: helpApiUrl,
         VITE_NOTIFICATION_PUBLIC_KEY: published(
           "gameplay",
           "notification-public-key",
