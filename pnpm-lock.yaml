@@ -204,8 +204,8 @@ importers:
         specifier: 0.21.0
         version: 0.21.0
       '@pstephenwille/go-game-help':
-        specifier: 0.1.1
-        version: 0.1.1
+        specifier: 0.2.0
+        version: 0.2.0
       '@tailwindcss/vite':
         specifier: 4.3.5
         version: 4.3.5(vite@8.4.2(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))
@@ -561,8 +561,8 @@ packages:
   '@pstephenwille/go-game-engine@0.7.0':
     resolution: {integrity: sha512-Z5qsushVAJVFN+vzOoCSlaSBmYoXX0ViT1NKDy8mBfWfoC+QVxFE3Ux1ynCboKat2Hfr6bVBb7Qs/cvL2AqOww==, tarball: https://npm.pkg.github.com/download/@pstephenwille/go-game-engine/0.7.0/4fac3a43b31f5c64b9e6180b65ee98ebee855e38}
 
-  '@pstephenwille/go-game-help@0.1.1':
-    resolution: {integrity: sha512-LB1y727g4ktU6pZwse7Wbyxzhn2DyO4bImEhsq4lCVtaqkzcZDtB5kdtvAdSb2U3buK7rm2Pql1yPu0+lszfOQ==, tarball: https://npm.pkg.github.com/download/@pstephenwille/go-game-help/0.1.1/85f11de01549b06f35e9dd989d0b1e681cc9e08c}
+  '@pstephenwille/go-game-help@0.2.0':
+    resolution: {integrity: sha512-ZySwiN4BQFVBhWYZukYwqEb0OcfR3Zq7+eESr/3WVfRQBCf6biuVRGAq6htSx1a6XePLGJZ5iehDGX+ZQCVceQ==, tarball: https://npm.pkg.github.com/download/@pstephenwille/go-game-help/0.2.0/7f9288de93b0cdc0656d1cc7a19a309c39f0edf4}
     engines: {node: '>=24'}
 
   '@radix-ui/react-arrow@1.1.20':
@@ -2634,7 +2634,7 @@ snapshots:
 
   '@pstephenwille/go-game-engine@0.7.0': {}
 
-  '@pstephenwille/go-game-help@0.1.1': {}
+  '@pstephenwille/go-game-help@0.2.0': {}
 
   '@radix-ui/react-arrow@1.1.20(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:

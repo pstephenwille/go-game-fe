@@ -9,6 +9,8 @@ const askQuestion = "POST /questions";
 const QUESTION = "Can I take back a challenge after I sent the link?";
 const ANSWER = "Yes. On Your Games, press Cancel Challenge next to it.";
 const LONGEST_QUESTION = 500;
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 let services: FakeServices;
 
@@ -48,6 +50,22 @@ describe("A visitor on a computer opens Help from the menu", () => {
 
     await expect.element(page.getByText(ANSWER)).toBeVisible();
     expect(services.received(askQuestion)[0].authorization).toBeNull();
+  });
+
+  test("sends the same browser id with every question, so Help counts its questions apart from others at the same address", async () => {
+    await openPageAs(VISITOR, "/");
+
+    await helpButton().click();
+    await ask(QUESTION);
+    await expect.element(page.getByText(ANSWER)).toBeVisible();
+    await ask("What is Komi?");
+
+    await expect.poll(() => services.received(askQuestion)).toHaveLength(2);
+    const [first, second] = services
+      .received(askQuestion)
+      .map((request) => request.browserId);
+    expect(first).toMatch(UUID);
+    expect(second).toBe(first);
   });
 
   test("can't ask until there is a question", async () => {
@@ -104,6 +122,22 @@ describe("When Help can't answer", () => {
 
     await expect
       .element(page.getByText("Help is unavailable until next month."))
+      .toBeVisible();
+  });
+
+  test("after 20 questions today, says to ask again tomorrow", async () => {
+    services.answer(askQuestion, problem(429, "daily-limit-reached"));
+    await openPageAs(VISITOR, "/");
+
+    await helpButton().click();
+    await ask(QUESTION);
+
+    await expect
+      .element(
+        page.getByText(
+          "You have asked Help 20 questions today. Ask again tomorrow.",
+        ),
+      )
       .toBeVisible();
   });
 
