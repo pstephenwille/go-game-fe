@@ -16,6 +16,8 @@ const proposals = `POST ${gamePath}/dead-stone-proposals`;
 const acceptances = `POST ${gamePath}/acceptances`;
 const disputes = `POST ${gamePath}/disputes`;
 
+const GAME_STARTED_AT = "2026-12-22T09:00:00.000Z";
+const MOVE_MADE_AT = "2026-12-22T09:00:30.000Z";
 const YOUR_TURN = "It's your turn.";
 const OPPONENTS_TURN = "It's your friend's turn.";
 const RECONNECTING = "Reconnecting…";
@@ -24,6 +26,7 @@ interface Placement {
   type: "placement";
   moveNumber: number;
   color: "black" | "white";
+  madeAt: string;
   point: { column: number; row: number };
 }
 
@@ -33,34 +36,53 @@ function colorOfMove(moveNumber: number): "black" | "white" {
 
 function placement(moveNumber: number, column: number, row: number): Placement {
   const color = colorOfMove(moveNumber);
-  return { type: "placement", moveNumber, color, point: { column, row } };
+  return {
+    type: "placement",
+    moveNumber,
+    color,
+    point: { column, row },
+    madeAt: MOVE_MADE_AT,
+  };
 }
 
 interface StonelessMove {
   type: "pass" | "resignation" | "acceptance" | "dispute";
   moveNumber: number;
   color: "black" | "white";
+  madeAt: string;
 }
 
 interface AcceptanceMarkingStones {
   type: "acceptance";
   moveNumber: number;
   color: "white";
+  madeAt: string;
   candidates: { column: number; row: number }[];
 }
 
 function pass(moveNumber: number): StonelessMove {
-  return { type: "pass", moveNumber, color: colorOfMove(moveNumber) };
+  return {
+    type: "pass",
+    moveNumber,
+    color: colorOfMove(moveNumber),
+    madeAt: MOVE_MADE_AT,
+  };
 }
 
 function resignation(moveNumber: number): StonelessMove {
-  return { type: "resignation", moveNumber, color: colorOfMove(moveNumber) };
+  return {
+    type: "resignation",
+    moveNumber,
+    color: colorOfMove(moveNumber),
+    madeAt: MOVE_MADE_AT,
+  };
 }
 
 interface Proposal {
   type: "dead-stone-proposal";
   moveNumber: number;
   color: "black";
+  madeAt: string;
   candidates: { column: number; row: number }[];
 }
 
@@ -73,6 +95,7 @@ function proposal(
     moveNumber,
     color: "black",
     candidates: candidates.map(([column, row]) => ({ column, row })),
+    madeAt: MOVE_MADE_AT,
   };
 }
 
@@ -80,7 +103,7 @@ function acceptance(
   moveNumber: number,
   color: "black" | "white" = "white",
 ): StonelessMove {
-  return { type: "acceptance", moveNumber, color };
+  return { type: "acceptance", moveNumber, color, madeAt: MOVE_MADE_AT };
 }
 
 /** White's Acceptance of Black's proposal, marking Black Stones dead too. */
@@ -93,6 +116,7 @@ function acceptanceMarking(
     moveNumber,
     color: "white",
     candidates: candidates.map(([column, row]) => ({ column, row })),
+    madeAt: MOVE_MADE_AT,
   };
 }
 
@@ -100,7 +124,7 @@ function dispute(
   moveNumber: number,
   color: "black" | "white" = "white",
 ): StonelessMove {
-  return { type: "dispute", moveNumber, color };
+  return { type: "dispute", moveNumber, color, madeAt: MOVE_MADE_AT };
 }
 
 type AnyMove = Placement | StonelessMove | Proposal | AcceptanceMarkingStones;
@@ -137,7 +161,14 @@ let services: FakeServices;
 function setGameOfSize(boardSize: number, ...moves: AnyMove[]): void {
   services.answer(readGame, {
     status: 200,
-    body: { gameId, blackPlayerId, whitePlayerId, boardSize, moves },
+    body: {
+      gameId,
+      blackPlayerId,
+      whitePlayerId,
+      boardSize,
+      startedAt: GAME_STARTED_AT,
+      moves,
+    },
   });
 }
 

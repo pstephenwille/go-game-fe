@@ -162,6 +162,7 @@ describe("on a phone", () => {
         blackPlayerId: opponentId,
         whitePlayerId: playerId,
         boardSize: 9,
+        startedAt: "2026-12-22T09:00:00.000Z",
         moves: [],
       },
     });
