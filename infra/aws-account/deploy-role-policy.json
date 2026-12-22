@@ -31,7 +31,9 @@
         "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/go-game/*/players",
         "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/go-game/*/players/*",
         "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/go-game/*/gameplay",
-        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/go-game/*/gameplay/*"
+        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/go-game/*/gameplay/*",
+        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/go-game/*/help",
+        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/go-game/*/help/*"
       ]
     },
     {
@@ -55,6 +57,23 @@
       "Effect": "Allow",
       "Action": "s3:ListAllMyBuckets",
       "Resource": "*"
+    },
+    {
+      "Sid": "HelpSources",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket"],
+      "Resource": "arn:aws:s3:::go-game-help-*-sourcesbucket-*",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": ["site-tests/*"]
+        }
+      }
+    },
+    {
+      "Sid": "HelpSiteTests",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::go-game-help-*-sourcesbucket-*/site-tests/*"
     },
     {
       "Sid": "SiteDelivery",

@@ -36,6 +36,8 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
       - run: pnpm sst deploy --stage dev
+      - name: Give Help the site's tests
+        run: scripts/upload-site-tests.sh dev
 
   two-player-test:
     needs: deploy
