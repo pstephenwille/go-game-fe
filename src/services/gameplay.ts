@@ -10,6 +10,7 @@ export interface Placement {
   type: "placement";
   moveNumber: number;
   color: Color;
+  madeAt: string;
   point: Point;
 }
 
@@ -17,18 +18,21 @@ export interface Pass {
   type: "pass";
   moveNumber: number;
   color: Color;
+  madeAt: string;
 }
 
 export interface Resignation {
   type: "resignation";
   moveNumber: number;
   color: Color;
+  madeAt: string;
 }
 
 export interface DeadStoneProposal {
   type: "dead-stone-proposal";
   moveNumber: number;
   color: Color;
+  madeAt: string;
   candidates: Point[];
 }
 
@@ -36,6 +40,7 @@ export interface Acceptance {
   type: "acceptance";
   moveNumber: number;
   color: Color;
+  madeAt: string;
   /** Only on White's Acceptance of a Dead Stone Proposal: Points of Black Stones. */
   candidates?: Point[];
 }
@@ -44,6 +49,7 @@ export interface Dispute {
   type: "dispute";
   moveNumber: number;
   color: Color;
+  madeAt: string;
 }
 
 export type Move =
@@ -84,7 +90,10 @@ export interface GameRecord {
   blackPlayerId: string;
   whitePlayerId: string;
   boardSize: number;
+  startedAt: string;
   moves: Move[];
+  winner?: Color;
+  scores?: { black: number; white: number };
 }
 
 export interface PlayedGame {

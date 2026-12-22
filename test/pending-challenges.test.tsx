@@ -91,6 +91,7 @@ const gameAgainstAda = () => ({
     blackPlayerId: playerId,
     whitePlayerId: crypto.randomUUID(),
     boardSize: 9,
+    startedAt: "2026-12-14T12:00:00.000Z",
     moves: [],
   },
   lastPlayedAt: "2026-12-14T12:00:00.000Z",

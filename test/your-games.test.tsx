@@ -12,19 +12,36 @@ const readGames = "GET /games";
 const DATE = "2026-12-11T12:00:00.000Z";
 const DAY_BEFORE = "2026-12-10T12:00:00.000Z";
 
-const blackPass = { type: "pass", moveNumber: 1, color: "black" };
-const whitePass = { type: "pass", moveNumber: 2, color: "white" };
+const blackPass = {
+  type: "pass",
+  moveNumber: 1,
+  color: "black",
+  madeAt: DAY_BEFORE,
+};
+const whitePass = {
+  type: "pass",
+  moveNumber: 2,
+  color: "white",
+  madeAt: DAY_BEFORE,
+};
 const noDeadStones = {
   type: "dead-stone-proposal",
   moveNumber: 3,
   color: "black",
   candidates: [],
+  madeAt: DAY_BEFORE,
 };
-const whiteAccepts = { type: "acceptance", moveNumber: 4, color: "white" };
+const whiteAccepts = {
+  type: "acceptance",
+  moveNumber: 4,
+  color: "white",
+  madeAt: DAY_BEFORE,
+};
 const blackResignation = {
   type: "resignation",
   moveNumber: 1,
   color: "black",
+  madeAt: DAY_BEFORE,
 };
 
 let services: FakeServices;
@@ -56,7 +73,14 @@ function listed({
     : [opponentId, playerId];
   const gameId = crypto.randomUUID();
   return {
-    game: { gameId, blackPlayerId, whitePlayerId, boardSize, moves },
+    game: {
+      gameId,
+      blackPlayerId,
+      whitePlayerId,
+      boardSize,
+      startedAt: DAY_BEFORE,
+      moves,
+    },
     lastPlayedAt,
   };
 }
