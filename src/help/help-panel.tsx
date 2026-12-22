@@ -8,10 +8,12 @@ import {
 } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { useHelp } from "../services/help.ts";
+import { type Exchange, useHelp } from "../services/help.ts";
 import { ServiceProblem } from "../services/request.ts";
 
 const LONGEST_QUESTION = 500;
+/** Help reads at most this many earlier answers with a question. */
+const MOST_EARLIER_ANSWERS = 5;
 
 interface HelpPanelProps {
   state: UseOverlayStateReturn;
@@ -30,11 +32,29 @@ function describeFailure(error: unknown): string {
   return refusal || "Help didn't answer. Try again.";
 }
 
+/** The same question and answer can be shown twice, so each gets its own id for the list. */
+interface ShownExchange extends Exchange {
+  shownId: string;
+}
+
+function asSent({ question, answer, signature }: ShownExchange): Exchange {
+  return { question, answer, signature };
+}
+
 export function HelpPanel({ state }: HelpPanelProps) {
   const help = useHelp();
   const [question, setQuestion] = useState("");
+  const [conversation, setConversation] = useState<ShownExchange[]>([]);
   const asking = useMutation({
-    mutationFn: (asked: string) => help.ask(asked),
+    mutationFn: (asked: string) =>
+      help.ask(asked, conversation.slice(-MOST_EARLIER_ANSWERS).map(asSent)),
+    onSuccess: (exchange) => {
+      setConversation((earlier) => [
+        ...earlier,
+        { ...exchange, shownId: crypto.randomUUID() },
+      ]);
+      setQuestion("");
+    },
   });
   const questionToAsk = question.trim();
 
@@ -53,6 +73,19 @@ export function HelpPanel({ state }: HelpPanelProps) {
               <Drawer.Heading>Help</Drawer.Heading>
             </Drawer.Header>
             <Drawer.Body>
+              <ol
+                aria-label="Your questions and Help's answers"
+                className="mb-4 flex flex-col gap-4"
+              >
+                {conversation.map((exchange) => (
+                  <li key={exchange.shownId} className="flex flex-col gap-1">
+                    <p className="font-medium">{exchange.question}</p>
+                    <p className="whitespace-pre-line text-muted">
+                      {exchange.answer}
+                    </p>
+                  </li>
+                ))}
+              </ol>
               <form onSubmit={ask} className="flex flex-col items-start gap-3">
                 <TextField
                   className="w-full"
@@ -70,8 +103,7 @@ export function HelpPanel({ state }: HelpPanelProps) {
                   Ask
                 </Button>
               </form>
-              <div role="status" className="mt-4 whitespace-pre-line">
-                {asking.isSuccess && asking.data}
+              <div role="status" className="mt-4">
                 {asking.isError && describeFailure(asking.error)}
               </div>
             </Drawer.Body>
