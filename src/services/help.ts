@@ -4,8 +4,15 @@ import { ServiceProblem } from "./request.ts";
 const PROBLEM_MEDIA_TYPE = "application/problem+json";
 const BROWSER_ID_KEY = "help-browser-id";
 
+/** A question and Help's answer to it, with the signature Help needs to trust it as an earlier answer. */
+export interface Exchange {
+  question: string;
+  answer: string;
+  signature: string;
+}
+
 export interface Help {
-  ask(question: string): Promise<string>;
+  ask(question: string, earlierAnswers: Exchange[]): Promise<Exchange>;
 }
 
 async function problemCode(response: Response): Promise<string | undefined> {
@@ -27,18 +34,23 @@ function browserId(): string {
 /** Help answers anyone, signed in or not, so its requests carry no identity token. */
 export function createHelp(apiUrl: string): Help {
   return {
-    async ask(question) {
+    async ask(question, earlierAnswers) {
       const response = await fetch(`${apiUrl}/questions`, {
         method: "POST",
         headers: {
           "content-type": "application/json",
           "help-browser-id": browserId(),
         },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify(
+          earlierAnswers.length > 0
+            ? { question, earlierAnswers }
+            : { question },
+        ),
       });
       if (response.ok) {
-        const { answer }: { answer: string } = await response.json();
-        return answer;
+        const { answer, signature }: Omit<Exchange, "question"> =
+          await response.json();
+        return { question, answer, signature };
       }
       const code = await problemCode(response);
       if (code) throw new ServiceProblem(code);

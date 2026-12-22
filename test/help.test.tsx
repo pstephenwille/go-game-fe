@@ -14,6 +14,10 @@ const UUID =
 
 let services: FakeServices;
 
+function signedAnswer(answer: string) {
+  return { status: 200, body: { answer, signature: `signature-of-${answer}` } };
+}
+
 const helpButton = () => page.getByRole("button", { name: "Help" });
 const questionBox = () => page.getByLabelText("Your question");
 const askButton = () => page.getByRole("button", { name: "Ask" });
@@ -25,7 +29,7 @@ async function ask(question: string): Promise<void> {
 
 beforeEach(async () => {
   services = new FakeServices();
-  services.answer(askQuestion, { status: 200, body: { answer: ANSWER } });
+  services.answer(askQuestion, signedAnswer(ANSWER));
   await useComputerScreen();
 });
 
@@ -85,6 +89,86 @@ describe("A visitor on a computer opens Help from the menu", () => {
     await expect
       .element(questionBox())
       .toHaveValue("a".repeat(LONGEST_QUESTION));
+  });
+});
+
+describe("A visitor asks Help a follow-up question", () => {
+  const FOLLOW_UP = "Where is that on my phone?";
+  const FOLLOW_UP_ANSWER = "Press Menu, then Your Games.";
+
+  test("sees the conversation, each question with its answer", async () => {
+    await openPageAs(VISITOR, "/");
+    await helpButton().click();
+    await ask(QUESTION);
+    await expect.element(page.getByText(ANSWER)).toBeVisible();
+
+    services.answer(askQuestion, signedAnswer(FOLLOW_UP_ANSWER));
+    await ask(FOLLOW_UP);
+
+    await expect.element(page.getByText(FOLLOW_UP_ANSWER)).toBeVisible();
+    await expect.element(page.getByText(QUESTION)).toBeVisible();
+    await expect.element(page.getByText(ANSWER)).toBeVisible();
+  });
+
+  test("sends the earlier question and answer back as Help signed them", async () => {
+    await openPageAs(VISITOR, "/");
+    await helpButton().click();
+    await ask(QUESTION);
+    await expect.element(page.getByText(ANSWER)).toBeVisible();
+
+    services.answer(askQuestion, signedAnswer(FOLLOW_UP_ANSWER));
+    await ask(FOLLOW_UP);
+    await expect.element(page.getByText(FOLLOW_UP_ANSWER)).toBeVisible();
+
+    expect(
+      services.received(askQuestion).map((request) => request.body),
+    ).toEqual([
+      { question: QUESTION },
+      {
+        question: FOLLOW_UP,
+        earlierAnswers: [
+          {
+            question: QUESTION,
+            answer: ANSWER,
+            signature: `signature-of-${ANSWER}`,
+          },
+        ],
+      },
+    ]);
+  });
+
+  test("sends only the last 5 questions and answers", async () => {
+    await openPageAs(VISITOR, "/");
+    await helpButton().click();
+    for (let number = 1; number <= 6; number++) {
+      services.answer(askQuestion, signedAnswer(`Answer ${number}.`));
+      await ask(`Question ${number}?`);
+      await expect.element(page.getByText(`Answer ${number}.`)).toBeVisible();
+    }
+
+    await ask("Question 7?");
+
+    await expect.poll(() => services.received(askQuestion)).toHaveLength(7);
+    const { earlierAnswers } = services.received(askQuestion)[6].body as {
+      earlierAnswers: { question: string }[];
+    };
+    expect(earlierAnswers.map((earlier) => earlier.question)).toEqual([
+      "Question 2?",
+      "Question 3?",
+      "Question 4?",
+      "Question 5?",
+      "Question 6?",
+    ]);
+  });
+
+  test("finds the question box empty, ready for the next question", async () => {
+    await openPageAs(VISITOR, "/");
+    await helpButton().click();
+
+    await ask(QUESTION);
+    await expect.element(page.getByText(ANSWER)).toBeVisible();
+
+    await expect.element(questionBox()).toHaveValue("");
   });
 });
 
