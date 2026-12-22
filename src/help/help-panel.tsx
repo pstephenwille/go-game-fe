@@ -18,9 +18,13 @@ interface HelpPanelProps {
 }
 
 function describeFailure(error: unknown): string {
-  return isProblem(error, "help-unavailable")
-    ? "Help is unavailable until next month."
-    : "Help didn't answer. Try again.";
+  if (isProblem(error, "daily-limit-reached")) {
+    return "You have asked Help 20 questions today. Ask again tomorrow.";
+  }
+  if (isProblem(error, "help-unavailable")) {
+    return "Help is unavailable until next month.";
+  }
+  return "Help didn't answer. Try again.";
 }
 
 export function HelpPanel({ state }: HelpPanelProps) {

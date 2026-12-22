@@ -36,6 +36,7 @@ interface ReceivedRequest {
   query: string;
   body: unknown;
   authorization: string | null;
+  browserId: string | null;
 }
 
 /** When the tests' pending Challenges were created, as Players records it. */
@@ -125,6 +126,7 @@ export class FakeServices {
       query: search,
       body: requestBody,
       authorization: request.headers.get("authorization"),
+      browserId: request.headers.get("help-browser-id"),
     });
 
     const answer = this.answers.get(name);
