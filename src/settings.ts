@@ -4,6 +4,7 @@ export interface Settings {
   playersApiUrl: string;
   gameplayApiUrl: string;
   gameplayWebsocketUrl: string;
+  helpApiUrl: string;
   userPoolId: string;
   webClientId: string;
   notificationPublicKey: string;
@@ -36,6 +37,7 @@ export function readSettings(): Settings {
     playersApiUrl: requiredSetting("VITE_PLAYERS_API_URL"),
     gameplayApiUrl: requiredSetting("VITE_GAMEPLAY_API_URL"),
     gameplayWebsocketUrl: requiredSetting("VITE_GAMEPLAY_WEBSOCKET_URL"),
+    helpApiUrl: requiredSetting("VITE_HELP_API_URL"),
     userPoolId: requiredSetting("VITE_USER_POOL_ID"),
     webClientId: requiredSetting("VITE_WEB_CLIENT_ID"),
     notificationPublicKey: requiredSetting("VITE_NOTIFICATION_PUBLIC_KEY"),

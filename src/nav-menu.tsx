@@ -1,6 +1,12 @@
-import { Button, Dropdown } from "@heroui/react";
+import {
+  Button,
+  Dropdown,
+  type UseOverlayStateReturn,
+  useOverlayState,
+} from "@heroui/react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type Account, useAccount } from "./accounts/account.ts";
+import { HelpPanel } from "./help/help-panel.tsx";
 
 const LINK_STYLE = "rounded-lg px-4 py-2 font-medium hover:bg-default";
 
@@ -14,12 +20,16 @@ interface NavMenuProps {
 
 export function NavMenu({ signOut }: NavMenuProps) {
   const { status } = useAccount();
+  const helpPanel = useOverlayState();
   return (
     <nav aria-label="Main">
       <div className="hidden items-center gap-1 sm:flex">
         <Link to="/" className={LINK_STYLE}>
           {nameHome(status)}
         </Link>
+        <Button variant="ghost" onPress={helpPanel.open}>
+          Help
+        </Button>
         {status === "visitor" && (
           <Link to="/sign-in" className={LINK_STYLE}>
             Sign in
@@ -37,13 +47,18 @@ export function NavMenu({ signOut }: NavMenuProps) {
         )}
       </div>
       <div className="sm:hidden">
-        <PhoneMenu signOut={signOut} />
+        <PhoneMenu signOut={signOut} helpPanel={helpPanel} />
       </div>
+      <HelpPanel state={helpPanel} />
     </nav>
   );
 }
 
-function PhoneMenu({ signOut }: NavMenuProps) {
+interface PhoneMenuProps extends NavMenuProps {
+  helpPanel: UseOverlayStateReturn;
+}
+
+function PhoneMenu({ signOut, helpPanel }: PhoneMenuProps) {
   const { status } = useAccount();
   const navigate = useNavigate();
   return (
@@ -59,6 +74,9 @@ function PhoneMenu({ signOut }: NavMenuProps) {
             onAction={() => navigate({ to: "/" })}
           >
             {nameHome(status)}
+          </Dropdown.Item>
+          <Dropdown.Item className="min-h-11" onAction={helpPanel.open}>
+            Help
           </Dropdown.Item>
           {status === "visitor" && (
             <Dropdown.Item

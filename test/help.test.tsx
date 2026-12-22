@@ -1,0 +1,122 @@
+import "../src/styles.css";
+import { beforeEach, describe, expect, test } from "vitest";
+import { page } from "vitest/browser";
+import { FakeServices, problem } from "./support/fake-services.ts";
+import { openPage, openPageAs, VISITOR } from "./support/open-page.tsx";
+import { useComputerScreen, usePhoneScreen } from "./support/screens.ts";
+
+const askQuestion = "POST /questions";
+const QUESTION = "Can I take back a challenge after I sent the link?";
+const ANSWER = "Yes. On Your Games, press Cancel Challenge next to it.";
+const LONGEST_QUESTION = 500;
+
+let services: FakeServices;
+
+const helpButton = () => page.getByRole("button", { name: "Help" });
+const questionBox = () => page.getByLabelText("Your question");
+const askButton = () => page.getByRole("button", { name: "Ask" });
+
+async function ask(question: string): Promise<void> {
+  await questionBox().fill(question);
+  await askButton().click();
+}
+
+beforeEach(async () => {
+  services = new FakeServices();
+  services.answer(askQuestion, { status: 200, body: { answer: ANSWER } });
+  await useComputerScreen();
+});
+
+describe("A visitor on a computer opens Help from the menu", () => {
+  test("asks a question and reads Help's answer", async () => {
+    await openPageAs(VISITOR, "/");
+
+    await helpButton().click();
+    await ask(QUESTION);
+
+    await expect.element(page.getByText(ANSWER)).toBeVisible();
+    expect(
+      services.received(askQuestion).map((request) => request.body),
+    ).toEqual([{ question: QUESTION }]);
+  });
+
+  test("sends no sign-in, since Help is for anyone", async () => {
+    await openPageAs(VISITOR, "/");
+
+    await helpButton().click();
+    await ask(QUESTION);
+
+    await expect.element(page.getByText(ANSWER)).toBeVisible();
+    expect(services.received(askQuestion)[0].authorization).toBeNull();
+  });
+
+  test("can't ask until there is a question", async () => {
+    await openPageAs(VISITOR, "/");
+
+    await helpButton().click();
+
+    await expect.element(askButton()).toBeDisabled();
+  });
+
+  test(`can't type a question longer than ${LONGEST_QUESTION} characters`, async () => {
+    await openPageAs(VISITOR, "/");
+
+    await helpButton().click();
+    await questionBox().fill("a".repeat(LONGEST_QUESTION + 20));
+
+    await expect
+      .element(questionBox())
+      .toHaveValue("a".repeat(LONGEST_QUESTION));
+  });
+});
+
+describe("A Player opens Help from the menu", () => {
+  test("asks a question on any page, and reads Help's answer", async () => {
+    await openPage("/profile");
+
+    await helpButton().click();
+    await ask(QUESTION);
+
+    await expect.element(page.getByText(ANSWER)).toBeVisible();
+  });
+});
+
+describe("A visitor on a phone", () => {
+  test("opens Help from the menu, and reads Help's answer", async () => {
+    await usePhoneScreen();
+    await openPageAs(VISITOR, "/");
+
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("menuitem", { name: "Help" }).click();
+    await ask(QUESTION);
+
+    await expect.element(page.getByText(ANSWER)).toBeVisible();
+  });
+});
+
+describe("When Help can't answer", () => {
+  test("after reaching its spending limit for the month, says it is unavailable until next month", async () => {
+    services.answer(askQuestion, problem(503, "help-unavailable"));
+    await openPageAs(VISITOR, "/");
+
+    await helpButton().click();
+    await ask(QUESTION);
+
+    await expect
+      .element(page.getByText("Help is unavailable until next month."))
+      .toBeVisible();
+  });
+
+  test("when it can't be reached, says so, and the question can be asked again", async () => {
+    services.answer(askQuestion, { status: 500, body: {} });
+    await openPageAs(VISITOR, "/");
+
+    await helpButton().click();
+    await ask(QUESTION);
+
+    await expect
+      .element(page.getByText("Help didn't answer. Try again."))
+      .toBeVisible();
+    await expect.element(askButton()).toBeEnabled();
+  });
+});
