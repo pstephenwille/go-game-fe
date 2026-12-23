@@ -192,7 +192,7 @@ test("a link to a Challenge that is gone, or never was, is no longer active", as
   await expect.element(page.getByText(NO_LONGER_ACTIVE)).toBeVisible();
 });
 
-test("pressing Accept after the creator canceled says the link is no longer active", async () => {
+test("after a Cancellation, pressing Accept says the link is no longer active", async () => {
   services.answer(readChallenge, friendsPending);
   services.answer(acceptChallenge, problem(404, "challenge-not-found"));
   await openPage(challengePath);

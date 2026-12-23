@@ -114,7 +114,7 @@ beforeEach(async () => {
   await useComputerScreen();
 });
 
-test("a Game shows its opponent, the Player's Color, the turn and the date", async () => {
+test("a Game shows its Opponent, the Player's Color, the turn and the date", async () => {
   setGames(listed());
 
   await openPage("/", playerId);
@@ -231,7 +231,7 @@ test("a Player whose Games don't load is told so, and can challenge a friend", a
   await expect.element(challengeButton()).toBeVisible();
 });
 
-test("returning to the tab shows the opponent's Move", async () => {
+test("returning to the tab shows the Opponent's Move", async () => {
   const { game, lastPlayedAt } = listed({ isBlack: false });
   setGames({ game, lastPlayedAt });
   await openPage("/", playerId);
