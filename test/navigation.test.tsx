@@ -20,6 +20,10 @@ const challengePath = `/challenges/${challengeId}`;
 
 let services: FakeServices;
 
+const menuButton = () => page.getByRole("button", { name: "Menu" });
+const challengeButton = () =>
+  page.getByRole("button", { name: "Challenge a friend" });
+
 beforeEach(() => {
   services = new FakeServices();
   services.answer(`GET ${challengePath}`, problem(404, "challenge-not-found"));
@@ -174,8 +178,6 @@ describe("on a phone", () => {
     expectNoSidewaysScroll();
   });
 
-  const menuButton = () => page.getByRole("button", { name: "Menu" });
-
   test("the choices are hidden until the menu is opened", async () => {
     await openPage(challengePath);
     await expect.element(menuButton()).toBeVisible();
@@ -204,6 +206,34 @@ describe("on a phone", () => {
     await page.getByRole("menuitem", { name: "Sign out" }).click();
 
     await expect.poll(() => app.signOut.mock.calls.length).toBe(1);
+  });
+
+  test("a Player finds the Challenge a friend button on the Your Games page, not in the menu", async () => {
+    await openPage("/");
+    await expect.element(challengeButton()).toBeInViewport();
+
+    await menuButton().click();
+
+    await expect
+      .element(page.getByRole("menuitem", { name: "Your Games" }))
+      .toBeVisible();
+    expect(
+      page.getByRole("menuitem", { name: "Challenge a friend" }).query(),
+    ).toBeNull();
+  });
+
+  test("a visitor finds the Challenge a friend button on the front page, not in the menu", async () => {
+    await openPageAs(VISITOR, "/");
+    await expect.element(challengeButton()).toBeInViewport();
+
+    await menuButton().click();
+
+    await expect
+      .element(page.getByRole("menuitem", { name: "Sign in" }))
+      .toBeVisible();
+    expect(
+      page.getByRole("menuitem", { name: "Challenge a friend" }).query(),
+    ).toBeNull();
   });
 
   test("Escape closes the menu and returns to its button", async () => {
