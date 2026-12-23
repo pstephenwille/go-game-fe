@@ -1125,7 +1125,7 @@ test("a Black Stone cannot be proposed, with the reason", async () => {
 
   await point(1, 2, "black stone").click();
 
-  await expectText("Only the other Player's Stones can be marked dead.");
+  await expectText("Only your Opponent's Stones can be marked dead.");
   expect(markedDead().elements()).toHaveLength(0);
 });
 
@@ -1306,7 +1306,7 @@ describe("After Black proposes White's dead Stones", () => {
 
       await markedPoint(9, 9).click();
 
-      await expectText("Only the other Player's Stones can be marked dead.");
+      await expectText("Only your Opponent's Stones can be marked dead.");
       expect(markedDead().elements()).toHaveLength(2);
     });
 

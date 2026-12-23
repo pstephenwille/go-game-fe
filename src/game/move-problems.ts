@@ -14,5 +14,5 @@ export const MOVE_PROBLEMS: Record<MoveProblem, string> = {
   "no-candidates-to-answer": "There are no marked Stones to answer.",
   "candidates-not-allowed": "Only White marks Stones dead while accepting.",
   "point-empty": "There is no Stone on that Point.",
-  "own-stone": "Only the other Player's Stones can be marked dead.",
+  "own-stone": "Only your Opponent's Stones can be marked dead.",
 };
