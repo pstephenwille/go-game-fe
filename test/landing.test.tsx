@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { point, touch } from "./support/board.ts";
 import { CHALLENGE_CREATED_AT, FakeServices } from "./support/fake-services.ts";
@@ -59,124 +59,130 @@ test("neither home page shows before the site knows who is signed in", async () 
   expect(challengeButton().query()).toBeNull();
 });
 
-test("a visitor places Stones for both sides", async () => {
-  await openLandingPage();
+describe("On the practice Board", () => {
+  test("a visitor places Stones for both sides", async () => {
+    await openLandingPage();
 
-  await point(5, 5, "empty").click();
-  await expect.element(point(5, 5, "black stone")).toBeVisible();
-  await expectText("White's turn.");
+    await point(5, 5, "empty").click();
+    await expect.element(point(5, 5, "black stone")).toBeVisible();
+    await expectText("White's turn.");
 
-  await point(6, 5, "empty").click();
-  await expect.element(point(6, 5, "white stone")).toBeVisible();
-  await expectText("Black's turn.");
-  expect(services.requests).toEqual([]);
-});
+    await point(6, 5, "empty").click();
+    await expect.element(point(6, 5, "white stone")).toBeVisible();
+    await expectText("Black's turn.");
+    expect(services.requests).toEqual([]);
+  });
 
-test("a Capture removes the Stone", async () => {
-  await openLandingPage();
+  test("a Capture removes the Stone", async () => {
+    await openLandingPage();
 
-  await point(2, 1, "empty").click();
-  await point(1, 1, "empty").click();
-  await point(1, 2, "empty").click();
+    await point(2, 1, "empty").click();
+    await point(1, 1, "empty").click();
+    await point(1, 2, "empty").click();
 
-  await expect.element(point(1, 1, "empty")).toBeVisible();
-  await expect.element(point(1, 2, "black stone")).toBeVisible();
-});
+    await expect.element(point(1, 1, "empty")).toBeVisible();
+    await expect.element(point(1, 2, "black stone")).toBeVisible();
+  });
 
-test("an illegal Placement is refused, with the reason", async () => {
-  await openLandingPage();
+  test("an illegal Placement is refused, with the reason", async () => {
+    await openLandingPage();
 
-  await point(5, 5, "empty").click();
-  await point(5, 5, "black stone").click();
+    await point(5, 5, "empty").click();
+    await point(5, 5, "black stone").click();
 
-  await expectText("There is already a Stone on that Point.");
-  await expectText("White's turn.");
+    await expectText("There is already a Stone on that Point.");
+    await expectText("White's turn.");
 
-  await point(6, 5, "empty").click();
+    await point(6, 5, "empty").click();
 
-  await expect
-    .element(page.getByText("There is already a Stone on that Point."))
-    .not.toBeInTheDocument();
-});
+    await expect
+      .element(page.getByText("There is already a Stone on that Point."))
+      .not.toBeInTheDocument();
+  });
 
-test("touching an empty Point previews a Stone, and touching it again places it", async () => {
-  await openLandingPage();
-  await expect.element(point(4, 4, "empty")).toBeVisible();
+  test("touching an empty Point previews a Stone, and touching it again places it", async () => {
+    await openLandingPage();
+    await expect.element(point(4, 4, "empty")).toBeVisible();
 
-  touch(point(4, 4, "empty"));
-  await expectText("Tap the same Point again to place your Stone.");
-  expect(point(4, 4, "black stone").query()).toBeNull();
-  touch(point(4, 4, "empty"));
+    touch(point(4, 4, "empty"));
+    await expectText("Tap the same Point again to place your Stone.");
+    expect(point(4, 4, "black stone").query()).toBeNull();
+    touch(point(4, 4, "empty"));
 
-  await expect.element(point(4, 4, "black stone")).toBeVisible();
-});
+    await expect.element(point(4, 4, "black stone")).toBeVisible();
+  });
 
-test("passing gives the other side the turn", async () => {
-  await openLandingPage();
+  test("passing gives the other side the turn", async () => {
+    await openLandingPage();
 
-  await passButton().click();
+    await passButton().click();
 
-  await expectText("Black passed. White's turn.");
-});
+    await expectText("Black passed. White's turn.");
+  });
 
-test("once both sides pass, the dead White Stones are chosen and the Game is scored", async () => {
-  await openLandingPage();
-  await point(5, 5, "empty").click();
-  await point(19, 19, "empty").click();
-  await passButton().click();
-  await expectText("Black passed. White's turn.");
-  await passButton().click();
-  await expectText(
-    "Both sides passed. Choose the White Stones that are dead, then score the Game.",
-  );
-  await expect.element(passButton()).not.toBeInTheDocument();
+  test("once both sides pass, the dead White Stones are chosen and the Game is scored", async () => {
+    await openLandingPage();
+    await point(5, 5, "empty").click();
+    await point(19, 19, "empty").click();
+    await passButton().click();
+    await expectText("Black passed. White's turn.");
+    await passButton().click();
+    await expectText(
+      "Both sides passed. Choose the White Stones that are dead, then score the Game.",
+    );
+    await expect.element(passButton()).not.toBeInTheDocument();
 
-  await point(19, 19, "white stone").click();
-  await page.getByRole("button", { name: "Score" }).click();
+    await point(19, 19, "white stone").click();
+    await page.getByRole("button", { name: "Score" }).click();
 
-  await expectText("Black won by 353.5 points.");
-  await expect
-    .element(page.getByRole("row", { name: "Black 1 360 – 361", exact: true }))
-    .toBeVisible();
-  expect(page.getByTestId("surrounded-mark").elements()).toHaveLength(360);
+    await expectText("Black won by 353.5 points.");
+    await expect
+      .element(
+        page.getByRole("row", { name: "Black 1 360 – 361", exact: true }),
+      )
+      .toBeVisible();
+    expect(page.getByTestId("surrounded-mark").elements()).toHaveLength(360);
 
-  await page.getByRole("button", { name: /^Column 1, row 1,/ }).click();
-  expect(page.getByRole("button", { name: /white stone$/ }).query()).toBeNull();
-  expect(services.requests).toEqual([]);
-});
+    await page.getByRole("button", { name: /^Column 1, row 1,/ }).click();
+    expect(
+      page.getByRole("button", { name: /white stone$/ }).query(),
+    ).toBeNull();
+    expect(services.requests).toEqual([]);
+  });
 
-test("a Black Stone cannot be chosen as dead in practice, with the reason", async () => {
-  await openLandingPage();
-  await point(5, 5, "empty").click();
-  await passButton().click();
-  await passButton().click();
-  await passButton().click();
-  await expectText(/Both sides passed/);
+  test("a Black Stone cannot be chosen as dead in practice, with the reason", async () => {
+    await openLandingPage();
+    await point(5, 5, "empty").click();
+    await passButton().click();
+    await passButton().click();
+    await passButton().click();
+    await expectText(/Both sides passed/);
 
-  await point(5, 5, "black stone").click();
+    await point(5, 5, "black stone").click();
 
-  await expectText("Only your Opponent's Stones can be marked dead.");
-});
+    await expectText("Only your Opponent's Stones can be marked dead.");
+  });
 
-test("the Start over button clears the Board", async () => {
-  await openLandingPage();
-  await point(5, 5, "empty").click();
-  await point(5, 5, "black stone").click();
-  await expectText("There is already a Stone on that Point.");
+  test("the Start over button clears the Board", async () => {
+    await openLandingPage();
+    await point(5, 5, "empty").click();
+    await point(5, 5, "black stone").click();
+    await expectText("There is already a Stone on that Point.");
 
-  await startOverButton().click();
+    await startOverButton().click();
 
-  await expect.element(point(5, 5, "empty")).toBeVisible();
-  await expectText("Black's turn.");
-  await expect
-    .element(page.getByText("There is already a Stone on that Point."))
-    .not.toBeInTheDocument();
-});
+    await expect.element(point(5, 5, "empty")).toBeVisible();
+    await expectText("Black's turn.");
+    await expect
+      .element(page.getByText("There is already a Stone on that Point."))
+      .not.toBeInTheDocument();
+  });
 
-test("there is nothing to start over before the first Move", async () => {
-  await openLandingPage();
+  test("there is nothing to start over before the first Move", async () => {
+    await openLandingPage();
 
-  await expect.element(startOverButton()).toBeDisabled();
+    await expect.element(startOverButton()).toBeDisabled();
+  });
 });
 
 test("a visitor who challenges a friend gets the link after signing in", async () => {
