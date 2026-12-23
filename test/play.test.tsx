@@ -784,7 +784,7 @@ describe("In a real Game", () => {
     await expect.element(point(1, 1, "black stone")).toBeVisible();
   });
 
-  test("Self-Capture is refused, with the reason", async () => {
+  test("a Placement that would leave the Player's own String with no Liberties is Self-Capture, and is refused with the reason", async () => {
     setGame(placement(1, 2, 1), placement(2, 9, 9), placement(3, 1, 2));
     await openAsWhite();
 
