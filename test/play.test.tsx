@@ -1006,11 +1006,12 @@ describe("In a real Game", () => {
 
     await openAsBlack();
 
-    for (const row of [
-      "Stones Surrounded Points Komi Total",
-      "Black 2 1 – 3",
-      "White 2 1 7.5 10.5",
-    ]) {
+    for (const heading of ["Stones", "Surrounded Points", "Komi", "Total"]) {
+      await expect
+        .element(page.getByRole("columnheader", { name: heading, exact: true }))
+        .toBeVisible();
+    }
+    for (const row of ["Black 2 1 – 3", "White 2 1 7.5 10.5"]) {
       await expect
         .element(page.getByRole("row", { name: row, exact: true }))
         .toBeVisible();
