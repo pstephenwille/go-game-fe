@@ -158,7 +158,7 @@ test("a Black Stone cannot be chosen as dead in practice, with the reason", asyn
   await expectText("Only your Opponent's Stones can be marked dead.");
 });
 
-test("starting over clears the Board", async () => {
+test("the Start over button clears the Board", async () => {
   await openLandingPage();
   await point(5, 5, "empty").click();
   await point(5, 5, "black stone").click();

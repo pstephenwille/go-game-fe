@@ -84,6 +84,18 @@ test("a Challenge is 19×19 unless the Player chooses another size", async () =>
   });
 });
 
+test("a Player can choose a 9×9, 13×13 or 19×19 Board for their Challenge", async () => {
+  await openPage("/challenges/new", creator);
+
+  await expect.element(page.getByRole("radio", { name: "9×9" })).toBeVisible();
+  await expect
+    .element(page.getByRole("radio", { name: "13×13" }))
+    .toBeVisible();
+  await expect
+    .element(page.getByRole("radio", { name: "19×19" }))
+    .toBeVisible();
+});
+
 test("a Player chooses a smaller Board for their Challenge", async () => {
   services.answer("POST /challenges", { ...pending, status: 201 });
   services.answer(readChallenge, pending);
