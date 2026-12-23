@@ -75,7 +75,7 @@ beforeEach(async () => {
 test.each([
   ["It's your turn", yourTurn],
   ["Your Game has ended", gameEnded],
-])("%s is shown", async (message, notification) => {
+])('a Notification says "%s"', async (message, notification) => {
   await receive(notification);
 
   expect(showNotification).toHaveBeenCalledExactlyOnceWith(

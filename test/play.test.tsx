@@ -305,6 +305,16 @@ const bothCapture = [
 describe("In a real Game", () => {
   test.each([
     [
+      9,
+      [
+        [3, 3],
+        [7, 3],
+        [5, 5],
+        [3, 7],
+        [7, 7],
+      ],
+    ],
+    [
       13,
       [
         [4, 4],
@@ -1080,14 +1090,17 @@ describe("In a real Game", () => {
       moves: [first, pass(2)],
       text: "You passed. It's ada.lovelace's turn.",
     },
-  ])("the Opponent is named in $text", async ({ moves, text }) => {
-    setGame(...moves);
-    setPlayer(blackPlayerId, "ada.lovelace");
+  ])(
+    'the Opponent is named in the message "$text"',
+    async ({ moves, text }) => {
+      setGame(...moves);
+      setPlayer(blackPlayerId, "ada.lovelace");
 
-    await openAsWhite();
+      await openAsWhite();
 
-    await expectText(text);
-  });
+      await expectText(text);
+    },
+  );
 
   test("an Opponent who won is named", async () => {
     setGame(...endedGame);
