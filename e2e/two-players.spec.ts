@@ -235,7 +235,7 @@ test("a Player challenges a friend, they play a Game that Black wins once White 
     await white.getByRole("button", { name: "Accept", exact: true }).click();
   });
 
-  await test.step("a new Game opens for both Players with an empty Board", async () => {
+  await test.step("a new Game with an empty Board opens for each Player who still has the ended Game open, which here is both", async () => {
     for (const player of [black, white]) {
       await expect(player.getByRole("button", EMPTY_CENTER)).toBeVisible();
       await expect(

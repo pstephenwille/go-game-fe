@@ -177,13 +177,16 @@ describe("After a Game ends, a Notification about a Rematch", () => {
   test.each([
     ["offered", rematchOffered],
     ["declined", rematchDeclined],
-  ])("opens the ended Game when it was %s", async (_answer, notification) => {
-    await choose(notification);
+  ])(
+    "opens the ended Game when the Player chooses it, if the Rematch was %s",
+    async (_answer, notification) => {
+      await choose(notification);
 
-    expect(openWindow).toHaveBeenCalledExactlyOnceWith(gamePath);
-  });
+      expect(openWindow).toHaveBeenCalledExactlyOnceWith(gamePath);
+    },
+  );
 
-  test("opens the new Game when it was accepted", async () => {
+  test("opens the new Game when the Player chooses it, if the Rematch was accepted", async () => {
     await choose(rematchAccepted);
 
     expect(openWindow).toHaveBeenCalledExactlyOnceWith(`/games/${newGameId}`);
