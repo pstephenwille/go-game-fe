@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { assertNotification } from "./support/contracts.ts";
 
 interface Tab {
@@ -12,6 +12,23 @@ const gameId = crypto.randomUUID();
 const gamePath = `/games/${gameId}`;
 const yourTurn = { type: "Notification", gameId, reason: "your-turn" };
 const gameEnded = { type: "Notification", gameId, reason: "game-ended" };
+const rematchOffered = {
+  type: "Notification",
+  gameId,
+  reason: "rematch-offered",
+};
+const newGameId = crypto.randomUUID();
+const rematchAccepted = {
+  type: "Notification",
+  gameId,
+  reason: "rematch-accepted",
+  newGameId,
+};
+const rematchDeclined = {
+  type: "Notification",
+  gameId,
+  reason: "rematch-declined",
+};
 
 let tabs: Tab[];
 let handlers: Map<string, Handler>;
@@ -56,8 +73,8 @@ function addTab(path: string) {
   return tab;
 }
 
-async function choose(): Promise<{ close: () => void }> {
-  await receive(yourTurn);
+async function choose(received: object): Promise<{ close: () => void }> {
+  await receive(received);
   const [, { data }] = showNotification.mock.lastCall ?? [];
   const notification = { data, close: vi.fn() };
   await dispatch("notificationclick", { notification });
@@ -72,16 +89,38 @@ beforeEach(async () => {
   await startWorker();
 });
 
-test.each([
-  ["It's your turn", yourTurn],
-  ["Your Game has ended", gameEnded],
-])('a Notification says "%s"', async (message, notification) => {
-  await receive(notification);
+describe("When the Opponent has a Player Name, a Notification names them", () => {
+  test.each([
+    ["It's your turn against Ana.Torres", yourTurn],
+    ["Your Game against Ana.Torres has ended", gameEnded],
+    ["Ana.Torres offers you a Rematch", rematchOffered],
+    ["Ana.Torres accepted your Rematch", rematchAccepted],
+    ["Ana.Torres declined your Rematch", rematchDeclined],
+  ])('it says "%s"', async (message, notification) => {
+    await receive({ ...notification, opponentPlayerName: "Ana.Torres" });
 
-  expect(showNotification).toHaveBeenCalledExactlyOnceWith(
-    message,
-    expect.anything(),
-  );
+    expect(showNotification).toHaveBeenCalledExactlyOnceWith(
+      message,
+      expect.anything(),
+    );
+  });
+});
+
+describe("When the Opponent's Player Name isn't known", () => {
+  test.each([
+    ["It's your turn", yourTurn],
+    ["Your Game has ended", gameEnded],
+    ["Your friend offers you a Rematch", rematchOffered],
+    ["Your friend accepted your Rematch", rematchAccepted],
+    ["Your friend declined your Rematch", rematchDeclined],
+  ])('a Notification says "%s"', async (message, notification) => {
+    await receive(notification);
+
+    expect(showNotification).toHaveBeenCalledExactlyOnceWith(
+      message,
+      expect.anything(),
+    );
+  });
 });
 
 test("a Notification replaces, and sounds again after, one from the same Game", async () => {
@@ -102,7 +141,7 @@ test("a Notification is shown while the Player has the Game in view", async () =
 });
 
 test("choosing a Notification opens its Game", async () => {
-  const { close } = await choose();
+  const { close } = await choose(yourTurn);
 
   expect(close).toHaveBeenCalled();
   expect(openWindow).toHaveBeenCalledExactlyOnceWith(gamePath);
@@ -112,8 +151,49 @@ test("choosing a Notification goes to the tab its Game is already in", async () 
   addTab("/");
   const tab = addTab(gamePath);
 
-  await choose();
+  await choose(yourTurn);
 
   expect(tab.focus).toHaveBeenCalled();
   expect(openWindow).not.toHaveBeenCalled();
+});
+
+describe("After a Game ends, a Notification about a Rematch", () => {
+  test.each([
+    ["offered", rematchOffered],
+    ["accepted", rematchAccepted],
+    ["declined", rematchDeclined],
+  ])(
+    "replaces one from the ended Game when it was %s",
+    async (_answer, notification) => {
+      await receive(notification);
+
+      expect(showNotification).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ tag: gameId, renotify: true }),
+      );
+    },
+  );
+
+  test.each([
+    ["offered", rematchOffered],
+    ["declined", rematchDeclined],
+  ])("opens the ended Game when it was %s", async (_answer, notification) => {
+    await choose(notification);
+
+    expect(openWindow).toHaveBeenCalledExactlyOnceWith(gamePath);
+  });
+
+  test("opens the new Game when it was accepted", async () => {
+    await choose(rematchAccepted);
+
+    expect(openWindow).toHaveBeenCalledExactlyOnceWith(`/games/${newGameId}`);
+  });
+});
+
+test("choosing a Notification shown before the site was updated opens its Game", async () => {
+  const notification = { data: { gameId }, close: vi.fn() };
+
+  await dispatch("notificationclick", { notification });
+
+  expect(openWindow).toHaveBeenCalledExactlyOnceWith(gamePath);
 });
