@@ -3,6 +3,7 @@ import { GameList } from "./game-list.tsx";
 import { NameInvitation } from "./name-invitation.tsx";
 import { NotificationInvitation } from "./notification-invitation.tsx";
 import { PendingChallengeList } from "./pending-challenge-list.tsx";
+import { WaitingRematchList } from "./waiting-rematch-list.tsx";
 
 export function YourGamesPage() {
   return (
@@ -13,6 +14,7 @@ export function YourGamesPage() {
         <h1 className="text-3xl font-semibold tracking-tight">Your Games</h1>
         <ChallengeButton />
       </div>
+      <WaitingRematchList />
       <PendingChallengeList />
       <GameList />
     </>

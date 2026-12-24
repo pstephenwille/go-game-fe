@@ -56,6 +56,7 @@ export class FakeServices {
   private readonly answers = new Map<string, Answer>([
     ["GET /games", { status: 200, body: { games: [] } }],
     ["GET /challenges", { status: 200, body: { challenges: [] } }],
+    ["GET /rematches", { status: 200, body: { rematches: [] } }],
   ]);
   private readonly held = new Map<string, Promise<void>>();
 

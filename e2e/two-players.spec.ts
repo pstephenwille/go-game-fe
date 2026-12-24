@@ -56,7 +56,7 @@ async function pass(player: Page) {
   await player.getByRole("button", { name: "Pass", exact: true }).click();
 }
 
-test("a Player challenges a friend, and they play a Game that Black wins once White accepts the Dead Stones", async ({
+test("a Player challenges a friend, they play a Game that Black wins once White accepts the Dead Stones, and White accepts a Rematch", async ({
   browser,
 }) => {
   const challenger = await (await browser.newContext()).newPage();
@@ -223,6 +223,26 @@ test("a Player challenges a friend, and they play a Game that Black wins once Wh
     await expect(
       white.getByText(`${winner} won by 353.5 points.`),
     ).toBeVisible();
+  });
+
+  await test.step("Black offers a Rematch and waits for White's answer", async () => {
+    await black.getByRole("button", { name: "Rematch", exact: true }).click();
+    await expect(black.getByText(/^Waiting for .* Rematch\.$/)).toBeVisible();
+  });
+
+  await test.step("White sees the offer on the ended Game's page and accepts it", async () => {
+    await expect(white.getByText(/offers you a Rematch\.$/)).toBeVisible();
+    await white.getByRole("button", { name: "Accept", exact: true }).click();
+  });
+
+  await test.step("a new Game opens for both Players with an empty Board", async () => {
+    for (const player of [black, white]) {
+      await expect(player.getByRole("button", EMPTY_CENTER)).toBeVisible();
+      await expect(
+        player.getByText(/^You play (Black|White) against/),
+      ).toBeVisible();
+    }
+    expect(black.url()).toBe(white.url());
   });
 
   await test.step("Black signs out and sees the practice Board", async () => {

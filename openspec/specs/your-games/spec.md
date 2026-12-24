@@ -129,3 +129,22 @@ Each Pending Challenge on Your Games SHALL offer Cancel Challenge, which cancels
 
 - **WHEN** canceling a Pending Challenge fails
 - **THEN** it stays in the list and the Player is told "That didn't work. Try again."
+
+### Requirement: List waiting Rematches
+
+Your Games SHALL list, above the Pending Challenges, the Rematches the Player offered or was offered that are still waiting for an answer, newest first. Choosing one SHALL open the ended Game, where it can be answered or canceled.
+
+#### Scenario: Offered and received
+
+- **WHEN** a Player who offered one Rematch and was offered another opens Your Games
+- **THEN** each shows who is waiting for whom, its Board Size, and the date and time it was offered
+
+#### Scenario: None waiting
+
+- **WHEN** no Rematch is waiting
+- **THEN** Your Games does not mention Rematches
+
+#### Scenario: Rematches do not load
+
+- **WHEN** the waiting Rematches cannot be read
+- **THEN** the Player is told to reload the page, and their Games still show

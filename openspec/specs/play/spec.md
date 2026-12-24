@@ -386,3 +386,52 @@ A Game's page SHALL call the opponent by their Player Name, or "your friend" if 
 
 - **WHEN** the name has not arrived or cannot be read
 - **THEN** the opponent is "your friend", and the Game can be played
+
+### Requirement: Offer a Rematch after Game End
+
+A Game's page SHALL let either Player offer their Opponent a Rematch once the Game has ended, however it ended and whatever became of earlier Rematches. It SHALL follow the latest Rematch without a reload.
+
+#### Scenario: Game in progress
+
+- **WHEN** a Game has not ended
+- **THEN** no Rematch is offered
+
+#### Scenario: Offering
+
+- **WHEN** a Player presses Rematch
+- **THEN** they see "Waiting for Ada.Lovelace to answer your Rematch." and can cancel it
+
+#### Scenario: Opponent sees the offer
+
+- **WHEN** a Player has the ended Game open and their Opponent offers a Rematch
+- **THEN** they see "Ada.Lovelace offers you a Rematch." with Accept and Decline
+
+#### Scenario: Accepted
+
+- **WHEN** the Opponent accepts, or both Players offer one
+- **THEN** both Players who are on the page are taken to the new Game
+
+#### Scenario: Declined
+
+- **WHEN** the Opponent declines
+- **THEN** the page says who declined until another Rematch is offered, and either Player can offer one
+
+#### Scenario: Opponent acts first
+
+- **WHEN** a Player answers or cancels a Rematch just after the Opponent canceled or accepted it
+- **THEN** they see what the Opponent did, with no error
+
+#### Scenario: Opening an ended Game again
+
+- **WHEN** a Player opens an ended Game whose Rematch was already accepted
+- **THEN** they stay on it, and can offer another
+
+#### Scenario: Request fails
+
+- **WHEN** a request about a Rematch fails
+- **THEN** the Player is told "That didn't work. Try again."
+
+#### Scenario: Rematches can't be read
+
+- **WHEN** the latest Rematch cannot be read
+- **THEN** the ended Game still shows, without a Rematch button

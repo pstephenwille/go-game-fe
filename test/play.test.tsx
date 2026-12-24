@@ -252,6 +252,7 @@ beforeEach(() => {
   services = new FakeServices();
   setPlayer(blackPlayerId);
   setPlayer(whitePlayerId);
+  services.answer(`GET ${gamePath}/rematch`, { status: 200, body: {} });
 });
 
 afterEach(() => {
