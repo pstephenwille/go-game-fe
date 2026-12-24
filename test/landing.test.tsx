@@ -249,6 +249,23 @@ describe("The browser keeps the practice Board", () => {
     await expect.element(point(5, 5, "black stone")).toBeVisible();
   });
 
+  test("a Player who signs out and signs back in, in the same browser, finds their Stones still there", async () => {
+    const app = await openPageAs(ada, "/");
+    await point(5, 5, "empty").click();
+    await point(6, 5, "empty").click();
+    await expect.element(point(6, 5, "white stone")).toBeVisible();
+
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect.poll(() => app.signOut).toHaveBeenCalled();
+    await app.become(VISITOR);
+    await expect.element(point(5, 5, "empty")).toBeVisible();
+    await app.become(ada);
+
+    await expect.element(point(5, 5, "black stone")).toBeVisible();
+    await expect.element(point(6, 5, "white stone")).toBeVisible();
+    await expectText("Black's turn.");
+  });
+
   test("a Player who signs out leaves none of their Stones for visitors to see", async () => {
     const app = await openPageAs(ada, "/");
     await point(5, 5, "empty").click();
