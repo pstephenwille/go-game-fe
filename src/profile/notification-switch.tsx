@@ -35,7 +35,8 @@ export function NotificationSwitch() {
         </Switch.Content>
       </Switch>
       <p className="text-muted">
-        When it's your turn, or a Game has ended, even with this site closed.
+        When it's your turn, a Game has ended, or your Opponent offers or
+        answers a Rematch, even with this site closed.
       </p>
       <p role="status">{describeProblem(turnOn)}</p>
     </>

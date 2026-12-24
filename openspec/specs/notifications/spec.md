@@ -95,22 +95,52 @@ The browser SHALL show a Player's Notifications whether or not the site is open.
 #### Scenario: Their turn
 
 - **WHEN** a Notification arrives that it is the Player's turn
-- **THEN** the browser shows "It's your turn"
+- **THEN** the browser shows "It's your turn against" and the Opponent's Player Name, or "It's your turn" if the name isn't known
 
 #### Scenario: Game ended
 
 - **WHEN** a Notification arrives that a Game has ended
-- **THEN** the browser shows "Your Game has ended"
+- **THEN** the browser shows "Your Game against", the Opponent's Player Name and "has ended", or "Your Game has ended" if the name isn't known
+
+#### Scenario: Rematch offered
+
+- **WHEN** a Notification arrives that the Opponent offered a Rematch
+- **THEN** the browser shows their Player Name and "offers you a Rematch"
+
+#### Scenario: Rematch accepted
+
+- **WHEN** a Notification arrives that the Opponent accepted a Rematch
+- **THEN** the browser shows their Player Name and "accepted your Rematch"
+
+#### Scenario: Rematch declined
+
+- **WHEN** a Notification arrives that the Opponent declined a Rematch
+- **THEN** the browser shows their Player Name and "declined your Rematch"
+
+#### Scenario: Rematch with an Opponent whose name isn't known
+
+- **WHEN** a Notification about a Rematch arrives without the Opponent's Player Name
+- **THEN** the browser calls them "Your friend"
 
 #### Scenario: Chosen
 
 - **WHEN** a Player chooses a Notification
 - **THEN** they see that Game
 
+#### Scenario: Notification about a Rematch chosen
+
+- **WHEN** a Player chooses a Notification about a Rematch
+- **THEN** they see the new Game if it was accepted, and otherwise the ended Game
+
 #### Scenario: Two Notifications from one Game
 
 - **WHEN** a second Notification arrives from the same Game
 - **THEN** it replaces the first
+
+#### Scenario: Rematch after a Game ended
+
+- **WHEN** a Notification about a Rematch arrives after one from the ended Game
+- **THEN** it replaces that one, and never one from the new Game
 
 #### Scenario: Game in view
 

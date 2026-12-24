@@ -1,7 +1,19 @@
-const MESSAGES = {
-  "your-turn": "It's your turn",
-  "game-ended": "Your Game has ended",
-};
+const UNNAMED_OPPONENT = "Your friend";
+
+function describeNotification({ reason, opponentPlayerName }) {
+  const opponent = opponentPlayerName ?? UNNAMED_OPPONENT;
+  const againstOpponent = opponentPlayerName
+    ? ` against ${opponentPlayerName}`
+    : "";
+  const messages = {
+    "your-turn": `It's your turn${againstOpponent}`,
+    "game-ended": `Your Game${againstOpponent} has ended`,
+    "rematch-offered": `${opponent} offers you a Rematch`,
+    "rematch-accepted": `${opponent} accepted your Rematch`,
+    "rematch-declined": `${opponent} declined your Rematch`,
+  };
+  return messages[reason];
+}
 
 function gamePath(gameId) {
   return `/games/${gameId}`;
@@ -15,11 +27,13 @@ async function findTabsWith(gameId) {
   return tabs.filter(({ url }) => new URL(url).pathname === gamePath(gameId));
 }
 
-async function notifyPlayer({ gameId, reason }) {
-  await self.registration.showNotification(MESSAGES[reason], {
+async function notifyPlayer(notification) {
+  const { gameId, newGameId } = notification;
+  const gameToOpen = newGameId ?? gameId;
+  await self.registration.showNotification(describeNotification(notification), {
     tag: gameId,
     renotify: true,
-    data: { gameId },
+    data: { gameId: gameToOpen },
   });
 }
 

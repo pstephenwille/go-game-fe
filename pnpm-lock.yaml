@@ -201,8 +201,8 @@ importers:
         specifier: 2.6.10
         version: 2.6.10
       '@pstephenwille/go-game-domain':
-        specifier: 0.22.0
-        version: 0.22.0
+        specifier: 0.23.0
+        version: 0.23.0
       '@pstephenwille/go-game-help':
         specifier: 0.4.0
         version: 0.4.0
@@ -555,8 +555,8 @@ packages:
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
 
-  '@pstephenwille/go-game-domain@0.22.0':
-    resolution: {integrity: sha512-ppYviN4PCB3vEEriOh2YWqg4wzSJQ0R0M/TtiKVDMsr3mJU5H24bJluhsJ2oaWDcq0PHhos8XjLg6fkYtCMbqg==, tarball: https://npm.pkg.github.com/download/@pstephenwille/go-game-domain/0.22.0/ab1a8ebe5ad72e8f7b4b3cffa4a41fb67464830e}
+  '@pstephenwille/go-game-domain@0.23.0':
+    resolution: {integrity: sha512-f9gbN8Nf0bNoQKraKNc00VvRaEIBtw//0Gu89vx/hveJf0Yn7fQ6b17O5yOA93APgrSzMqaDiSmHOP8EMoHL8w==, tarball: https://npm.pkg.github.com/download/@pstephenwille/go-game-domain/0.23.0/df52841413d10dbd030121215b6ae988a30d5a8d}
 
   '@pstephenwille/go-game-engine@0.7.0':
     resolution: {integrity: sha512-Z5qsushVAJVFN+vzOoCSlaSBmYoXX0ViT1NKDy8mBfWfoC+QVxFE3Ux1ynCboKat2Hfr6bVBb7Qs/cvL2AqOww==, tarball: https://npm.pkg.github.com/download/@pstephenwille/go-game-engine/0.7.0/4fac3a43b31f5c64b9e6180b65ee98ebee855e38}
@@ -2630,7 +2630,7 @@ snapshots:
 
   '@polka/url@1.0.0-next.29': {}
 
-  '@pstephenwille/go-game-domain@0.22.0': {}
+  '@pstephenwille/go-game-domain@0.23.0': {}
 
   '@pstephenwille/go-game-engine@0.7.0': {}
 
