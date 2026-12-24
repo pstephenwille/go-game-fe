@@ -59,6 +59,35 @@ Profile SHALL have a switch for this browser's Notifications.
 - **WHEN** the browser cannot show Notifications
 - **THEN** Profile says so in place of the switch
 
+### Requirement: Keep a Player's choice between sign-ins
+
+A Player who signs out with Notifications on SHALL have them on again when they next sign in in that browser.
+
+#### Scenario: Signing back in
+
+- **WHEN** a Player who signed out with Notifications on signs in again, on any page
+- **THEN** Notifications are on in this browser, without the browser asking again
+
+#### Scenario: Different Player
+
+- **WHEN** a different Player signs in after them
+- **THEN** Notifications stay off for the different Player
+
+#### Scenario: Switched off
+
+- **WHEN** a Player switches Notifications off, signs out and signs in again
+- **THEN** Notifications stay off
+
+#### Scenario: No longer allowed
+
+- **WHEN** the browser no longer allows Notifications when the Player signs in again
+- **THEN** they stay off, and the switch on Profile is off
+
+#### Scenario: Not turned back on
+
+- **WHEN** turning Notifications back on fails
+- **THEN** they stay off, and the site tries again on the Player's next visit
+
 ### Requirement: Show Notifications
 
 The browser SHALL show a Player's Notifications whether or not the site is open.

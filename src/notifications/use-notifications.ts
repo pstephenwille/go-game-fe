@@ -1,14 +1,33 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServices } from "../services/services.ts";
+import type { BrowserNotifications } from "./browser-notifications.ts";
 
 const NOTIFICATIONS_KEY = ["notifications"];
 
+/** Resumes them once per sign-in, however many pages ask. */
+export function useResumedNotifications(
+  notifications: BrowserNotifications | undefined,
+) {
+  return useQuery({
+    queryKey: ["notifications-resumed"],
+    queryFn: async () => {
+      await notifications?.resumeAfterSignIn();
+      return true;
+    },
+    enabled: notifications?.areSupported() ?? false,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+    networkMode: "always",
+  });
+}
+
 export function useNotifications() {
   const { notifications } = useServices();
+  const { isPending: isResuming } = useResumedNotifications(notifications);
   return useQuery({
     queryKey: NOTIFICATIONS_KEY,
     queryFn: notifications.areOn,
-    enabled: notifications.areSupported(),
+    enabled: notifications.areSupported() && !isResuming,
     networkMode: "always",
   });
 }

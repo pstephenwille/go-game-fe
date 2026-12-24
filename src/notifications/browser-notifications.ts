@@ -12,6 +12,8 @@ export interface BrowserNotifications {
   areOn(): Promise<boolean>;
   turnOn(): Promise<NotificationPermission>;
   turnOff(): Promise<void>;
+  pauseUntilNextSignIn(): Promise<void>;
+  resumeAfterSignIn(): Promise<void>;
   saveAgain(): Promise<void>;
 }
 
@@ -41,11 +43,32 @@ function describe(subscription: PushSubscription): NotificationSubscription {
 export function createBrowserNotifications(
   gameplay: Gameplay,
   publicKey: string,
+  playerId: string,
 ): BrowserNotifications {
+  const pausedKey = `notifications-paused:${playerId}`;
+
   const areSupported = () =>
     Boolean(
       navigator.serviceWorker && window.PushManager && window.Notification,
     );
+
+  async function subscribeAndSave(): Promise<void> {
+    const subscription = await subscribe(publicKey);
+    try {
+      await gameplay.turnOnNotifications(describe(subscription));
+    } catch (error) {
+      await subscription.unsubscribe();
+      throw error;
+    }
+  }
+
+  /** Stops them here first, so that they stop even if Gameplay cannot be told. */
+  async function unsubscribe(): Promise<void> {
+    const subscription = areSupported() ? await findSubscription() : null;
+    if (!subscription) return;
+    await subscription.unsubscribe();
+    await gameplay.turnOffNotifications(subscription.endpoint);
+  }
 
   return {
     areSupported,
@@ -57,22 +80,27 @@ export function createBrowserNotifications(
     async turnOn() {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") return permission;
-      const subscription = await subscribe(publicKey);
-      try {
-        await gameplay.turnOnNotifications(describe(subscription));
-      } catch (error) {
-        await subscription.unsubscribe();
-        throw error;
-      }
+      await subscribeAndSave();
       return permission;
     },
 
-    /** Turns them off here first, so that they stop even if Gameplay cannot be told. */
     async turnOff() {
-      const subscription = areSupported() ? await findSubscription() : null;
-      if (!subscription) return;
-      await subscription.unsubscribe();
-      await gameplay.turnOffNotifications(subscription.endpoint);
+      localStorage.removeItem(pausedKey);
+      await unsubscribe();
+    },
+
+    /** Keeps the next person to use this browser from seeing this Player's Notifications. */
+    async pauseUntilNextSignIn() {
+      if (!areSupported() || !(await findSubscription())) return;
+      localStorage.setItem(pausedKey, "yes");
+      await unsubscribe();
+    },
+
+    async resumeAfterSignIn() {
+      const wasPaused = localStorage.getItem(pausedKey) !== null;
+      if (!wasPaused || Notification.permission !== "granted") return;
+      await subscribeAndSave();
+      localStorage.removeItem(pausedKey);
     },
 
     async saveAgain() {

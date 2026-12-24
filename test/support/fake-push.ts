@@ -18,6 +18,10 @@ export class FakePush {
   permission: Permission = "default";
   answerToPrompt: Permission = "granted";
   subscription: FakeSubscription | null = null;
+  readonly requestPermission = vi.fn(async () => {
+    this.permission = this.answerToPrompt;
+    return this.permission;
+  });
   readonly subscribe = vi.fn(async (_options: PushSubscriptionOptionsInit) =>
     this.turnOn(),
   );
@@ -35,10 +39,7 @@ export class FakePush {
       get permission() {
         return push.permission;
       },
-      requestPermission: async () => {
-        this.permission = this.answerToPrompt;
-        return this.permission;
-      },
+      requestPermission: this.requestPermission,
     });
     vi.spyOn(navigator, "serviceWorker", "get").mockReturnValue({
       register: this.register,

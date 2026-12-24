@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { FakePush } from "./support/fake-push.ts";
 import { FakeServices, problem } from "./support/fake-services.ts";
-import { openPage } from "./support/open-page.tsx";
+import { openPage, player, VISITOR } from "./support/open-page.tsx";
 import { useComputerScreen, usePhoneScreen } from "./support/screens.ts";
 
 const playerId = crypto.randomUUID();
@@ -247,4 +247,114 @@ describe("signing out", () => {
 
     await expect.poll(() => app.signOut).toHaveBeenCalled();
   });
+});
+
+describe("signing back in, after signing out with Notifications on", () => {
+  const anotherPlayerId = crypto.randomUUID();
+  const signOutButton = () => page.getByRole("button", { name: "Sign out" });
+
+  async function signOutWithNotificationsOn() {
+    push.turnOn();
+    const app = await openPage("/profile", playerId);
+    await signOutButton().click();
+    await expect.poll(() => app.signOut).toHaveBeenCalled();
+    await app.become(VISITOR);
+    expect(push.subscription).toBeNull();
+    return app;
+  }
+
+  test("turns the Player's Notifications back on, without asking again", async () => {
+    const app = await signOutWithNotificationsOn();
+
+    await app.become(player(playerId));
+
+    await expect.poll(() => push.subscription).not.toBeNull();
+    const { endpoint } = push.subscription ?? {};
+    await expect
+      .poll(() => services.received(turnOnNotifications))
+      .toMatchObject([{ body: { endpoint } }]);
+    expect(push.requestPermission).not.toHaveBeenCalled();
+  });
+
+  test("shows the switch on Profile as on", async () => {
+    const app = await signOutWithNotificationsOn();
+
+    await app.become(player(playerId));
+    await page.getByRole("link", { name: "Profile" }).click();
+
+    await expect.element(notificationSwitch()).toBeChecked();
+  });
+
+  test("never shows the invitation on Your Games while they are being turned back on", async () => {
+    const app = await signOutWithNotificationsOn();
+    const letGameplayAnswer = services.hold(turnOnNotifications);
+
+    await app.become(player(playerId));
+    await page.getByRole("link", { name: "Your Games" }).click();
+
+    await expectNoInvitation();
+    letGameplayAnswer();
+    await expectNoInvitation();
+  });
+
+  test("leaves Notifications off for a different Player", async () => {
+    services.answer(`GET /players/${anotherPlayerId}`, {
+      status: 200,
+      body: { playerId: anotherPlayerId, playerName: "Ada.Lovelace" },
+    });
+    const app = await signOutWithNotificationsOn();
+
+    await app.become(player(anotherPlayerId));
+    await page.getByRole("link", { name: "Profile" }).click();
+
+    await expect.element(notificationSwitch()).toBeEnabled();
+    await expect.element(notificationSwitch()).not.toBeChecked();
+    expect(push.subscription).toBeNull();
+  });
+
+  test("leaves Notifications off when the browser no longer allows them", async () => {
+    const app = await signOutWithNotificationsOn();
+    push.permission = "denied";
+
+    await app.become(player(playerId));
+    await page.getByRole("link", { name: "Profile" }).click();
+
+    await expect.element(notificationSwitch()).toBeEnabled();
+    await expect.element(notificationSwitch()).not.toBeChecked();
+    expect(push.subscribe).not.toHaveBeenCalled();
+  });
+
+  test("tries again on the next visit when Gameplay does not answer", async () => {
+    const app = await signOutWithNotificationsOn();
+    services.answer(turnOnNotifications, problem(401, "unauthenticated"));
+    await app.become(player(playerId));
+    await expect
+      .poll(() => services.received(turnOnNotifications))
+      .toHaveLength(1);
+    await expect.poll(() => push.subscription).toBeNull();
+
+    services.answer(turnOnNotifications, DONE);
+    await app.become(VISITOR);
+    await app.become(player(playerId));
+
+    await expect.poll(() => push.subscription).not.toBeNull();
+  });
+});
+
+test("Notifications that a Player switched off stay off after signing out and back in", async () => {
+  push.turnOn();
+  const app = await openPage("/profile", playerId);
+  await expect.element(notificationSwitch()).toBeChecked();
+  await flipSwitch();
+  await expect.element(notificationSwitch()).not.toBeChecked();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect.poll(() => app.signOut).toHaveBeenCalled();
+  await app.become(VISITOR);
+
+  await app.become(player(playerId));
+  await page.getByRole("link", { name: "Profile" }).click();
+
+  await expect.element(notificationSwitch()).toBeEnabled();
+  await expect.element(notificationSwitch()).not.toBeChecked();
+  expect(push.subscription).toBeNull();
 });
