@@ -259,7 +259,7 @@ describe("The browser keeps the practice Board", () => {
     await expect.element(point(5, 5, "empty")).toBeVisible();
   });
 
-  test("a visitor who signs in keeps the Stones they placed", async () => {
+  test("a visitor who places Stones and then signs in still has those Stones, if they had no practice Board saved in this browser as a Player", async () => {
     const app = await openLandingPage();
     await point(5, 5, "empty").click();
     await expect.element(point(5, 5, "black stone")).toBeVisible();
@@ -271,7 +271,7 @@ describe("The browser keeps the practice Board", () => {
     await expect.element(point(5, 5, "empty")).toBeVisible();
   });
 
-  describe("when a Player with a practice Board of their own signs in after a visitor used the Board", () => {
+  describe("when a visitor places Stones and then signs in, but already had a practice Board saved in this browser as a Player", () => {
     async function signInAfterVisitor() {
       const app = await openPageAs(ada, "/");
       await point(5, 5, "empty").click();
@@ -282,14 +282,14 @@ describe("The browser keeps the practice Board", () => {
       await app.become(ada);
     }
 
-    test("the Player sees their own Stones, not the visitor's", async () => {
+    test("they see the Stones they saved as a Player, not the ones they placed as a visitor", async () => {
       await signInAfterVisitor();
 
       await expect.element(point(5, 5, "black stone")).toBeVisible();
       await expect.element(point(7, 7, "empty")).toBeVisible();
     });
 
-    test("Start over does not bring back the visitor's Stones", async () => {
+    test("Start over does not bring back the Stones they placed as a visitor", async () => {
       await signInAfterVisitor();
       await expect.element(point(5, 5, "black stone")).toBeVisible();
       await startOverButton().click();
