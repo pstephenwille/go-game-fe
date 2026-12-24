@@ -7,12 +7,15 @@ import type {
 import { useState } from "react";
 import { MOVE_PROBLEMS } from "../game/move-problems.ts";
 import { useDeadStoneChoice } from "../game/use-dead-stone-choice.ts";
+import type { SavedPractice } from "./saved-practice.ts";
 
 /** The AGA's official size, the same as a new Challenge. */
 const BOARD_SIZE = 19;
 
-export function usePracticeBoard(engine: Engine) {
-  const [moves, setMoves] = useState<Move[]>([]);
+export function usePracticeBoard(engine: Engine, savedPractice: SavedPractice) {
+  const [moves, setMoves] = useState(() =>
+    savedPractice.read(engine, BOARD_SIZE),
+  );
   const [notice, setNotice] = useState<string>();
   const record: GameRecord = { boardSize: BOARD_SIZE, moves };
   const hasEnded = engine.gameEnd(record) !== undefined;
@@ -24,6 +27,12 @@ export function usePracticeBoard(engine: Engine) {
     "dead-stone-proposal",
   );
 
+  function addMoves(...added: Move[]) {
+    const nextMoves = [...moves, ...added];
+    setMoves(nextMoves);
+    savedPractice.save(nextMoves);
+  }
+
   function choose(point: Point) {
     if (hasEnded) return;
     if (isChoosingDeadStones) {
@@ -34,27 +43,27 @@ export function usePracticeBoard(engine: Engine) {
     const problem = engine.checkMove(record, { type: "placement", point });
     setNotice(problem && MOVE_PROBLEMS[problem]);
     if (problem) return;
-    setMoves([...moves, { type: "placement", point }]);
+    addMoves({ type: "placement", point });
   }
 
   function pass() {
     setNotice(undefined);
-    setMoves([...moves, { type: "pass" }]);
+    addMoves({ type: "pass" });
   }
 
   /** One visitor plays both sides, so they propose and accept at once. */
   function scoreGame() {
     setNotice(undefined);
-    setMoves([
-      ...moves,
+    addMoves(
       { type: "dead-stone-proposal", candidates: deadStoneChoice.chosen },
       { type: "acceptance" },
-    ]);
+    );
   }
 
   function startOver() {
     setNotice(undefined);
     setMoves([]);
+    savedPractice.clear();
   }
 
   return {

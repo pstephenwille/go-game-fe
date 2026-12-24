@@ -70,9 +70,34 @@ A visitor SHALL be able to clear the practice Board.
 
 ### Requirement: Keep the practice Board in the browser
 
-The practice Board SHALL send nothing and save nothing.
+The browser SHALL keep the practice Board until "Start over", for each Player apart and for its visitors together. The practice Board SHALL send nothing.
 
 #### Scenario: Leaving
 
-- **WHEN** a visitor makes Moves, reloads the page and returns
-- **THEN** nothing was sent, and the Board is empty
+- **WHEN** someone makes Moves, leaves or reloads the page and returns
+- **THEN** nothing was sent, and their Stones are still there
+
+#### Scenario: Started over
+
+- **WHEN** someone chooses "Start over", leaves the page and returns
+- **THEN** the Board is empty
+
+#### Scenario: Another Player
+
+- **WHEN** a different Player signs in, or the Player signs out
+- **THEN** the first Player's Stones do not show
+
+#### Scenario: Visitor signs in
+
+- **WHEN** a visitor makes Moves and signs in as a Player with no practice Board kept
+- **THEN** the Player has the visitor's Stones, and visitors have an empty Board
+
+#### Scenario: Visitor signs in to a Board of their own
+
+- **WHEN** a visitor makes Moves and signs in as a Player with a practice Board kept
+- **THEN** the Player sees their own Stones
+
+#### Scenario: Cannot be read
+
+- **WHEN** the practice Board the browser kept cannot be read
+- **THEN** the Board is empty

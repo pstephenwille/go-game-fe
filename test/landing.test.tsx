@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { point, touch } from "./support/board.ts";
 import { CHALLENGE_CREATED_AT, FakeServices } from "./support/fake-services.ts";
@@ -9,6 +9,7 @@ import {
   player,
   VISITOR,
 } from "./support/open-page.tsx";
+import { useComputerScreen } from "./support/screens.ts";
 
 let services: FakeServices;
 
@@ -189,6 +190,136 @@ describe("On the practice Board", () => {
 
     await expect.element(startOverButton()).toBeDisabled();
   });
+});
+
+describe("The browser keeps the practice Board", () => {
+  const ada = player();
+  const grace = player();
+
+  async function leaveAndReturn(): Promise<void> {
+    await page.getByRole("link", { name: /^(Your Games|Sign in)$/ }).click();
+    await expect.element(startOverButton()).not.toBeInTheDocument();
+    await page.getByRole("link", { name: "Home" }).click();
+    await expect.element(startOverButton()).toBeVisible();
+  }
+
+  beforeEach(useComputerScreen);
+
+  test("a Player who leaves the page and comes back finds their Stones still there", async () => {
+    await openPageAs(ada, "/");
+    await point(5, 5, "empty").click();
+    await point(6, 5, "empty").click();
+
+    await leaveAndReturn();
+
+    await expect.element(point(5, 5, "black stone")).toBeVisible();
+    await expect.element(point(6, 5, "white stone")).toBeVisible();
+    await expectText("Black's turn.");
+  });
+
+  test("a visitor who leaves the page and comes back finds their Stones still there", async () => {
+    await openLandingPage();
+    await point(5, 5, "empty").click();
+
+    await leaveAndReturn();
+
+    await expect.element(point(5, 5, "black stone")).toBeVisible();
+    expect(services.requests).toEqual([]);
+  });
+
+  test("the practice Board stays empty after Start over", async () => {
+    await openPageAs(ada, "/");
+    await point(5, 5, "empty").click();
+    await startOverButton().click();
+
+    await leaveAndReturn();
+
+    await expect.element(point(5, 5, "empty")).toBeVisible();
+  });
+
+  test("each Player who uses the browser has their own practice Board", async () => {
+    const app = await openPageAs(ada, "/");
+    await point(5, 5, "empty").click();
+    await expect.element(point(5, 5, "black stone")).toBeVisible();
+
+    await app.become(grace);
+    await expect.element(point(5, 5, "empty")).toBeVisible();
+    await app.become(ada);
+
+    await expect.element(point(5, 5, "black stone")).toBeVisible();
+  });
+
+  test("a Player who signs out leaves none of their Stones for visitors to see", async () => {
+    const app = await openPageAs(ada, "/");
+    await point(5, 5, "empty").click();
+    await expect.element(point(5, 5, "black stone")).toBeVisible();
+
+    await app.become(VISITOR);
+
+    await expect.element(point(5, 5, "empty")).toBeVisible();
+  });
+
+  test("a visitor who signs in keeps the Stones they placed", async () => {
+    const app = await openLandingPage();
+    await point(5, 5, "empty").click();
+    await expect.element(point(5, 5, "black stone")).toBeVisible();
+
+    await app.become(ada);
+    await expect.element(point(5, 5, "black stone")).toBeVisible();
+    await app.become(VISITOR);
+
+    await expect.element(point(5, 5, "empty")).toBeVisible();
+  });
+
+  describe("when a Player with a practice Board of their own signs in after a visitor used the Board", () => {
+    async function signInAfterVisitor() {
+      const app = await openPageAs(ada, "/");
+      await point(5, 5, "empty").click();
+      await expect.element(point(5, 5, "black stone")).toBeVisible();
+      await app.become(VISITOR);
+      await point(7, 7, "empty").click();
+      await expect.element(point(7, 7, "black stone")).toBeVisible();
+      await app.become(ada);
+    }
+
+    test("the Player sees their own Stones, not the visitor's", async () => {
+      await signInAfterVisitor();
+
+      await expect.element(point(5, 5, "black stone")).toBeVisible();
+      await expect.element(point(7, 7, "empty")).toBeVisible();
+    });
+
+    test("Start over does not bring back the visitor's Stones", async () => {
+      await signInAfterVisitor();
+      await expect.element(point(5, 5, "black stone")).toBeVisible();
+      await startOverButton().click();
+
+      await leaveAndReturn();
+
+      await expect.element(point(5, 5, "empty")).toBeVisible();
+      await expect.element(point(7, 7, "empty")).toBeVisible();
+    });
+  });
+
+  test.each([
+    { problem: "is not JSON", saved: "{" },
+    { problem: "is not a list of Moves", saved: '[{"type":"unknown"}]' },
+  ])(
+    "the Board starts empty when what was saved $problem",
+    async ({ saved }) => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const app = await openLandingPage();
+      await point(5, 5, "empty").click();
+      await expect.element(point(5, 5, "black stone")).toBeVisible();
+      expect(localStorage).toHaveLength(1);
+      localStorage.setItem(localStorage.key(0) ?? "", saved);
+
+      await app.become(ada);
+
+      await expectText("Black's turn.");
+      await expect.element(point(5, 5, "empty")).toBeVisible();
+    },
+  );
 });
 
 test("a visitor who challenges a friend gets the link after signing in", async () => {

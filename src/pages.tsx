@@ -90,7 +90,7 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 
-/** Waits for the account, as its arrival redraws the pages and would clear the practice Board. */
+/** Waits for the account, as each Player has their own practice Board. */
 function Home() {
   const { status } = useAccount();
   if (status === "loading") return <Message>Loading…</Message>;
