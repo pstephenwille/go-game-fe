@@ -21,6 +21,8 @@ const challengePath = `/challenges/${challengeId}`;
 let services: FakeServices;
 
 const menuButton = () => page.getByRole("button", { name: "Menu" });
+const yourGamesHeading = () =>
+  page.getByRole("heading", { name: "Your Games" });
 const challengeButton = () =>
   page.getByRole("button", { name: "Challenge a friend" });
 
@@ -32,11 +34,21 @@ beforeEach(() => {
 describe("on a computer", () => {
   beforeEach(useComputerScreen);
 
-  test("Your Games leads to the home page", async () => {
+  test("Your Games leads to the Player's Games", async () => {
     const app = await openPage(challengePath);
 
     await page.getByRole("link", { name: "Your Games" }).click();
 
+    await expect.element(yourGamesHeading()).toBeVisible();
+    expect(app.path()).toBe("/games");
+  });
+
+  test("Home leads a signed-in Player to the practice Board", async () => {
+    const app = await openPage(challengePath);
+
+    await page.getByRole("link", { name: "Home" }).click();
+
+    await expect.element(page.getByText("Black's turn.")).toBeVisible();
     expect(app.path()).toBe("/");
   });
 
@@ -81,12 +93,22 @@ test("a visitor on a phone is offered Sign in too", async () => {
   await expect.poll(() => app.path()).toBe("/sign-in");
 });
 
-test("signing in from the menu leads to the home page", async () => {
+test("signing in from the menu leads to Your Games", async () => {
   const app = await openPageAs(VISITOR, "/sign-in");
 
   await app.become(player());
 
-  await expect.poll(() => app.path()).toBe("/");
+  await expect.element(yourGamesHeading()).toBeVisible();
+  expect(app.path()).toBe("/games");
+});
+
+test("a visitor who opens Your Games is asked to sign in, then sees it", async () => {
+  const app = await openPageAs(VISITOR, "/games");
+  await expect.element(page.getByLabelText("Email")).toBeVisible();
+
+  await app.become(player());
+
+  await expect.element(yourGamesHeading()).toBeVisible();
 });
 
 test("neither is offered before the site knows who is signed in", async () => {
@@ -105,9 +127,16 @@ describe("on a phone", () => {
     expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
   }
 
-  test("the home page fits", async () => {
+  test("the landing page fits", async () => {
     await openPage("/");
-    await expect.element(menuButton()).toBeVisible();
+    await expect.element(page.getByText("Black's turn.")).toBeVisible();
+
+    expectNoSidewaysScroll();
+  });
+
+  test("Your Games fits", async () => {
+    await openPage("/games");
+    await expect.element(yourGamesHeading()).toBeVisible();
 
     expectNoSidewaysScroll();
   });
@@ -190,13 +219,23 @@ describe("on a phone", () => {
       .toBeVisible();
   });
 
-  test("Your Games leads to the home page", async () => {
+  test("Your Games leads to the Player's Games", async () => {
     const app = await openPage(challengePath);
 
     await menuButton().click();
     await page.getByRole("menuitem", { name: "Your Games" }).click();
 
-    await expect.poll(() => app.path()).toBe("/");
+    await expect.poll(() => app.path()).toBe("/games");
+  });
+
+  test("Home leads a signed-in Player to the practice Board", async () => {
+    const app = await openPage(challengePath);
+
+    await menuButton().click();
+    await page.getByRole("menuitem", { name: "Home" }).click();
+
+    await expect.element(page.getByText("Black's turn.")).toBeVisible();
+    expect(app.path()).toBe("/");
   });
 
   test("Sign out signs the Player out", async () => {
@@ -209,7 +248,7 @@ describe("on a phone", () => {
   });
 
   test("a Player finds the Challenge a friend button on the Your Games page, not in the menu", async () => {
-    await openPage("/");
+    await openPage("/games");
     await expect.element(challengeButton()).toBeInViewport();
 
     await menuButton().click();

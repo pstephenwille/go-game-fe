@@ -45,14 +45,20 @@ test("a visitor sees what the site is for, and an empty Board", async () => {
   expect(page.getByLabelText("Email").query()).toBeNull();
 });
 
-test("a Player sees their own home page instead", async () => {
+test("a signed-in Player sees the same landing page, and can place Stones on its practice Board", async () => {
   await openPage("/");
 
+  await expect
+    .element(page.getByRole("heading", { name: "Play Go with a friend" }))
+    .toBeVisible();
   await expect.element(challengeButton()).toBeVisible();
-  expect(board().elements()).toHaveLength(0);
+  await point(5, 5, "empty").click();
+
+  await expect.element(point(5, 5, "black stone")).toBeVisible();
+  await expectText("White's turn.");
 });
 
-test("neither home page shows before the site knows who is signed in", async () => {
+test("the landing page waits until the site knows who is signed in", async () => {
   await openPageAs(LOADING, "/");
 
   await expectText("Loading…");

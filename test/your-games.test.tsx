@@ -117,7 +117,7 @@ beforeEach(async () => {
 test("a Game shows its Opponent, the Player's Color, the turn and the date", async () => {
   setGames(listed());
 
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
 
   const game = games().first();
   await expect.element(game.getByText("Ada.Lovelace")).toBeVisible();
@@ -131,7 +131,7 @@ test("a Game shows its Opponent, the Player's Color, the turn and the date", asy
 test("a Game shows its Board Size", async () => {
   setGames(listed({ boardSize: 13 }));
 
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
 
   await expect
     .element(games().first().getByText("13×13 · You play Black"))
@@ -141,7 +141,7 @@ test("a Game shows its Board Size", async () => {
 test("a Game against a friend without a name says so", async () => {
   setGames(listed({ opponentId: friendId, isBlack: false }));
 
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
 
   const game = games().first();
   await expect
@@ -159,7 +159,7 @@ test("a finished Game shows who won", async () => {
     listed({ isBlack: false, moves: [blackResignation] }),
   );
 
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
 
   await expect
     .element(page.getByText("Ada.Lovelace won by 7.5 points."))
@@ -173,7 +173,7 @@ test("choosing a Game opens it", async () => {
   const { game, lastPlayedAt } = listed();
   setGames({ game, lastPlayedAt });
   services.answer(`GET /games/${game.gameId}`, { status: 200, body: game });
-  const app = await openPage("/", playerId);
+  const app = await openPage("/games", playerId);
 
   await games().first().getByRole("link").click();
 
@@ -190,7 +190,7 @@ test("the Player's turns come first and finished Games last", async () => {
     listed({ lastPlayedAt: DAY_BEFORE }),
   );
 
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
 
   await expectGames(
     "It's your turn.",
@@ -206,7 +206,7 @@ test("the most recently played comes first among Games alike", async () => {
     listed({ lastPlayedAt: DAY_BEFORE }),
   );
 
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
 
   await expectGames("Dec 11, 2026", "Dec 10, 2026", "Dec 9, 2026");
 });
@@ -214,7 +214,7 @@ test("the most recently played comes first among Games alike", async () => {
 test("a Player without Games is told so, and can challenge a friend", async () => {
   setGames();
 
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
 
   await expect.element(page.getByText("You have no Games yet.")).toBeVisible();
   await expect.element(challengeButton()).toBeVisible();
@@ -223,7 +223,7 @@ test("a Player without Games is told so, and can challenge a friend", async () =
 test("a Player whose Games don't load is told so, and can challenge a friend", async () => {
   services.answer(readGames, problem(401, "unauthenticated"));
 
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
 
   await expect
     .element(page.getByText("Your Games didn't load. Reload the page."))
@@ -234,7 +234,7 @@ test("a Player whose Games don't load is told so, and can challenge a friend", a
 test("returning to the tab shows the Opponent's Move", async () => {
   const { game, lastPlayedAt } = listed({ isBlack: false });
   setGames({ game, lastPlayedAt });
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
   await expectGames("It's Ada.Lovelace's turn.");
 
   setGames({ game: { ...game, moves: [blackPass] }, lastPlayedAt });
@@ -245,7 +245,7 @@ test("returning to the tab shows the Opponent's Move", async () => {
 
 test("a Player without a name is invited to choose one", async () => {
   setPlayer(playerId);
-  const app = await openPage("/", playerId);
+  const app = await openPage("/games", playerId);
   await expect.element(invitation()).toBeVisible();
 
   await page.getByRole("link", { name: "Choose a name" }).click();
@@ -256,7 +256,7 @@ test("a Player without a name is invited to choose one", async () => {
 test("a Player with a name is not invited to choose one", async () => {
   const letNameArrive = services.hold(`GET /players/${playerId}`);
   setGames(listed());
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
   await expectGames("It's your turn.");
   expect(invitation().query()).toBeNull();
 
@@ -277,7 +277,7 @@ describe("on a phone", () => {
     setPlayer(playerId);
     setPlayer(adaId, longestName);
     setGames(listed({ isBlack: false, moves: [blackResignation] }));
-    await openPage("/", playerId);
+    await openPage("/games", playerId);
     await expectGames(`${longestName} resigned. You won!`);
     await expect.element(invitation()).toBeVisible();
 
@@ -289,7 +289,7 @@ describe("on a phone", () => {
 test('the Games are headed "Games"', async () => {
   setGames(listed());
 
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
 
   await expect
     .element(page.getByRole("heading", { name: "Games", exact: true }))
@@ -298,7 +298,7 @@ test('the Games are headed "Games"', async () => {
 });
 
 test("with no Games, the message sits under the Games heading, apart from the Pending Challenges", async () => {
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
 
   const noGames = "You have no Games yet.";
   await expect

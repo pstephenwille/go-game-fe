@@ -50,7 +50,7 @@ beforeEach(() => {
 test("challenging a friend gives a link to send them", async () => {
   services.answer("POST /challenges", { ...pending, status: 201 });
   services.answer(readChallenge, pending);
-  const app = await openPage("/", creator);
+  const app = await openPage("/games", creator);
 
   await page.getByRole("button", { name: "Challenge a friend" }).click();
   await page.getByRole("button", { name: "Create Challenge" }).click();

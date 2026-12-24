@@ -20,13 +20,13 @@ import { RequireSignIn } from "./accounts/require-sign-in.tsx";
 import { ChallengePage } from "./challenges/challenge-page.tsx";
 import { NewChallengePage } from "./challenges/new-challenge-page.tsx";
 import { GamePage } from "./game/game-page.tsx";
-import { HomePage } from "./home/home-page.tsx";
 import { LandingPage } from "./landing/landing-page.tsx";
 import { Message } from "./message.tsx";
 import { NavMenu } from "./nav-menu.tsx";
 import type { BrowserNotifications } from "./notifications/browser-notifications.ts";
 import { ProfilePage } from "./profile/profile-page.tsx";
 import { type Help, HelpContext } from "./services/help.ts";
+import { YourGamesPage } from "./your-games/your-games-page.tsx";
 
 const STOPPING_PATIENCE_MILLISECONDS = 2000;
 
@@ -59,7 +59,12 @@ const routeTree = rootRoute.addChildren([
     createRoute({
       getParentRoute: () => playersOnlyRoute,
       path: "/sign-in",
-      component: GoHome,
+      component: GoToYourGames,
+    }),
+    createRoute({
+      getParentRoute: () => playersOnlyRoute,
+      path: "/games",
+      component: YourGamesPage,
     }),
     createRoute({
       getParentRoute: () => playersOnlyRoute,
@@ -84,18 +89,15 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 
+/** Waits for the account, as its arrival redraws the pages and would clear the practice Board. */
 function Home() {
   const { status } = useAccount();
-  if (status === "visitor") return <LandingPage />;
-  return (
-    <RequireSignIn>
-      <HomePage />
-    </RequireSignIn>
-  );
+  if (status === "loading") return <Message>Loading…</Message>;
+  return <LandingPage />;
 }
 
-function GoHome() {
-  return <Navigate to="/" replace />;
+function GoToYourGames() {
+  return <Navigate to="/games" replace />;
 }
 
 function Layout() {
