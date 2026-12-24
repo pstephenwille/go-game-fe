@@ -56,4 +56,4 @@ A Player SHALL be able to sign out from any page.
 #### Scenario: Notifications on
 
 - **WHEN** a Player with Notifications on in this browser signs out
-- **THEN** this browser shows no more of their Notifications
+- **THEN** this browser shows no more of their Notifications until they sign in again

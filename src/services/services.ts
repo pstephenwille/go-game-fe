@@ -41,7 +41,11 @@ export function createServices(
     email,
     players: createPlayers(createSender(playersApiUrl, identityToken)),
     gameplay,
-    notifications: createBrowserNotifications(gameplay, notificationPublicKey),
+    notifications: createBrowserNotifications(
+      gameplay,
+      notificationPublicKey,
+      playerId,
+    ),
   };
 }
 

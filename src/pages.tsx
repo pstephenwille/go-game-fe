@@ -24,11 +24,12 @@ import { LandingPage } from "./landing/landing-page.tsx";
 import { Message } from "./message.tsx";
 import { NavMenu } from "./nav-menu.tsx";
 import type { BrowserNotifications } from "./notifications/browser-notifications.ts";
+import { useResumedNotifications } from "./notifications/use-notifications.ts";
 import { ProfilePage } from "./profile/profile-page.tsx";
 import { type Help, HelpContext } from "./services/help.ts";
 import { YourGamesPage } from "./your-games/your-games-page.tsx";
 
-const STOPPING_PATIENCE_MILLISECONDS = 2000;
+const PAUSING_PATIENCE_MILLISECONDS = 2000;
 
 interface RouterContext {
   signOut: () => void;
@@ -104,10 +105,13 @@ function Layout() {
   const { signOut } = rootRoute.useRouteContext();
   const account = useAccount();
   const navigate = useNavigate();
+  useResumedNotifications(
+    account.status === "player" ? account.services.notifications : undefined,
+  );
 
   async function leave() {
     if (account.status === "player") {
-      await stopNotifications(account.services.notifications);
+      await pauseNotifications(account.services.notifications);
     }
     void navigate({ to: "/" });
     signOut();
@@ -129,14 +133,14 @@ function Layout() {
 }
 
 /** Never keeps a Player from signing out, as the browser's own part is done first. */
-async function stopNotifications(
+async function pauseNotifications(
   notifications: BrowserNotifications,
 ): Promise<void> {
   const patience = new Promise((resolve) =>
-    setTimeout(resolve, STOPPING_PATIENCE_MILLISECONDS),
+    setTimeout(resolve, PAUSING_PATIENCE_MILLISECONDS),
   );
   await Promise.race([
-    notifications.turnOff().catch((error) => console.error(error)),
+    notifications.pauseUntilNextSignIn().catch((error) => console.error(error)),
     patience,
   ]);
 }
