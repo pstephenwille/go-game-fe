@@ -2,28 +2,28 @@
 
 ## Purpose
 
-Shows visitors a working site before they sign in.
+Shows everyone what the site is for, with a Board to practice on.
 
 ## Requirements
 
-### Requirement: Welcome visitors
+### Requirement: Welcome everyone
 
-The home page SHALL show a signed-out visitor what the site is for, a practice Board, and a way to challenge a friend.
+The landing page SHALL show visitors and signed-in Players alike what the site is for, a practice Board, and a way to challenge a friend.
 
 #### Scenario: Visitor
 
-- **WHEN** a signed-out visitor opens the home page
+- **WHEN** a signed-out visitor opens the landing page
 - **THEN** they see "Play Go with a friend", how it works, an empty Board and "Challenge a friend"
 
 #### Scenario: Signed-in Player
 
-- **WHEN** a signed-in Player opens the home page
-- **THEN** they see their own home page, with no practice Board
+- **WHEN** a signed-in Player opens the landing page
+- **THEN** they see the same page, with the practice Board
 
 #### Scenario: Not yet known
 
 - **WHEN** the site has not yet worked out whether someone is signed in
-- **THEN** it shows neither home page
+- **THEN** the landing page says it is loading
 
 ### Requirement: Practice Board
 

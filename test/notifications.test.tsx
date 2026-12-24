@@ -50,7 +50,7 @@ beforeEach(async () => {
 
 describe("the invitation on Your Games", () => {
   test("turns Notifications on", async () => {
-    await openPage("/", playerId);
+    await openPage("/games", playerId);
 
     await turnOnButton().click();
 
@@ -67,7 +67,7 @@ describe("the invitation on Your Games", () => {
   });
 
   test("does not come back once dismissed", async () => {
-    await openPage("/", playerId);
+    await openPage("/games", playerId);
 
     await page.getByRole("button", { name: "Not now" }).click();
 
@@ -79,7 +79,7 @@ describe("the invitation on Your Games", () => {
 
   test("says what to do when the browser blocks Notifications", async () => {
     push.answerToPrompt = "denied";
-    await openPage("/", playerId);
+    await openPage("/games", playerId);
 
     await turnOnButton().click();
 
@@ -89,7 +89,7 @@ describe("the invitation on Your Games", () => {
 
   test("stays when a Player closes the browser's question unanswered", async () => {
     push.answerToPrompt = "default";
-    await openPage("/", playerId);
+    await openPage("/games", playerId);
 
     await turnOnButton().click();
 
@@ -99,7 +99,7 @@ describe("the invitation on Your Games", () => {
 
   test("can be tried again when Gameplay does not answer", async () => {
     services.answer(turnOnNotifications, problem(401, "unauthenticated"));
-    await openPage("/", playerId);
+    await openPage("/games", playerId);
 
     await turnOnButton().click();
 
@@ -114,7 +114,7 @@ describe("the invitation on Your Games", () => {
   test("is not shown when Notifications are on", async () => {
     push.turnOn();
 
-    await openPage("/", playerId);
+    await openPage("/games", playerId);
 
     await expectNoInvitation();
   });
@@ -122,7 +122,7 @@ describe("the invitation on Your Games", () => {
   test("is not shown when the browser already blocks Notifications", async () => {
     push.permission = "denied";
 
-    await openPage("/", playerId);
+    await openPage("/games", playerId);
 
     await expectNoInvitation();
   });
@@ -130,14 +130,14 @@ describe("the invitation on Your Games", () => {
   test("is not shown when the browser cannot show Notifications", async () => {
     vi.stubGlobal("PushManager", undefined);
 
-    await openPage("/", playerId);
+    await openPage("/games", playerId);
 
     await expectNoInvitation();
   });
 
   test("fits on a phone", async () => {
     await usePhoneScreen();
-    await openPage("/", playerId);
+    await openPage("/games", playerId);
     await expect.element(invitation()).toBeVisible();
 
     const { scrollWidth, clientWidth } = document.documentElement;
@@ -148,7 +148,7 @@ describe("the invitation on Your Games", () => {
 test("Your Games saves the browser's address again when Notifications are on", async () => {
   const { endpoint } = push.turnOn();
 
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
 
   await expect
     .poll(() => services.received(turnOnNotifications))

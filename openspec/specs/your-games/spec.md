@@ -2,17 +2,17 @@
 
 ## Purpose
 
-Takes a Player back to their Games from the home page.
+Takes a Player back to their Games from a page of their own.
 
 ## Requirements
 
 ### Requirement: List a Player's Games
 
-A signed-in Player's home page SHALL list their Games, and choosing one SHALL open it.
+Your Games SHALL list a signed-in Player's Games, and choosing one SHALL open it.
 
 #### Scenario: Games listed
 
-- **WHEN** a Player opens the home page
+- **WHEN** a Player opens Your Games
 - **THEN** each of their Games shows the opponent, the Player's own Color, whose turn it is or who won, and the date it was last played
 
 #### Scenario: Opening a Game
@@ -27,7 +27,7 @@ A signed-in Player's home page SHALL list their Games, and choosing one SHALL op
 
 #### Scenario: No Games
 
-- **WHEN** a Player without Games opens the home page
+- **WHEN** a Player without Games opens Your Games
 - **THEN** they are told "You have no Games yet." and can challenge a friend
 
 #### Scenario: Games do not load
@@ -56,16 +56,16 @@ The list SHALL show Games where it is the Player's turn first, then those where 
 
 ### Requirement: Invite a Player to choose a name
 
-The home page SHALL invite a Player without a Player Name to choose one.
+Your Games SHALL invite a Player without a Player Name to choose one.
 
 #### Scenario: No name
 
-- **WHEN** a Player without a Player Name opens the home page
+- **WHEN** a Player without a Player Name opens Your Games
 - **THEN** they see "Your friends see you as "Your friend"." and "Choose a name", which opens Profile
 
 #### Scenario: Name chosen
 
-- **WHEN** a Player with a Player Name opens the home page
+- **WHEN** a Player with a Player Name opens Your Games
 - **THEN** they see no invitation
 
 #### Scenario: Not known
@@ -75,11 +75,11 @@ The home page SHALL invite a Player without a Player Name to choose one.
 
 ### Requirement: List a Player's Pending Challenges
 
-A signed-in Player's home page SHALL list, above their Games, the Pending Challenges they created, newest first, each with its link ready to copy.
+Your Games SHALL list, above the Player's Games, the Pending Challenges they created, newest first, each with its link ready to copy.
 
 #### Scenario: Pending Challenges listed
 
-- **WHEN** a Player with two Pending Challenges opens the home page
+- **WHEN** a Player with two Pending Challenges opens Your Games
 - **THEN** each shows its Board Size, the date and time it was created and its link, the newer one first
 
 #### Scenario: Copying a link
@@ -89,7 +89,7 @@ A signed-in Player's home page SHALL list, above their Games, the Pending Challe
 
 #### Scenario: No Pending Challenges
 
-- **WHEN** a Player without Pending Challenges opens the home page
+- **WHEN** a Player without Pending Challenges opens Your Games
 - **THEN** they are told "You have no pending Challenges." and their Games still show
 
 #### Scenario: Pending Challenges do not load
@@ -99,21 +99,21 @@ A signed-in Player's home page SHALL list, above their Games, the Pending Challe
 
 ### Requirement: Head the Games
 
-A signed-in Player's home page SHALL head their Games with "Games", below the Pending Challenges.
+Your Games SHALL head the Player's Games with "Games", below the Pending Challenges.
 
 #### Scenario: Games headed
 
-- **WHEN** a Player with Games opens the home page
+- **WHEN** a Player with Games opens Your Games
 - **THEN** a "Games" heading names the list of their Games
 
 #### Scenario: No Games under their heading
 
-- **WHEN** a Player without Games opens the home page
+- **WHEN** a Player without Games opens Your Games
 - **THEN** "You have no Games yet." shows under the "Games" heading, apart from the Pending Challenges
 
 ### Requirement: Cancel a Pending Challenge
 
-Each Pending Challenge on the home page SHALL offer Cancel Challenge, which cancels it without asking to confirm.
+Each Pending Challenge on Your Games SHALL offer Cancel Challenge, which cancels it without asking to confirm.
 
 #### Scenario: Canceling
 

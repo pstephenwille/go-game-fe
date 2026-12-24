@@ -4,7 +4,7 @@ import { NameInvitation } from "./name-invitation.tsx";
 import { NotificationInvitation } from "./notification-invitation.tsx";
 import { PendingChallengeList } from "./pending-challenge-list.tsx";
 
-export function HomePage() {
+export function YourGamesPage() {
   return (
     <>
       <NameInvitation />

@@ -43,7 +43,7 @@ test("Pending Challenges show their Board Size, created time and link, newest fi
     pending(olderId, 19, "2026-12-14T09:00:00.000Z"),
   );
 
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
 
   const [newer, older] = [
     pendingChallenges().nth(0),
@@ -74,7 +74,7 @@ test("Copy puts that Pending Challenge's link on the clipboard", async () => {
     pending(olderId, 19, "2026-12-14T09:00:00.000Z"),
   );
 
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
   await pendingChallenges()
     .nth(1)
     .getByRole("button", { name: "Copy" })
@@ -106,7 +106,7 @@ test("a Player without Pending Challenges is told so, and their Games still show
     body: { games: [gameAgainstAda()] },
   });
 
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
 
   await expect
     .element(page.getByText("You have no pending Challenges."))
@@ -121,7 +121,7 @@ test("a Player whose Pending Challenges don't load is told to reload, and their 
     body: { games: [gameAgainstAda()] },
   });
 
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
 
   await expect
     .element(
@@ -138,7 +138,7 @@ test("Cancel Challenge cancels that Pending Challenge, which leaves the list at 
   );
   services.answer(`DELETE /challenges/${olderId}`, { status: 204, body: {} });
 
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
   await pendingChallenges()
     .nth(1)
     .getByRole("button", { name: "Cancel Challenge" })
@@ -159,7 +159,7 @@ test("canceling the only Pending Challenge leaves none", async () => {
   setPendingChallenges(pending(olderId, 19, "2026-12-14T09:00:00.000Z"));
   services.answer(`DELETE /challenges/${olderId}`, { status: 204, body: {} });
 
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
   await page.getByRole("button", { name: "Cancel Challenge" }).click();
 
   await expect
@@ -174,7 +174,7 @@ test("a cancel that fails keeps the Pending Challenge and says to try again", as
     problem(401, "unauthenticated"),
   );
 
-  await openPage("/", playerId);
+  await openPage("/games", playerId);
   await page.getByRole("button", { name: "Cancel Challenge" }).click();
 
   await expect

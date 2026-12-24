@@ -5,14 +5,10 @@ import {
   useOverlayState,
 } from "@heroui/react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type Account, useAccount } from "./accounts/account.ts";
+import { useAccount } from "./accounts/account.ts";
 import { HelpPanel } from "./help/help-panel.tsx";
 
 const LINK_STYLE = "rounded-lg px-4 py-2 font-medium hover:bg-default";
-
-function nameHome(status: Account["status"]): string {
-  return status === "player" ? "Your Games" : "Home";
-}
 
 interface NavMenuProps {
   signOut: () => void;
@@ -25,8 +21,13 @@ export function NavMenu({ signOut }: NavMenuProps) {
     <nav aria-label="Main">
       <div className="hidden items-center gap-1 sm:flex">
         <Link to="/" className={LINK_STYLE}>
-          {nameHome(status)}
+          Home
         </Link>
+        {status === "player" && (
+          <Link to="/games" className={LINK_STYLE}>
+            Your Games
+          </Link>
+        )}
         <Button variant="ghost" onPress={helpPanel.open}>
           Help
         </Button>
@@ -73,8 +74,16 @@ function PhoneMenu({ signOut, helpPanel }: PhoneMenuProps) {
             className="min-h-11"
             onAction={() => navigate({ to: "/" })}
           >
-            {nameHome(status)}
+            Home
           </Dropdown.Item>
+          {status === "player" && (
+            <Dropdown.Item
+              className="min-h-11"
+              onAction={() => navigate({ to: "/games" })}
+            >
+              Your Games
+            </Dropdown.Item>
+          )}
           <Dropdown.Item className="min-h-11" onAction={helpPanel.open}>
             Help
           </Dropdown.Item>

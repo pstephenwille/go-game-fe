@@ -36,7 +36,7 @@ beforeEach(async () => {
 
 test("a Player opens their profile from the menu", async () => {
   setPlayerName();
-  const app = await openPage("/", playerId);
+  const app = await openPage("/games", playerId);
 
   await page.getByRole("link", { name: "Profile" }).click();
 
@@ -194,7 +194,7 @@ describe("on a phone", () => {
 
   test("the profile opens from the menu, and fits", async () => {
     setPlayerName("a".repeat(30));
-    await openPage("/", playerId);
+    await openPage("/games", playerId);
 
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("menuitem", { name: "Profile" }).click();
