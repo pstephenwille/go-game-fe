@@ -1,3 +1,10 @@
+import type {
+  AcceptedRematch,
+  DeclinedRematch,
+  LatestRematch,
+  PendingRematch,
+  Rematch,
+} from "./rematch.ts";
 import type { SendRequest } from "./request.ts";
 
 export type Color = "black" | "white";
@@ -33,6 +40,12 @@ export interface Players {
   listPendingChallenges(): Promise<PendingChallenge[]>;
   cancelChallenge(challengeId: string): Promise<void>;
   acceptChallenge(challengeId: string): Promise<AcceptedChallenge>;
+  readLatestRematch(endedGameId: string): Promise<LatestRematch>;
+  listPendingRematches(): Promise<PendingRematch[]>;
+  offerRematch(endedGameId: string): Promise<Rematch>;
+  acceptRematch(endedGameId: string): Promise<AcceptedRematch>;
+  declineRematch(endedGameId: string): Promise<DeclinedRematch>;
+  cancelRematch(endedGameId: string): Promise<void>;
   readPlayer(playerId: string): Promise<Player>;
   choosePlayerName(playerName: string): Promise<Player>;
 }
@@ -57,6 +70,29 @@ export function createPlayers(send: SendRequest): Players {
         "POST",
         `/challenges/${challengeId}/acceptance`,
       ) as Promise<AcceptedChallenge>,
+    readLatestRematch: (endedGameId) =>
+      send("GET", `/games/${endedGameId}/rematch`) as Promise<LatestRematch>,
+    listPendingRematches: async () => {
+      const { rematches } = (await send("GET", "/rematches")) as {
+        rematches: PendingRematch[];
+      };
+      return rematches;
+    },
+    offerRematch: (endedGameId) =>
+      send("POST", `/games/${endedGameId}/rematch`) as Promise<Rematch>,
+    acceptRematch: (endedGameId) =>
+      send(
+        "POST",
+        `/games/${endedGameId}/rematch/acceptance`,
+      ) as Promise<AcceptedRematch>,
+    declineRematch: (endedGameId) =>
+      send(
+        "POST",
+        `/games/${endedGameId}/rematch/decline`,
+      ) as Promise<DeclinedRematch>,
+    cancelRematch: async (endedGameId) => {
+      await send("DELETE", `/games/${endedGameId}/rematch`);
+    },
     readPlayer: (playerId) =>
       send("GET", `/players/${playerId}`) as Promise<Player>,
     choosePlayerName: (playerName) =>

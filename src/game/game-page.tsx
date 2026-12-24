@@ -13,6 +13,7 @@ import { describeGame } from "./describe-game.ts";
 import type { GameFollower, Refusal } from "./game-follower.ts";
 import { MoveButtons } from "./move-buttons.tsx";
 import { MOVE_PROBLEMS } from "./move-problems.ts";
+import { RematchControls } from "./rematch-controls.tsx";
 import { removedDeadStones } from "./removed-dead-stones.ts";
 import { ScoreTable } from "./score-table.tsx";
 import { readStanding } from "./standing.ts";
@@ -117,7 +118,15 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
       : chosenDead;
 
   function controls() {
-    if (gameEnd) return undefined;
+    if (gameEnd) {
+      return (
+        <RematchControls
+          key={gameId}
+          endedGameId={gameId}
+          opponent={opponent}
+        />
+      );
+    }
     if (dueMove === "dead-stone-proposal") {
       return isMyTurn ? (
         <ProposalButtons
