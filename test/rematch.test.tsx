@@ -10,9 +10,11 @@ const graceId = crypto.randomUUID();
 
 const GAME_STARTED_AT = "2026-12-24T09:00:00.000Z";
 const POLL_TIMEOUT = { timeout: 5000 };
+const LONGER_THAN_A_REMATCH_CHECK_MILLISECONDS = 2500;
 
 const endedGamePath = `/games/${endedGameId}`;
 const newGamePath = `/games/${newGameId}`;
+const yourGamesPath = "/games";
 const readRematch = `GET ${endedGamePath}/rematch`;
 const offerRematch = `POST ${endedGamePath}/rematch`;
 const cancelRematch = `DELETE ${endedGamePath}/rematch`;
@@ -38,18 +40,26 @@ const acceptedByGrace = {
 
 let services: FakeServices;
 
+function gameRecord(gameId: string, moves: object[] = []) {
+  return {
+    gameId,
+    blackPlayerId: adaId,
+    whitePlayerId: graceId,
+    boardSize: 9,
+    startedAt: GAME_STARTED_AT,
+    moves,
+  };
+}
+
 function setGame(gameId: string, ...moves: object[]): void {
   services.answer(`GET /games/${gameId}`, {
     status: 200,
-    body: {
-      gameId,
-      blackPlayerId: adaId,
-      whitePlayerId: graceId,
-      boardSize: 9,
-      startedAt: GAME_STARTED_AT,
-      moves,
-    },
+    body: gameRecord(gameId, moves),
   });
+}
+
+function setWaitingRematches(...rematches: object[]): void {
+  services.answer("GET /rematches", { status: 200, body: { rematches } });
 }
 
 function setLatestRematch(rematch?: object): void {
@@ -58,6 +68,7 @@ function setLatestRematch(rematch?: object): void {
 
 const button = (name: string) =>
   page.getByRole("button", { name, exact: true });
+const link = (name: string) => page.getByRole("link", { name, exact: false });
 
 async function expectText(text: string): Promise<void> {
   await expect.element(page.getByText(text), POLL_TIMEOUT).toBeVisible();
@@ -135,15 +146,6 @@ describe("After a Game between Ada and Grace ends", () => {
 
 describe("While Ada waits for Grace to answer a Rematch", () => {
   beforeEach(() => setLatestRematch(offerFromAda));
-
-  it("Ada goes to the new Game once Grace accepts, without doing anything", async () => {
-    const opened = await openPage(endedGamePath, adaId);
-    await expectText("Waiting for Grace.Hopper to answer your Rematch.");
-
-    setLatestRematch(acceptedByGrace);
-
-    await expect.poll(() => opened.path(), POLL_TIMEOUT).toBe(newGamePath);
-  });
 
   it("Ada is told once Grace declines, and can offer another", async () => {
     await openPage(endedGamePath, adaId);
@@ -229,6 +231,71 @@ describe("When Ada offers a Rematch, Grace, who has the ended Game open", () => 
     await expect
       .element(page.getByText("That didn't work. Try again."))
       .not.toBeInTheDocument();
+  });
+});
+
+describe("When Ada offers a Rematch while Grace doesn't have the ended Game open", () => {
+  it("Grace can choose the offer in Your Games, which opens the ended Game, and accept it there, which opens the new Game", async () => {
+    setWaitingRematches(offerFromAda);
+    setLatestRematch(offerFromAda);
+    services.answer(acceptRematch, {
+      status: 200,
+      body: { ...acceptedByGrace, color: "white" },
+    });
+    const opened = await openPage(yourGamesPath, graceId);
+
+    await link("Ada.Lovelace offers you a Rematch.").click();
+    await expect.poll(() => opened.path()).toBe(endedGamePath);
+    await button("Accept").click();
+
+    await expectText("You play White against Ada.Lovelace.");
+    await expect.element(button("Resign")).toBeVisible();
+    expect(opened.path()).toBe(newGamePath);
+  });
+});
+
+describe("After Grace accepts Ada's Rematch", () => {
+  it("Ada goes to the new Game without doing anything, but only if Ada has the ended Game open", async () => {
+    setLatestRematch(offerFromAda);
+    const opened = await openPage(endedGamePath, adaId);
+    await expectText("Waiting for Grace.Hopper to answer your Rematch.");
+
+    setLatestRematch(acceptedByGrace);
+
+    await expect.poll(() => opened.path(), POLL_TIMEOUT).toBe(newGamePath);
+  });
+
+  it("Ada stays on Your Games, and isn't taken to the new Game, if Ada has left the ended Game for Your Games", async () => {
+    setWaitingRematches(offerFromAda);
+    setLatestRematch(offerFromAda);
+    const opened = await openPage(endedGamePath, adaId);
+    await expectText("Waiting for Grace.Hopper to answer your Rematch.");
+    await button("Menu").click();
+    await page.getByRole("menuitem", { name: "Your Games" }).click();
+    await expect.poll(() => opened.path()).toBe(yourGamesPath);
+
+    setLatestRematch(acceptedByGrace);
+    await new Promise((resolve) =>
+      setTimeout(resolve, LONGER_THAN_A_REMATCH_CHECK_MILLISECONDS),
+    );
+
+    expect(opened.path()).toBe(yourGamesPath);
+  });
+
+  it("Ada can open the new Game by choosing it in Your Games", async () => {
+    services.answer("GET /games", {
+      status: 200,
+      body: {
+        games: [{ game: gameRecord(newGameId), lastPlayedAt: GAME_STARTED_AT }],
+      },
+    });
+    const opened = await openPage(yourGamesPath, adaId);
+
+    await link("Grace.Hopper").click();
+
+    await expectText("You play Black against Grace.Hopper.");
+    await expect.element(button("Resign")).toBeVisible();
+    expect(opened.path()).toBe(newGamePath);
   });
 });
 
