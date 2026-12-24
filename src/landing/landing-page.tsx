@@ -1,5 +1,6 @@
 import { Button } from "@heroui/react";
 import type { Engine } from "@pstephenwille/go-game-engine";
+import { useAccount } from "../accounts/account.ts";
 import { ChallengeButton } from "../challenges/challenge-button.tsx";
 import { Board } from "../game/board.tsx";
 import { BoardLayout } from "../game/board-layout.tsx";
@@ -8,6 +9,7 @@ import { ScoreTable } from "../game/score-table.tsx";
 import { useEngine } from "../game/use-engine.ts";
 import { Message } from "../message.tsx";
 import { describePractice } from "./describe-practice.ts";
+import { createSavedPractice } from "./saved-practice.ts";
 import { usePracticeBoard } from "./use-practice-board.ts";
 
 export function LandingPage() {
@@ -20,6 +22,9 @@ export function LandingPage() {
 }
 
 function Welcome({ engine }: { engine: Engine }) {
+  const account = useAccount();
+  const playerId =
+    account.status === "player" ? account.services.playerId : undefined;
   const {
     record,
     notice,
@@ -30,7 +35,7 @@ function Welcome({ engine }: { engine: Engine }) {
     pass,
     scoreGame,
     startOver,
-  } = usePracticeBoard(engine);
+  } = usePracticeBoard(engine, createSavedPractice(playerId));
   const isPlaying = !score && !isChoosingDeadStones;
   return (
     <BoardLayout

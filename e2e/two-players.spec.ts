@@ -72,6 +72,11 @@ test("a Player challenges a friend, and they play a Game that Black wins once Wh
     await expect(challenger.getByRole("button", BLACK_CENTER)).toBeVisible();
   });
 
+  await test.step("the challenger presses Start over, which clears the practice Board", async () => {
+    await challenger.getByRole("button", { name: "Start over" }).click();
+    await expect(challenger.getByRole("button", EMPTY_CENTER)).toBeVisible();
+  });
+
   await test.step("the challenger signs in and creates a Challenge", async () => {
     await challenger
       .getByRole("button", { name: "Challenge a friend" })
