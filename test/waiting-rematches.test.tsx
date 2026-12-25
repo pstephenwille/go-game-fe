@@ -91,7 +91,7 @@ describe("When no Rematch is waiting, Your Games", () => {
     await openPage("/games", adaId);
 
     await expect
-      .element(page.getByText("You have no Games yet."))
+      .element(page.getByText("You have no Games in progress."))
       .toBeVisible();
     await expect.element(heading()).not.toBeInTheDocument();
   });
@@ -107,7 +107,7 @@ describe("When waiting Rematches can't be read, Your Games", () => {
       .element(page.getByText("Your Rematches didn't load. Reload the page."))
       .toBeVisible();
     await expect
-      .element(page.getByText("You have no Games yet."))
+      .element(page.getByText("You have no Games in progress."))
       .toBeVisible();
   });
 });

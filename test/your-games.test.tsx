@@ -46,8 +46,13 @@ const blackResignation = {
 
 let services: FakeServices;
 
-const games = () =>
-  page.getByRole("list", { name: "Games" }).getByRole("listitem");
+const NO_GAMES_IN_PROGRESS = "You have no Games in progress.";
+const NO_GAME_HISTORY = "None of your Games has ended yet.";
+
+const gamesInProgress = () =>
+  page.getByRole("list", { name: "Games in progress" }).getByRole("listitem");
+const gameHistory = () =>
+  page.getByRole("list", { name: "Game History" }).getByRole("listitem");
 const challengeButton = () =>
   page.getByRole("button", { name: "Challenge a friend" });
 const invitation = () =>
@@ -96,10 +101,13 @@ function setPlayer(id: string, playerName?: string): void {
   });
 }
 
-async function expectGames(...texts: string[]): Promise<void> {
+async function expectListed(
+  list: typeof gameHistory,
+  ...texts: string[]
+): Promise<void> {
   await expect
     .poll(() =>
-      games()
+      list()
         .elements()
         .map((game) => game.textContent),
     )
@@ -119,7 +127,7 @@ test("a Game shows its Opponent, the Player's Color, the turn and the date", asy
 
   await openPage("/games", playerId);
 
-  const game = games().first();
+  const game = gamesInProgress().first();
   await expect.element(game.getByText("Ada.Lovelace")).toBeVisible();
   await expect.element(game.getByText("9×9 · You play Black")).toBeVisible();
   await expect.element(game.getByText("It's your turn.")).toBeVisible();
@@ -134,7 +142,7 @@ test("a Game shows its Board Size", async () => {
   await openPage("/games", playerId);
 
   await expect
-    .element(games().first().getByText("13×13 · You play Black"))
+    .element(gamesInProgress().first().getByText("13×13 · You play Black"))
     .toBeVisible();
 });
 
@@ -143,7 +151,7 @@ test("a Game against a friend without a name says so", async () => {
 
   await openPage("/games", playerId);
 
-  const game = games().first();
+  const game = gamesInProgress().first();
   await expect
     .element(game.getByText("Your friend", { exact: true }))
     .toBeVisible();
@@ -153,71 +161,18 @@ test("a Game against a friend without a name says so", async () => {
     .toBeVisible();
 });
 
-test("a finished Game shows who won", async () => {
-  setGames(
-    listed({ moves: [blackPass, whitePass, noDeadStones, whiteAccepts] }),
-    listed({ isBlack: false, moves: [blackResignation] }),
-  );
-
-  await openPage("/games", playerId);
-
-  await expect
-    .element(page.getByText("Ada.Lovelace won by 7.5 points."))
-    .toBeVisible();
-  await expect
-    .element(page.getByText("Ada.Lovelace resigned. You won!"))
-    .toBeVisible();
-});
-
 test("choosing a Game opens it", async () => {
   const { game, lastPlayedAt } = listed();
   setGames({ game, lastPlayedAt });
   services.answer(`GET /games/${game.gameId}`, { status: 200, body: game });
   const app = await openPage("/games", playerId);
 
-  await games().first().getByRole("link").click();
+  await gamesInProgress().first().getByRole("link").click();
 
   await expect.poll(() => app.path()).toBe(`/games/${game.gameId}`);
   await expect
     .element(page.getByText("You play Black against Ada.Lovelace."))
     .toBeVisible();
-});
-
-test("the Player's turns come first and finished Games last", async () => {
-  setGames(
-    listed({ moves: [blackResignation] }),
-    listed({ isBlack: false }),
-    listed({ lastPlayedAt: DAY_BEFORE }),
-  );
-
-  await openPage("/games", playerId);
-
-  await expectGames(
-    "It's your turn.",
-    "It's Ada.Lovelace's turn.",
-    "You resigned.",
-  );
-});
-
-test("the most recently played comes first among Games alike", async () => {
-  setGames(
-    listed({ lastPlayedAt: "2026-12-09T12:00:00.000Z" }),
-    listed({ lastPlayedAt: DATE }),
-    listed({ lastPlayedAt: DAY_BEFORE }),
-  );
-
-  await openPage("/games", playerId);
-
-  await expectGames("Dec 11, 2026", "Dec 10, 2026", "Dec 9, 2026");
-});
-
-test("a Player without Games is told so, and can challenge a friend", async () => {
-  setGames();
-
-  await openPage("/games", playerId);
-
-  await expect.element(page.getByText("You have no Games yet.")).toBeVisible();
-  await expect.element(challengeButton()).toBeVisible();
 });
 
 test("a Player whose Games don't load is told so, and can challenge a friend", async () => {
@@ -235,12 +190,12 @@ test("returning to the tab shows the Opponent's Move", async () => {
   const { game, lastPlayedAt } = listed({ isBlack: false });
   setGames({ game, lastPlayedAt });
   await openPage("/games", playerId);
-  await expectGames("It's Ada.Lovelace's turn.");
+  await expectListed(gamesInProgress, "It's Ada.Lovelace's turn.");
 
   setGames({ game: { ...game, moves: [blackPass] }, lastPlayedAt });
   window.dispatchEvent(new Event("visibilitychange"));
 
-  await expectGames("Ada.Lovelace passed. It's your turn.");
+  await expectListed(gamesInProgress, "Ada.Lovelace passed. It's your turn.");
 });
 
 test("a Player without a name is invited to choose one", async () => {
@@ -257,7 +212,7 @@ test("a Player with a name is not invited to choose one", async () => {
   const letNameArrive = services.hold(`GET /players/${playerId}`);
   setGames(listed());
   await openPage("/games", playerId);
-  await expectGames("It's your turn.");
+  await expectListed(gamesInProgress, "It's your turn.");
   expect(invitation().query()).toBeNull();
 
   letNameArrive();
@@ -265,7 +220,7 @@ test("a Player with a name is not invited to choose one", async () => {
   await expect.element(page.getByLabelText("Player Name")).toBeVisible();
   await page.getByRole("link", { name: "Your Games" }).click();
 
-  await expectGames("It's your turn.");
+  await expectListed(gamesInProgress, "It's your turn.");
   expect(invitation().query()).toBeNull();
 });
 
@@ -278,7 +233,7 @@ describe("on a phone", () => {
     setPlayer(adaId, longestName);
     setGames(listed({ isBlack: false, moves: [blackResignation] }));
     await openPage("/games", playerId);
-    await expectGames(`${longestName} resigned. You won!`);
+    await expectListed(gameHistory, `${longestName} resigned. You won!`);
     await expect.element(invitation()).toBeVisible();
 
     const { scrollWidth, clientWidth } = document.documentElement;
@@ -286,29 +241,130 @@ describe("on a phone", () => {
   });
 });
 
-test('the Games are headed "Games"', async () => {
-  setGames(listed());
+describe("Your Games lists Games in progress and Game History apart", () => {
+  test("a Game in progress is listed only under Games in progress", async () => {
+    setGames(listed());
 
-  await openPage("/games", playerId);
+    await openPage("/games", playerId);
 
-  await expect
-    .element(page.getByRole("heading", { name: "Games", exact: true }))
-    .toBeVisible();
-  await expect.element(games().first()).toBeVisible();
+    await expectListed(gamesInProgress, "It's your turn.");
+    await expect
+      .element(
+        page
+          .getByRole("region", { name: "Game History" })
+          .getByText(NO_GAME_HISTORY),
+      )
+      .toBeVisible();
+  });
+
+  test("a Game that has ended is listed only under Game History", async () => {
+    setGames(listed({ moves: [blackResignation] }));
+
+    await openPage("/games", playerId);
+
+    await expectListed(gameHistory, "You resigned. Ada.Lovelace won.");
+    await expect
+      .element(
+        page
+          .getByRole("region", { name: "Games in progress" })
+          .getByText(NO_GAMES_IN_PROGRESS),
+      )
+      .toBeVisible();
+  });
+
+  test("a Player who has never played is told that both lists are empty, and can challenge a friend", async () => {
+    setGames();
+
+    await openPage("/games", playerId);
+
+    await expect.element(page.getByText(NO_GAMES_IN_PROGRESS)).toBeVisible();
+    await expect.element(page.getByText(NO_GAME_HISTORY)).toBeVisible();
+    await expect.element(challengeButton()).toBeVisible();
+  });
+
+  test("Games in progress come above Game History", async () => {
+    setGames(listed({ moves: [blackResignation] }), listed());
+
+    await openPage("/games", playerId);
+
+    const headings = page.getByRole("heading", { level: 2 });
+    await expect
+      .poll(() => headings.elements().map((heading) => heading.textContent))
+      .toEqual(["Pending Challenges", "Games in progress", "Game History"]);
+  });
 });
 
-test("with no Games, the message sits under the Games heading, apart from the Pending Challenges", async () => {
-  await openPage("/games", playerId);
+describe("Games in progress on Your Games", () => {
+  test("list the Player's Turns first, then their Opponents'", async () => {
+    setGames(listed({ isBlack: false }), listed({ lastPlayedAt: DAY_BEFORE }));
 
-  const noGames = "You have no Games yet.";
-  await expect
-    .element(page.getByRole("region", { name: "Games" }).getByText(noGames))
-    .toBeVisible();
-  await expect
-    .element(
-      page
-        .getByRole("region", { name: "Pending Challenges" })
-        .getByText(noGames),
-    )
-    .not.toBeInTheDocument();
+    await openPage("/games", playerId);
+
+    await expectListed(
+      gamesInProgress,
+      "It's your turn.",
+      "It's Ada.Lovelace's turn.",
+    );
+  });
+
+  test("list the most recently played first when it's the Player's Turn in each", async () => {
+    setGames(
+      listed({ lastPlayedAt: "2026-12-09T12:00:00.000Z" }),
+      listed({ lastPlayedAt: DATE }),
+      listed({ lastPlayedAt: DAY_BEFORE }),
+    );
+
+    await openPage("/games", playerId);
+
+    await expectListed(
+      gamesInProgress,
+      "Dec 11, 2026",
+      "Dec 10, 2026",
+      "Dec 9, 2026",
+    );
+  });
+});
+
+describe("Game History on Your Games", () => {
+  test("shows who won each Game, by Score or by Resignation", async () => {
+    setGames(
+      listed({ moves: [blackPass, whitePass, noDeadStones, whiteAccepts] }),
+      listed({
+        isBlack: false,
+        moves: [blackResignation],
+        lastPlayedAt: DAY_BEFORE,
+      }),
+    );
+
+    await openPage("/games", playerId);
+
+    await expectListed(
+      gameHistory,
+      "Ada.Lovelace won by 7.5 points.",
+      "Ada.Lovelace resigned. You won!",
+    );
+  });
+
+  test("lists the most recently played Game first", async () => {
+    const moves = [blackResignation];
+    setGames(
+      listed({ moves, lastPlayedAt: DAY_BEFORE }),
+      listed({ moves, lastPlayedAt: DATE }),
+    );
+
+    await openPage("/games", playerId);
+
+    await expectListed(gameHistory, "Dec 11, 2026", "Dec 10, 2026");
+  });
+
+  test("opens an ended Game when the Player chooses it", async () => {
+    const { game, lastPlayedAt } = listed({ moves: [blackResignation] });
+    setGames({ game, lastPlayedAt });
+    services.answer(`GET /games/${game.gameId}`, { status: 200, body: game });
+    const app = await openPage("/games", playerId);
+
+    await gameHistory().first().getByRole("link").click();
+
+    await expect.poll(() => app.path()).toBe(`/games/${game.gameId}`);
+  });
 });

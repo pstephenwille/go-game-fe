@@ -28,7 +28,7 @@ Your Games SHALL list a signed-in Player's Games, and choosing one SHALL open it
 #### Scenario: No Games
 
 - **WHEN** a Player without Games opens Your Games
-- **THEN** they are told "You have no Games yet." and can challenge a friend
+- **THEN** they are told "You have no Games in progress." and "None of your Games has ended yet.", and can challenge a friend
 
 #### Scenario: Games do not load
 
@@ -40,18 +40,37 @@ Your Games SHALL list a signed-in Player's Games, and choosing one SHALL open it
 - **WHEN** a Player returns to the tab after the opponent has moved
 - **THEN** the list shows that it is their turn
 
-### Requirement: Order the list
+### Requirement: Split the Games into two lists
 
-The list SHALL show Games where it is the Player's turn first, then those where it is the opponent's, then finished ones. Within each, the most recently played SHALL be first.
+Your Games SHALL list the Games still being played under "Games in progress" and those that have ended under "Game History", in that order, below the Pending Challenges.
 
 #### Scenario: One of each
 
-- **WHEN** a Player has a finished Game, one where it is the opponent's turn, and one where it is their own
-- **THEN** their own turn is first and the finished Game is last
+- **WHEN** a Player with one Game in progress and one that has ended opens Your Games
+- **THEN** each Game is listed only under its own heading
 
-#### Scenario: Two of a kind
+#### Scenario: Nothing in progress
 
-- **WHEN** a Player has two finished Games
+- **WHEN** all of a Player's Games have ended
+- **THEN** "You have no Games in progress." shows under "Games in progress"
+
+#### Scenario: Nothing ended
+
+- **WHEN** none of a Player's Games has ended
+- **THEN** "None of your Games has ended yet." shows under "Game History"
+
+### Requirement: Order the lists
+
+Games in progress SHALL show Games where it is the Player's turn first, then those where it is the opponent's. Within each, and in Game History, the most recently played SHALL be first.
+
+#### Scenario: Both Players' turns
+
+- **WHEN** a Player has a Game where it is the opponent's turn and one where it is their own
+- **THEN** their own turn is first
+
+#### Scenario: Two ended Games
+
+- **WHEN** a Player has two Games that have ended
 - **THEN** the one played most recently is first
 
 ### Requirement: Invite a Player to choose a name
@@ -96,20 +115,6 @@ Your Games SHALL list, above the Player's Games, the Pending Challenges they cre
 
 - **WHEN** the Pending Challenges cannot be read
 - **THEN** the Player is told to reload the page, and their Games still show
-
-### Requirement: Head the Games
-
-Your Games SHALL head the Player's Games with "Games", below the Pending Challenges.
-
-#### Scenario: Games headed
-
-- **WHEN** a Player with Games opens Your Games
-- **THEN** a "Games" heading names the list of their Games
-
-#### Scenario: No Games under their heading
-
-- **WHEN** a Player without Games opens Your Games
-- **THEN** "You have no Games yet." shows under the "Games" heading, apart from the Pending Challenges
 
 ### Requirement: Cancel a Pending Challenge
 

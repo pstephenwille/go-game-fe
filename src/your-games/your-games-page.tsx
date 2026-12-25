@@ -1,5 +1,5 @@
 import { ChallengeButton } from "../challenges/challenge-button.tsx";
-import { GameList } from "./game-list.tsx";
+import { GameLists } from "./game-lists.tsx";
 import { NameInvitation } from "./name-invitation.tsx";
 import { NotificationInvitation } from "./notification-invitation.tsx";
 import { PendingChallengeList } from "./pending-challenge-list.tsx";
@@ -16,7 +16,7 @@ export function YourGamesPage() {
       </div>
       <WaitingRematchList />
       <PendingChallengeList />
-      <GameList />
+      <GameLists />
     </>
   );
 }
