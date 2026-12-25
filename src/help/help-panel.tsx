@@ -21,16 +21,16 @@ interface HelpPanelProps {
 }
 
 const REFUSALS: Record<string, string> = {
-  "not-in-english": "Help answers questions in English only.",
+  "not-in-english": "The Help Bot answers questions in English only.",
   "not-plain-text": "Ask in plain words, without code or encoded text.",
   "daily-limit-reached":
-    "You have asked Help 20 questions today. Ask again tomorrow.",
-  "help-unavailable": "Help is unavailable until next month.",
+    "You have asked the Help Bot 20 questions today. Ask again tomorrow.",
+  "help-unavailable": "The Help Bot is unavailable until next month.",
 };
 
 function describeFailure(error: unknown): string {
   const refusal = error instanceof ServiceProblem && REFUSALS[error.code];
-  return refusal || "Help didn't answer. Try again.";
+  return refusal || "The Help Bot didn't answer. Try again.";
 }
 
 /** The same question and answer can be shown twice, so each gets its own id for the list. */
@@ -79,11 +79,11 @@ export function HelpPanel({ state }: HelpPanelProps) {
     <Drawer state={state}>
       <Drawer.Backdrop>
         <Drawer.Content placement="right">
-          <Drawer.Dialog aria-label="Help Agent">
+          <Drawer.Dialog aria-label="Help Bot">
             <Drawer.CloseTrigger />
             <Drawer.Body>
               <ol
-                aria-label="Your questions and Help's answers"
+                aria-label="Your questions and the Help Bot's answers"
                 className="mb-4 flex flex-col gap-4"
               >
                 {conversation.map((exchange) => (
@@ -105,8 +105,8 @@ export function HelpPanel({ state }: HelpPanelProps) {
                   <Label>Your question</Label>
                   <TextArea rows={3} onKeyDown={submitOnEnter} />
                   <Description>
-                    Questions and answers are kept for 30 days to improve Help.
-                    Don't include personal details.
+                    Questions and answers are kept for 30 days to improve the
+                    Help Bot. Don't include personal details.
                   </Description>
                 </TextField>
                 <Button type="submit" isDisabled={!canAsk}>

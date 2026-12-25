@@ -18,7 +18,7 @@ function signedAnswer(answer: string) {
   return { status: 200, body: { answer, signature: `signature-of-${answer}` } };
 }
 
-const helpButton = () => page.getByRole("button", { name: "Help Agent" });
+const helpButton = () => page.getByRole("button", { name: "Help Bot" });
 const questionBox = () => page.getByLabelText("Your question");
 const askButton = () => page.getByRole("button", { name: "Ask" });
 
@@ -46,13 +46,13 @@ describe("A visitor on a computer opens Help from the menu", () => {
     ).toEqual([{ question: QUESTION }]);
   });
 
-  test("sees a panel with no title, which screen readers call Help Agent", async () => {
+  test("sees a panel with no title, which screen readers call Help Bot", async () => {
     await openPageAs(VISITOR, "/");
 
     await helpButton().click();
 
     await expect
-      .element(page.getByRole("dialog", { name: "Help Agent" }))
+      .element(page.getByRole("dialog", { name: "Help Bot" }))
       .toBeVisible();
     await expect
       .element(page.getByRole("dialog").getByRole("heading"))
@@ -93,7 +93,7 @@ describe("A visitor on a computer opens Help from the menu", () => {
     await expect
       .element(questionBox())
       .toHaveAccessibleDescription(
-        "Questions and answers are kept for 30 days to improve Help. Don't include personal details.",
+        "Questions and answers are kept for 30 days to improve the Help Bot. Don't include personal details.",
       );
   });
 
@@ -295,7 +295,7 @@ describe("A visitor on a phone", () => {
     await openPageAs(VISITOR, "/");
 
     await page.getByRole("button", { name: "Menu" }).click();
-    await page.getByRole("menuitem", { name: "Help Agent" }).click();
+    await page.getByRole("menuitem", { name: "Help Bot" }).click();
     await ask(QUESTION);
 
     await expect.element(page.getByText(ANSWER)).toBeVisible();
@@ -311,7 +311,7 @@ describe("When Help can't answer", () => {
     await ask(QUESTION);
 
     await expect
-      .element(page.getByText("Help is unavailable until next month."))
+      .element(page.getByText("The Help Bot is unavailable until next month."))
       .toBeVisible();
   });
 
@@ -325,14 +325,14 @@ describe("When Help can't answer", () => {
     await expect
       .element(
         page.getByText(
-          "You have asked Help 20 questions today. Ask again tomorrow.",
+          "You have asked the Help Bot 20 questions today. Ask again tomorrow.",
         ),
       )
       .toBeVisible();
   });
 
   test.each([
-    ["not-in-english", "Help answers questions in English only."],
+    ["not-in-english", "The Help Bot answers questions in English only."],
     ["not-plain-text", "Ask in plain words, without code or encoded text."],
   ])(
     "when it won't read the question (%s), says why",
@@ -355,7 +355,7 @@ describe("When Help can't answer", () => {
     await ask(QUESTION);
 
     await expect
-      .element(page.getByText("Help didn't answer. Try again."))
+      .element(page.getByText("The Help Bot didn't answer. Try again."))
       .toBeVisible();
     await expect.element(askButton()).toBeEnabled();
   });

@@ -29,7 +29,7 @@ export function NavMenu({ signOut }: NavMenuProps) {
           </Link>
         )}
         <Button variant="ghost" onPress={helpPanel.open}>
-          Help Agent
+          Help Bot
         </Button>
         {status === "visitor" && (
           <Link to="/sign-in" className={LINK_STYLE}>
@@ -85,7 +85,7 @@ function PhoneMenu({ signOut, helpPanel }: PhoneMenuProps) {
             </Dropdown.Item>
           )}
           <Dropdown.Item className="min-h-11" onAction={helpPanel.open}>
-            Help Agent
+            Help Bot
           </Dropdown.Item>
           {status === "visitor" && (
             <Dropdown.Item
