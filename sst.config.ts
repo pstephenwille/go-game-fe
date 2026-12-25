@@ -20,7 +20,7 @@ export default $config({
 
   async run() {
     function published(
-      service: "players" | "gameplay" | "help" | "web",
+      service: "players" | "gameplay" | "help-bot" | "web",
       name: string,
     ) {
       return aws.ssm.getParameterOutput({
@@ -42,7 +42,9 @@ export default $config({
       withoutTrailingSlash,
     );
     const gameplayWebsocketUrl = published("gameplay", "websocket-url");
-    const helpApiUrl = published("help", "api-url").apply(withoutTrailingSlash);
+    const helpApiUrl = published("help-bot", "api-url").apply(
+      withoutTrailingSlash,
+    );
 
     const securityHeaders = new aws.cloudfront.ResponseHeadersPolicy(
       "SecurityHeaders",
