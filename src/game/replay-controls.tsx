@@ -41,7 +41,7 @@ export function ReplayControls({ replay }: { replay: Replay }) {
             key={name}
             size="sm"
             variant="secondary"
-            className="flex-auto px-2"
+            className="flex-auto px-1.5 text-sm!"
             isDisabled={isDisabled}
             onPress={() => goTo(target)}
           >

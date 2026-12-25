@@ -1,5 +1,5 @@
 import "../src/styles.css";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { point } from "./support/board.ts";
 import { FakeServices } from "./support/fake-services.ts";
@@ -10,6 +10,8 @@ const gameId = crypto.randomUUID();
 const adaPlaysBlack = crypto.randomUUID();
 const alanPlaysWhite = crypto.randomUUID();
 const gamePath = `/games/${gameId}`;
+/** Whichever of these the computer has is wider than most system fonts. */
+const WIDE_FONTS = "Verdana, 'DejaVu Sans', sans-serif";
 const MADE_AT = "2026-12-22T09:00:30.000Z";
 
 const blackTakesTheFirstLiberty = {
@@ -389,7 +391,11 @@ describe("Replay on a Game's page, on a computer", () => {
     );
   });
 
-  it("keeps its four buttons on one row, each wide enough for its name", async () => {
+  it("keeps its four buttons on one row, each wide enough for its name, even in a wide font", async () => {
+    document.body.style.fontFamily = WIDE_FONTS;
+    onTestFinished(() => {
+      document.body.style.fontFamily = "";
+    });
     setGame(...gameWithACapture);
     await openPage(gamePath, alanPlaysWhite);
     await expect.element(button("Latest")).toBeVisible();
