@@ -465,6 +465,11 @@ The Game page SHALL let each Player step through the Moves already made, during 
 - **WHEN** a Player steps back in a Game that has ended
 - **THEN** no Points are marked as counting toward a score, and a Rematch is still offered
 
+#### Scenario: Holding an arrow key
+
+- **WHEN** a Player holds the left or right arrow key
+- **THEN** the Moves step by quickly at a steady rate, until the key is released or there are no more Moves that way
+
 #### Scenario: Typing
 
 - **WHEN** a Player presses an arrow key while typing
