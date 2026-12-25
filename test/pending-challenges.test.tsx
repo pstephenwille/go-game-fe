@@ -98,7 +98,7 @@ const gameAgainstAda = () => ({
 });
 
 const listedGames = () =>
-  page.getByRole("list", { name: "Games" }).getByRole("listitem");
+  page.getByRole("list", { name: "Games in progress" }).getByRole("listitem");
 
 test("a Player without Pending Challenges is told so, and their Games still show", async () => {
   services.answer("GET /games", {

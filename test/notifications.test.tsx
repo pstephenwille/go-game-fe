@@ -32,7 +32,7 @@ async function expectText(text: string): Promise<void> {
 }
 
 async function expectNoInvitation(): Promise<void> {
-  await expectText("You have no Games yet.");
+  await expectText("You have no Games in progress.");
   await expect.element(turnOnButton()).not.toBeInTheDocument();
 }
 

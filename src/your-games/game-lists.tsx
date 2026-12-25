@@ -10,23 +10,15 @@ import { useOpponent } from "../game/use-opponent.ts";
 import { Message } from "../message.tsx";
 import { retryUnlessRefused } from "../services/request.ts";
 import { useServices } from "../services/services.ts";
-import { type GameWithStanding, inOrder } from "./game-order.ts";
+import {
+  type GameWithStanding,
+  gameHistory,
+  gamesInProgress,
+} from "./game-order.ts";
 
 const dayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
-export function GameList() {
-  const headingId = useId();
-  return (
-    <section aria-labelledby={headingId} className="flex w-full flex-col gap-3">
-      <h2 id={headingId} className="text-xl font-semibold">
-        Games
-      </h2>
-      <GameListContent headingId={headingId} />
-    </section>
-  );
-}
-
-function GameListContent({ headingId }: { headingId: string }) {
+export function GameLists() {
   const { playerId, gameplay } = useServices();
   const { engine, isEngineMissing } = useEngine();
   const { data: games, isError } = useQuery({
@@ -36,23 +28,55 @@ function GameListContent({ headingId }: { headingId: string }) {
   });
 
   if (games && engine) {
-    if (games.length === 0) return <Message>You have no Games yet.</Message>;
     const gamesWithStanding = games.map((played) => ({
       ...played,
       standing: readStanding(engine, played.game, playerId),
     }));
     return (
-      <ul aria-labelledby={headingId} className="flex w-full flex-col gap-3">
-        {inOrder(gamesWithStanding).map((played) => (
-          <ListedGame key={played.game.gameId} {...played} />
-        ))}
-      </ul>
+      <>
+        <GameList
+          heading="Games in progress"
+          games={gamesInProgress(gamesWithStanding)}
+          emptyMessage="You have no Games in progress."
+        />
+        <GameList
+          heading="Game History"
+          games={gameHistory(gamesWithStanding)}
+          emptyMessage="None of your Games has ended yet."
+        />
+      </>
     );
   }
   if (isError || isEngineMissing) {
     return <Message>Your Games didn't load. Reload the page.</Message>;
   }
   return <Message>Loading…</Message>;
+}
+
+interface GameListProps {
+  heading: string;
+  games: GameWithStanding[];
+  emptyMessage: string;
+}
+
+function GameList({ heading, games, emptyMessage }: GameListProps) {
+  const headingId = useId();
+  return (
+    <section aria-labelledby={headingId} className="flex w-full flex-col gap-3">
+      <h2 id={headingId} className="text-xl font-semibold">
+        {heading}
+      </h2>
+      {games.length === 0 ? (
+        <Message>{emptyMessage}</Message>
+      ) : (
+        <ul aria-labelledby={headingId} className="flex w-full flex-col gap-3">
+          {games.map((played) => (
+            <ListedGame key={played.game.gameId} {...played} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }
 
 function ListedGame({ game, lastPlayedAt, standing }: GameWithStanding) {
