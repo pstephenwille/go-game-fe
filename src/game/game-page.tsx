@@ -10,6 +10,7 @@ import { BoardLayout } from "./board-layout.tsx";
 import { CaptureCounts } from "./capture-counts.tsx";
 import { COLOR_NAMES } from "./color-names.ts";
 import { describeGame } from "./describe-game.ts";
+import { DownloadSgfButton } from "./download-sgf-button.tsx";
 import type { GameFollower, Refusal } from "./game-follower.ts";
 import { MoveButtons } from "./move-buttons.tsx";
 import { MOVE_PROBLEMS } from "./move-problems.ts";
@@ -227,6 +228,7 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
           <ReplayControls replay={replay} />
           {score && <ScoreTable score={score} />}
           {controls()}
+          {gameEnd && <DownloadSgfButton engine={engine} endedGame={game} />}
           <CaptureCounts
             captures={engine.captures(shownGame)}
             myColor={myColor}

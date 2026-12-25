@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 import {
   type Account,
@@ -223,6 +224,16 @@ test("a Player challenges a friend, they play a Game that Black wins once White 
     await expect(
       white.getByText(`${winner} won by 353.5 points.`),
     ).toBeVisible();
+  });
+
+  await test.step("Black downloads the ended Game as SGF", async () => {
+    const [download] = await Promise.all([
+      black.waitForEvent("download"),
+      black.getByRole("button", { name: "Download SGF" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^go-game-.*\.sgf$/);
+    const sgf = await readFile(await download.path(), "utf8");
+    expect(sgf).toContain("RE[B+353.5]");
   });
 
   await test.step("Black offers a Rematch and waits for White's answer", async () => {

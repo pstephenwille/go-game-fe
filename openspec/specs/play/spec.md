@@ -479,3 +479,32 @@ The Game page SHALL let each Player step through the Moves already made, during 
 
 - **WHEN** no Move has been made
 - **THEN** the page offers no Replay
+
+### Requirement: Download an ended Game
+
+An ended Game's page SHALL let both Players download the Game as an SGF file, which other Go tools can open.
+
+#### Scenario: Scored Game
+
+- **WHEN** a Player presses "Download SGF" on a Game that ended with a score
+- **THEN** they get a file with both Player Names, the date the Game started, the Board Size, Komi, the AGA rules, the result, and every Placement and Pass
+
+#### Scenario: Resignation
+
+- **WHEN** the Game ended with a Resignation
+- **THEN** the file says who won by Resignation
+
+#### Scenario: Dead Stones
+
+- **WHEN** the Game had a Dead Stone Proposal, an Acceptance or a Dispute
+- **THEN** the file leaves those Moves out, and its result still reflects them
+
+#### Scenario: Player without a name
+
+- **WHEN** a Player has no Player Name
+- **THEN** the file leaves that name out
+
+#### Scenario: Game in progress
+
+- **WHEN** the Game has not ended
+- **THEN** the page offers no download
