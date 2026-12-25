@@ -21,6 +21,7 @@ import { ChallengePage } from "./challenges/challenge-page.tsx";
 import { NewChallengePage } from "./challenges/new-challenge-page.tsx";
 import { GamePage } from "./game/game-page.tsx";
 import { LandingPage } from "./landing/landing-page.tsx";
+import { LessonPage } from "./lesson/lesson-page.tsx";
 import { Message } from "./message.tsx";
 import { NavMenu } from "./nav-menu.tsx";
 import type { BrowserNotifications } from "./notifications/browser-notifications.ts";
@@ -55,6 +56,11 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/",
     component: Home,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/learn",
+    component: LessonPage,
   }),
   playersOnlyRoute.addChildren([
     createRoute({

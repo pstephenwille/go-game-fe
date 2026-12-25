@@ -1,5 +1,6 @@
 import { Button } from "@heroui/react";
 import type { Engine } from "@pstephenwille/go-game-engine";
+import { Link } from "@tanstack/react-router";
 import { useAccount } from "../accounts/account.ts";
 import { ChallengeButton } from "../challenges/challenge-button.tsx";
 import { Board } from "../game/board.tsx";
@@ -48,6 +49,12 @@ function Welcome({ engine }: { engine: Engine }) {
             Send a friend a link, then play together in your browsers.
           </p>
           <ChallengeButton />
+          <p>
+            New to Go?{" "}
+            <Link to="/learn" className="font-medium underline">
+              Learn to capture Stones
+            </Link>
+          </p>
           <p className="lg:pt-6">
             Try it now. You place the Stones for both sides.
           </p>
