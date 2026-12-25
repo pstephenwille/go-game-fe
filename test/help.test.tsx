@@ -18,7 +18,7 @@ function signedAnswer(answer: string) {
   return { status: 200, body: { answer, signature: `signature-of-${answer}` } };
 }
 
-const helpButton = () => page.getByRole("button", { name: "Help" });
+const helpButton = () => page.getByRole("button", { name: "Help Agent" });
 const questionBox = () => page.getByLabelText("Your question");
 const askButton = () => page.getByRole("button", { name: "Ask" });
 
@@ -44,6 +44,19 @@ describe("A visitor on a computer opens Help from the menu", () => {
     expect(
       services.received(askQuestion).map((request) => request.body),
     ).toEqual([{ question: QUESTION }]);
+  });
+
+  test("sees a panel with no title, which screen readers call Help Agent", async () => {
+    await openPageAs(VISITOR, "/");
+
+    await helpButton().click();
+
+    await expect
+      .element(page.getByRole("dialog", { name: "Help Agent" }))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("dialog").getByRole("heading"))
+      .not.toBeInTheDocument();
   });
 
   test("sends no sign-in, since Help is for anyone", async () => {
@@ -282,7 +295,7 @@ describe("A visitor on a phone", () => {
     await openPageAs(VISITOR, "/");
 
     await page.getByRole("button", { name: "Menu" }).click();
-    await page.getByRole("menuitem", { name: "Help" }).click();
+    await page.getByRole("menuitem", { name: "Help Agent" }).click();
     await ask(QUESTION);
 
     await expect.element(page.getByText(ANSWER)).toBeVisible();

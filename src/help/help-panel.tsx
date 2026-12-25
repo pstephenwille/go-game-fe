@@ -79,11 +79,8 @@ export function HelpPanel({ state }: HelpPanelProps) {
     <Drawer state={state}>
       <Drawer.Backdrop>
         <Drawer.Content placement="right">
-          <Drawer.Dialog>
+          <Drawer.Dialog aria-label="Help Agent">
             <Drawer.CloseTrigger />
-            <Drawer.Header>
-              <Drawer.Heading>Help</Drawer.Heading>
-            </Drawer.Header>
             <Drawer.Body>
               <ol
                 aria-label="Your questions and Help's answers"

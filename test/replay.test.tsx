@@ -224,7 +224,7 @@ describe("Replay on a Game's page, while the Game is in progress", () => {
     setGame(...gameWithACapture);
     await openPage(gamePath, alanPlaysWhite);
     await expectText("Move 3 of 3");
-    await page.getByRole("button", { name: "Help" }).click();
+    await page.getByRole("button", { name: "Help Agent" }).click();
     await page.getByRole("textbox").click();
 
     await userEvent.keyboard("ko{ArrowLeft}");

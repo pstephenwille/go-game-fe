@@ -8,7 +8,7 @@ Takes a Player around the site from any page, on a phone or a computer.
 
 ### Requirement: Nav menu
 
-Every page SHALL offer a menu: for a signed-in Player, Home, Your Games, Help, Profile and Sign out; for a visitor, Home, Help and Sign in.
+Every page SHALL offer a menu: for a signed-in Player, Home, Your Games, Help Agent, Profile and Sign out; for a visitor, Home, Help Agent and Sign in.
 
 #### Scenario: Going home
 
@@ -28,7 +28,7 @@ Every page SHALL offer a menu: for a signed-in Player, Home, Your Games, Help, P
 #### Scenario: Visitor
 
 - **WHEN** a signed-out visitor opens the menu
-- **THEN** it offers Home, Help and Sign in, and no choice meant for Players
+- **THEN** it offers Home, Help Agent and Sign in, and no choice meant for Players
 
 #### Scenario: Wide screen
 
