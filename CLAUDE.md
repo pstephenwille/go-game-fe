@@ -24,5 +24,6 @@ Terms, decisions and contracts come from `@pstephenwille/go-game-domain`. For a 
 ## Boundaries
 
 - Requests and events follow the contracts in `node_modules/@pstephenwille/go-game-domain/contracts/`. The tests' fakes check both sides against them.
+- New versions of the shared packages install themselves: publishing one starts `upgrade-shared-packages.yml`, which merges and deploys it if the checks pass, and opens an issue if they don't.
 - The rules of Go live in `@pstephenwille/go-game-engine`, not here. The engine checks a Placement before it is sent, but Gameplay's answer is final (ADR 0003).
 - List each new dependency under `optimizeDeps.include` in `vitest.config.ts`. Otherwise Vite reloads the page during a test and React breaks.
