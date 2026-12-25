@@ -1,6 +1,6 @@
 import "../src/styles.css";
 import { beforeEach, describe, expect, test } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { FakeServices, problem } from "./support/fake-services.ts";
 import { openPage, openPageAs, VISITOR } from "./support/open-page.tsx";
 import { useComputerScreen, usePhoneScreen } from "./support/screens.ts";
@@ -101,6 +101,87 @@ describe("A visitor on a computer opens Help from the menu", () => {
     await expect
       .element(questionBox())
       .toHaveValue("a".repeat(LONGEST_QUESTION));
+  });
+});
+
+describe("A visitor types a question to Help and presses Enter", () => {
+  test("asks the question, without pressing Ask", async () => {
+    await openPageAs(VISITOR, "/");
+    await helpButton().click();
+    await questionBox().fill(QUESTION);
+
+    await userEvent.keyboard("{Enter}");
+
+    await expect.element(page.getByText(ANSWER)).toBeVisible();
+    expect(
+      services.received(askQuestion).map((request) => request.body),
+    ).toEqual([{ question: QUESTION }]);
+  });
+
+  test("with Shift held down, starts a new line instead of asking", async () => {
+    await openPageAs(VISITOR, "/");
+    await helpButton().click();
+    await questionBox().fill(QUESTION);
+
+    await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
+
+    await expect.element(questionBox()).toHaveValue(`${QUESTION}\n`);
+    expect(services.received(askQuestion)).toHaveLength(0);
+  });
+
+  test("before typing a question, asks nothing", async () => {
+    await openPageAs(VISITOR, "/");
+    await helpButton().click();
+    await questionBox().click();
+
+    services.allowBadRequests = true;
+    await userEvent.keyboard("{Enter}");
+    await ask(QUESTION);
+
+    await expect.element(page.getByText(ANSWER)).toBeVisible();
+    expect(
+      services.received(askQuestion).map((request) => request.body),
+    ).toEqual([{ question: QUESTION }]);
+  });
+
+  test("again while Help is still answering, asks only once", async () => {
+    const letHelpAnswer = services.hold(askQuestion);
+    await openPageAs(VISITOR, "/");
+    await helpButton().click();
+    await questionBox().fill(QUESTION);
+
+    await userEvent.keyboard("{Enter}");
+    await expect.element(askButton()).toBeDisabled();
+    await userEvent.keyboard("{Enter}");
+    letHelpAnswer();
+
+    await expect.element(page.getByText(ANSWER)).toBeVisible();
+    expect(services.received(askQuestion)).toHaveLength(1);
+  });
+
+  test("to choose a suggested word from an input method, such as one for Japanese, asks nothing", async () => {
+    await openPageAs(VISITOR, "/");
+    await helpButton().click();
+    await questionBox().fill(QUESTION);
+
+    questionBox()
+      .element()
+      .dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Enter",
+          isComposing: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+
+    await expect.element(questionBox()).toHaveValue(QUESTION);
+    await askButton().click();
+
+    await expect.element(page.getByText(ANSWER)).toBeVisible();
+    expect(
+      services.received(askQuestion).map((request) => request.body),
+    ).toEqual([{ question: QUESTION }]);
   });
 });
 
