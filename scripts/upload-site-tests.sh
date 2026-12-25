@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Gives Help (go-game-help) the tests it learns the site from, as ADR 0016 decides.
+# Gives Help (go-game-help-bot) the tests it learns the site from, as ADR 0016 decides.
 set -euo pipefail
 
 stage="${1:?Usage: upload-site-tests.sh <stage>}"
-bucket="$(aws ssm get-parameter --name "/go-game/${stage}/help/sources-bucket" \
+bucket="$(aws ssm get-parameter --name "/go-game/${stage}/help-bot/sources-bucket" \
   --query Parameter.Value --output text)"
 
 for folder in test e2e; do

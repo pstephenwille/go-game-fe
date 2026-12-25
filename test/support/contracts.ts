@@ -24,12 +24,12 @@ interface Contract {
 
 /** Players and Gameplay publish in the domain package; Help publishes its own (ADR 0019). */
 const CONTRACT_FOLDER =
-  /^.*\/@pstephenwille\/go-game-(domain|help)\/contracts\/(?=players|gameplay|help)/;
+  /^.*\/@pstephenwille\/go-game-(domain|help-bot)\/contracts\/(?=players|gameplay|help)/;
 const SCHEMA_BASE = "https://contracts.example/";
 const rawFiles = import.meta.glob<string>(
   [
     "/node_modules/@pstephenwille/go-game-domain/contracts/**/*.{json,yaml}",
-    "/node_modules/@pstephenwille/go-game-help/contracts/**/*.{json,yaml}",
+    "/node_modules/@pstephenwille/go-game-help-bot/contracts/**/*.{json,yaml}",
   ],
   { eager: true, query: "?raw", import: "default" },
 );

@@ -8,7 +8,7 @@ published() {
 players_api_url="$(published players/api-url)"
 gameplay_api_url="$(published gameplay/api-url)"
 gameplay_websocket_url="$(published gameplay/websocket-url)"
-help_api_url="$(published help/api-url)"
+help_api_url="$(published help-bot/api-url)"
 notification_public_key="$(published gameplay/notification-public-key)"
 user_pool_id="$(published players/user-pool-id)"
 web_client_id="$(published players/web-client-id)"
