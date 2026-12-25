@@ -435,3 +435,42 @@ A Game's page SHALL let either Player offer their Opponent a Rematch once the Ga
 
 - **WHEN** the latest Rematch cannot be read
 - **THEN** the ended Game still shows, without a Rematch button
+
+### Requirement: Replay a Game
+
+The Game page SHALL let each Player step through the Moves already made, during the Game and after it ends, with First, Back, Forward and Latest or the left and right arrow keys. Only that Player's own view SHALL change.
+
+#### Scenario: Earlier Move
+
+- **WHEN** a Player steps back
+- **THEN** the Board, the marked last Stone and the captured counts are as they were after that Move, and the page says "Move 2 of 3"
+
+#### Scenario: Move without a Stone
+
+- **WHEN** the Move shown places no Stone
+- **THEN** the page says what it was, such as "White passed."
+
+#### Scenario: Player's turn
+
+- **WHEN** it is the Player's turn and they are at an earlier Move
+- **THEN** they cannot make a Move, and are told "Go to the latest Move to make yours."
+
+#### Scenario: Opponent moves
+
+- **WHEN** the opponent moves while the Player is at an earlier Move
+- **THEN** the Board stays where it is, and the page says "There's a new Move." until the Player returns to the latest one
+
+#### Scenario: Ended Game
+
+- **WHEN** a Player steps back in a Game that has ended
+- **THEN** no Points are marked as counting toward a score, and a Rematch is still offered
+
+#### Scenario: Typing
+
+- **WHEN** a Player presses an arrow key while typing
+- **THEN** the Move shown does not change
+
+#### Scenario: No Moves yet
+
+- **WHEN** no Move has been made
+- **THEN** the page offers no Replay
