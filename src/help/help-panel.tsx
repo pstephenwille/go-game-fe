@@ -8,7 +8,7 @@ import {
   type UseOverlayStateReturn,
 } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type KeyboardEvent, useState } from "react";
 import { type Exchange, useHelp } from "../services/help.ts";
 import { ServiceProblem } from "../services/request.ts";
 
@@ -42,6 +42,15 @@ function asSent({ question, answer, signature }: ShownExchange): Exchange {
   return { question, answer, signature };
 }
 
+function submitOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
+  const isChoosingSuggestedWord = event.nativeEvent.isComposing;
+  if (event.key !== "Enter" || event.shiftKey || isChoosingSuggestedWord) {
+    return;
+  }
+  event.preventDefault();
+  event.currentTarget.form?.requestSubmit();
+}
+
 export function HelpPanel({ state }: HelpPanelProps) {
   const help = useHelp();
   const [question, setQuestion] = useState("");
@@ -58,9 +67,11 @@ export function HelpPanel({ state }: HelpPanelProps) {
     },
   });
   const questionToAsk = question.trim();
+  const canAsk = questionToAsk !== "" && !asking.isPending;
 
   function ask(event: FormEvent) {
     event.preventDefault();
+    if (!canAsk) return;
     asking.mutate(questionToAsk);
   }
 
@@ -95,16 +106,13 @@ export function HelpPanel({ state }: HelpPanelProps) {
                   maxLength={LONGEST_QUESTION}
                 >
                   <Label>Your question</Label>
-                  <TextArea rows={3} />
+                  <TextArea rows={3} onKeyDown={submitOnEnter} />
                   <Description>
                     Questions and answers are kept for 30 days to improve Help.
                     Don't include personal details.
                   </Description>
                 </TextField>
-                <Button
-                  type="submit"
-                  isDisabled={!questionToAsk || asking.isPending}
-                >
+                <Button type="submit" isDisabled={!canAsk}>
                   Ask
                 </Button>
               </form>
