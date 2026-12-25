@@ -134,6 +134,15 @@ describe("The Help Bot's reply has several sentences", () => {
     ).toHaveProperty("innerText", "Open Your Games.  Press Cancel.  Done.");
   });
 
+  test("shows two spaces after a question mark or an exclamation point that ends a sentence", async () => {
+    expect(
+      await shownReply("Changed your mind? Press Cancel. Done! Play again."),
+    ).toHaveProperty(
+      "innerText",
+      "Changed your mind?  Press Cancel.  Done!  Play again.",
+    );
+  });
+
   test("shows one space after the number of a step in a list", async () => {
     expect(
       await shownReply("1. Open Your Games.\n2. Press Cancel."),
