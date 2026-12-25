@@ -11,6 +11,7 @@ import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, type KeyboardEvent, useState } from "react";
 import { type Exchange, useHelp } from "../services/help.ts";
 import { ServiceProblem } from "../services/request.ts";
+import { withTwoSpacesBetweenSentences } from "./sentence-spacing.ts";
 
 const LONGEST_QUESTION = 500;
 /** Help reads at most this many earlier answers with a question. */
@@ -89,8 +90,8 @@ export function HelpPanel({ state }: HelpPanelProps) {
                 {conversation.map((exchange) => (
                   <li key={exchange.shownId} className="flex flex-col gap-1">
                     <p className="font-medium">{exchange.question}</p>
-                    <p className="whitespace-pre-line text-muted">
-                      {exchange.answer}
+                    <p className="whitespace-pre-wrap text-muted">
+                      {withTwoSpacesBetweenSentences(exchange.answer)}
                     </p>
                   </li>
                 ))}
