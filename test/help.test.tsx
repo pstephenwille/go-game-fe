@@ -117,6 +117,30 @@ describe("A visitor on a computer opens Help from the menu", () => {
   });
 });
 
+describe("The Help Bot's reply has several sentences", () => {
+  const shownReply = async (reply: string) => {
+    services.answer(askQuestion, signedAnswer(reply));
+    await openPageAs(VISITOR, "/");
+    await helpButton().click();
+    await ask(QUESTION);
+    const shown = page.getByRole("listitem").getByText(reply);
+    await expect.element(shown).toBeVisible();
+    return shown.element();
+  };
+
+  test("shows two spaces after the period that ends each sentence", async () => {
+    expect(
+      await shownReply("Open Your Games. Press Cancel. Done."),
+    ).toHaveProperty("innerText", "Open Your Games.  Press Cancel.  Done.");
+  });
+
+  test("shows one space after the number of a step in a list", async () => {
+    expect(
+      await shownReply("1. Open Your Games.\n2. Press Cancel."),
+    ).toHaveProperty("innerText", "1. Open Your Games.\n2. Press Cancel.");
+  });
+});
+
 describe("A visitor types a question to Help and presses Enter", () => {
   test("asks the question, without pressing Ask", async () => {
     await openPageAs(VISITOR, "/");
