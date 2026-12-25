@@ -8,16 +8,18 @@ import { useRematch } from "./use-rematch.ts";
 
 interface RematchControlsProps {
   endedGameId: string;
+  gameEndedAt: string;
   opponent: Opponent;
 }
 
 export function RematchControls({
   endedGameId,
+  gameEndedAt,
   opponent,
 }: RematchControlsProps) {
   const { playerId } = useServices();
   const { latest, isSending, hasFailed, offer, accept, decline, cancel } =
-    useRematch(endedGameId);
+    useRematch(endedGameId, gameEndedAt);
   if (!latest) return undefined;
   const { rematch } = latest;
 

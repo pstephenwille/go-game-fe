@@ -389,7 +389,7 @@ A Game's page SHALL call the opponent by their Player Name, or "your friend" if 
 
 ### Requirement: Offer a Rematch after Game End
 
-A Game's page SHALL let either Player offer their Opponent a Rematch once the Game has ended, however it ended and whatever became of earlier Rematches. It SHALL follow the latest Rematch without a reload.
+A Game's page SHALL let either Player offer their Opponent a Rematch once the Game has ended, however it ended and whatever became of earlier Rematches. While a Rematch is waiting for an answer, or the Game ended less than 5 minutes ago, it SHALL follow the latest Rematch without a reload.
 
 #### Scenario: Game in progress
 
@@ -430,6 +430,11 @@ A Game's page SHALL let either Player offer their Opponent a Rematch once the Ga
 
 - **WHEN** a request about a Rematch fails
 - **THEN** the Player is told "That didn't work. Try again."
+
+#### Scenario: Old Game
+
+- **WHEN** a Game ended more than 5 minutes ago and no Rematch is waiting
+- **THEN** its page looks for a Rematch only when it opens and when the Player returns to its tab
 
 #### Scenario: Rematches can't be read
 

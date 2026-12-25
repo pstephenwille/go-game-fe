@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { FakeServices, problem } from "./support/fake-services.ts";
 import { openPage } from "./support/open-page.tsx";
@@ -9,8 +9,8 @@ const adaId = crypto.randomUUID();
 const graceId = crypto.randomUUID();
 
 const GAME_STARTED_AT = "2026-12-24T09:00:00.000Z";
-const POLL_TIMEOUT = { timeout: 5000 };
-const LONGER_THAN_A_REMATCH_CHECK_MILLISECONDS = 2500;
+const REMATCH_CHECK_MILLISECONDS = 5000;
+const MINUTE_MILLISECONDS = 60_000;
 
 const endedGamePath = `/games/${endedGameId}`;
 const newGamePath = `/games/${newGameId}`;
@@ -71,10 +71,36 @@ const button = (name: string) =>
 const link = (name: string) => page.getByRole("link", { name, exact: false });
 
 async function expectText(text: string): Promise<void> {
-  await expect.element(page.getByText(text), POLL_TIMEOUT).toBeVisible();
+  await expect.element(page.getByText(text)).toBeVisible();
 }
 
+/** Lets the page's next check for a Rematch happen without waiting for it. */
+function letRematchCheckComeDue(): void {
+  vi.advanceTimersByTime(REMATCH_CHECK_MILLISECONDS);
+}
+
+/** Counts only after any check that came due has had time to be sent. */
+async function countRematchChecks(): Promise<number> {
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  return services.received(readRematch).length;
+}
+
+function setGameEndedMinutesAgo(minutes: number): void {
+  const endedAt = new Date(Date.now() - minutes * MINUTE_MILLISECONDS);
+  setGame(endedGameId, {
+    type: "resignation",
+    moveNumber: 1,
+    color: "black",
+    madeAt: endedAt.toISOString(),
+  });
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
   services = new FakeServices();
   for (const [playerId, playerName] of [
     [adaId, "Ada.Lovelace"],
@@ -85,12 +111,7 @@ beforeEach(() => {
       body: { playerId, playerName },
     });
   }
-  setGame(endedGameId, {
-    type: "resignation",
-    moveNumber: 1,
-    color: "black",
-    madeAt: GAME_STARTED_AT,
-  });
+  setGameEndedMinutesAgo(1);
   setGame(newGameId);
   setLatestRematch();
 });
@@ -152,6 +173,7 @@ describe("While Ada waits for Grace to answer a Rematch", () => {
     await expectText("Waiting for Grace.Hopper to answer your Rematch.");
 
     setLatestRematch(declinedByGrace);
+    letRematchCheckComeDue();
 
     await expectText("Grace.Hopper declined a Rematch.");
     await expect.element(button("Rematch")).toBeVisible();
@@ -182,11 +204,13 @@ describe("While Ada waits for Grace to answer a Rematch", () => {
 });
 
 describe("When Ada offers a Rematch, Grace, who has the ended Game open", () => {
-  it("sees the offer without doing anything", async () => {
+  it("sees the offer without doing anything, if the Game ended less than 5 minutes ago", async () => {
+    setGameEndedMinutesAgo(4);
     await openPage(endedGamePath, graceId);
     await expect.element(button("Rematch")).toBeVisible();
 
     setLatestRematch(offerFromAda);
+    letRematchCheckComeDue();
 
     await expectText("Ada.Lovelace offers you a Rematch.");
     await expect.element(button("Rematch")).not.toBeInTheDocument();
@@ -261,8 +285,9 @@ describe("After Grace accepts Ada's Rematch", () => {
     await expectText("Waiting for Grace.Hopper to answer your Rematch.");
 
     setLatestRematch(acceptedByGrace);
+    letRematchCheckComeDue();
 
-    await expect.poll(() => opened.path(), POLL_TIMEOUT).toBe(newGamePath);
+    await expect.poll(() => opened.path()).toBe(newGamePath);
   });
 
   it("Ada stays on Your Games, and isn't taken to the new Game, if Ada has left the ended Game for Your Games", async () => {
@@ -275,9 +300,7 @@ describe("After Grace accepts Ada's Rematch", () => {
     await expect.poll(() => opened.path()).toBe(yourGamesPath);
 
     setLatestRematch(acceptedByGrace);
-    await new Promise((resolve) =>
-      setTimeout(resolve, LONGER_THAN_A_REMATCH_CHECK_MILLISECONDS),
-    );
+    letRematchCheckComeDue();
 
     expect(opened.path()).toBe(yourGamesPath);
   });
@@ -307,6 +330,55 @@ describe("After a Rematch was accepted, a Player who opens the ended Game again"
 
     await expect.element(button("Rematch")).toBeVisible();
     expect(opened.path()).toBe(endedGamePath);
+  });
+});
+
+describe("When a Game ended more than 5 minutes ago, its page", () => {
+  beforeEach(() => setGameEndedMinutesAgo(6));
+
+  it("doesn't keep checking for a Rematch when none is waiting", async () => {
+    await openPage(endedGamePath, graceId);
+    await expect.element(button("Rematch")).toBeVisible();
+
+    letRematchCheckComeDue();
+
+    expect(await countRematchChecks()).toBe(1);
+  });
+
+  it("shows a new offer when the Player returns to its tab", async () => {
+    await openPage(endedGamePath, graceId);
+    await expect.element(button("Rematch")).toBeVisible();
+
+    setLatestRematch(offerFromAda);
+    window.dispatchEvent(new Event("visibilitychange"));
+
+    await expectText("Ada.Lovelace offers you a Rematch.");
+  });
+
+  it("checks for the answer once the Player offers a Rematch", async () => {
+    services.answer(offerRematch, { status: 201, body: offerFromAda });
+    await openPage(endedGamePath, adaId);
+    await button("Rematch").click();
+    await expectText("Waiting for Grace.Hopper to answer your Rematch.");
+
+    setLatestRematch(declinedByGrace);
+    letRematchCheckComeDue();
+
+    await expectText("Grace.Hopper declined a Rematch.");
+  });
+});
+
+describe("An ended Game's page, while a Rematch is waiting for an answer", () => {
+  it("checks after 5 seconds, and not yet after 4", async () => {
+    setLatestRematch(offerFromAda);
+    await openPage(endedGamePath, adaId);
+    await expectText("Waiting for Grace.Hopper to answer your Rematch.");
+
+    vi.advanceTimersByTime(4000);
+    expect(await countRematchChecks()).toBe(1);
+
+    vi.advanceTimersByTime(1000);
+    expect(await countRematchChecks()).toBe(2);
   });
 });
 

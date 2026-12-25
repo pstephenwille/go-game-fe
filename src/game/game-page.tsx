@@ -127,11 +127,13 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
   const shownScore = isAtLatestMove ? score : undefined;
 
   function controls() {
-    if (gameEnd) {
+    const lastMove = moves.at(-1);
+    if (gameEnd && lastMove) {
       return (
         <RematchControls
           key={gameId}
           endedGameId={gameId}
+          gameEndedAt={lastMove.madeAt}
           opponent={opponent}
         />
       );

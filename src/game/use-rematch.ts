@@ -5,21 +5,35 @@ import type { LatestRematch } from "../services/rematch.ts";
 import { isProblem, retryUnlessRefused } from "../services/request.ts";
 import { useServices } from "../services/services.ts";
 
-const REMATCH_CHECK_MILLISECONDS = 2000;
+const REMATCH_CHECK_MILLISECONDS = 5000;
+const OFFER_EXPECTED_MILLISECONDS = 5 * 60_000;
 /** The Opponent acted first, and reading the latest Rematch again shows what they did. */
 const OPPONENT_ACTED_FIRST = [
   "challenge-not-found",
   "challenge-already-accepted",
 ];
 
-export function useRematch(endedGameId: string) {
+/** Someone looking through an old Game shouldn't keep sending requests. */
+function isRematchExpected(
+  latest: LatestRematch | undefined,
+  gameEndedAt: string,
+): boolean {
+  const millisecondsSinceGameEnd = Date.now() - Date.parse(gameEndedAt);
+  return (
+    latest?.rematch?.status === "pending" ||
+    millisecondsSinceGameEnd < OFFER_EXPECTED_MILLISECONDS
+  );
+}
+
+export function useRematch(endedGameId: string, gameEndedAt: string) {
   const { players } = useServices();
   const queryClient = useQueryClient();
   const queryKey = ["rematch", endedGameId];
   const { data: latest } = useQuery({
     queryKey,
     queryFn: () => players.readLatestRematch(endedGameId),
-    refetchInterval: REMATCH_CHECK_MILLISECONDS,
+    refetchInterval: ({ state }) =>
+      isRematchExpected(state.data, gameEndedAt) && REMATCH_CHECK_MILLISECONDS,
     retry: retryUnlessRefused,
   });
   const openNewGame = useOpenNewGame(latest);
