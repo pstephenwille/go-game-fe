@@ -1,6 +1,6 @@
 import { Button } from "@heroui/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Navigate, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, Navigate, useNavigate, useParams } from "@tanstack/react-router";
 import { boardSizeName } from "../game/board-size-name.ts";
 import { Message } from "../message.tsx";
 import type { PendingChallenge } from "../services/players.ts";
@@ -97,6 +97,12 @@ function AcceptChallenge({ challenge }: ChallengeProps) {
         Accept
       </Button>
       {acceptance.isError && <Message>That didn't work. Try again.</Message>}
+      <p>
+        New to Go?{" "}
+        <Link to="/learn" target="_blank" className="font-medium underline">
+          Learn to capture Stones (opens in a new tab)
+        </Link>
+      </p>
     </>
   );
 }
