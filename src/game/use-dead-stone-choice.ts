@@ -58,12 +58,17 @@ export function useDeadStoneChoice(
 /**
  * Every Stone the candidates awaiting an answer bring with them: Black's
  * proposal, and White's own candidates when its Acceptance carries some.
+ * Asks the engine only after a Move that can await one, since each question
+ * replays the whole Game.
  */
 export function stonesAwaitingAnswer(
   engine: Engine,
   game: GameRecord,
 ): Point[] {
   const [lastMove, moveBefore] = game.moves.slice(-2).reverse();
+  const canAwaitAnswer =
+    lastMove?.type === "dead-stone-proposal" || lastMove?.type === "acceptance";
+  if (!canAwaitAnswer || engine.dueMove(game) !== "answer") return [];
   const awaiting =
     lastMove?.type === "acceptance" &&
     moveBefore?.type === "dead-stone-proposal"

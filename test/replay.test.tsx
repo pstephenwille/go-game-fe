@@ -1,5 +1,13 @@
 import "../src/styles.css";
-import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { point } from "./support/board.ts";
 import { FakeServices } from "./support/fake-services.ts";
@@ -410,5 +418,128 @@ describe("Replay on a Game's page, on a computer", () => {
     for (const { scrollWidth, clientWidth } of buttons) {
       expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
     }
+  });
+});
+
+describe("Holding an arrow key on a Game's page", () => {
+  const HOLD_DELAY = 300;
+  const STEP_INTERVAL = 60;
+  const thirtyPlacements = Array.from({ length: 30 }, (_, index) => ({
+    type: "placement",
+    moveNumber: index + 1,
+    color: index % 2 === 0 ? "black" : "white",
+    point: { column: (index % 9) + 1, row: Math.floor(index / 9) * 2 + 1 },
+    madeAt: MADE_AT,
+  }));
+
+  function holdDown(key: string): void {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key }));
+  }
+
+  function release(key: string): void {
+    window.dispatchEvent(new KeyboardEvent("keyup", { key }));
+  }
+
+  /** What the operating system sends while a key stays down. */
+  function repeat(key: string): void {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key, repeat: true }));
+  }
+
+  beforeEach(async () => {
+    setGame(...thirtyPlacements);
+    await openPage(gamePath, adaPlaysBlack);
+    await expectText("Move 30 of 30");
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("steps back at a steady rate, after a short wait that tells a hold from a press", async () => {
+    holdDown("ArrowLeft");
+    vi.advanceTimersByTime(HOLD_DELAY + 9 * STEP_INTERVAL);
+    vi.useRealTimers();
+
+    await expectText("Move 20 of 30");
+    release("ArrowLeft");
+  });
+
+  it("steps forward at the same rate with the right arrow key", async () => {
+    await press("First");
+
+    holdDown("ArrowRight");
+    vi.advanceTimersByTime(HOLD_DELAY + 9 * STEP_INTERVAL);
+    vi.useRealTimers();
+
+    await expectText("Move 11 of 30");
+    release("ArrowRight");
+  });
+
+  it("steps no faster for the key repeats the operating system sends", async () => {
+    holdDown("ArrowLeft");
+    await expectText("Move 29 of 30");
+    for (let sent = 0; sent < 5; sent += 1) {
+      repeat("ArrowLeft");
+      await new Promise(requestAnimationFrame);
+    }
+    release("ArrowLeft");
+
+    holdDown("ArrowLeft");
+    release("ArrowLeft");
+    vi.useRealTimers();
+
+    await expectText("Move 28 of 30");
+  });
+
+  it("stops when the key is released", async () => {
+    holdDown("ArrowLeft");
+    vi.advanceTimersByTime(HOLD_DELAY + STEP_INTERVAL);
+    release("ArrowLeft");
+    vi.advanceTimersByTime(10 * STEP_INTERVAL);
+    vi.useRealTimers();
+
+    await expectText("Move 28 of 30");
+  });
+
+  it("stops when the Player switches to another window with the key still down", async () => {
+    holdDown("ArrowLeft");
+    window.dispatchEvent(new Event("blur"));
+    vi.advanceTimersByTime(HOLD_DELAY + 10 * STEP_INTERVAL);
+    vi.useRealTimers();
+
+    await expectText("Move 29 of 30");
+  });
+
+  it("stops at the first Move", async () => {
+    holdDown("ArrowLeft");
+    vi.advanceTimersByTime(HOLD_DELAY + 50 * STEP_INTERVAL);
+    release("ArrowLeft");
+    vi.useRealTimers();
+
+    await expectText("Move 1 of 30");
+  });
+
+  it("keeps stepping back when the Opponent makes a new Move", async () => {
+    holdDown("ArrowLeft");
+    vi.advanceTimersByTime(HOLD_DELAY + STEP_INTERVAL);
+    services.announce({
+      type: "StonePlaced",
+      gameId,
+      placement: {
+        ...blackPlacesInTheCenter,
+        moveNumber: 31,
+        point: { column: 9, row: 9 },
+      },
+    });
+    await expectText("Move 28 of 31");
+
+    vi.advanceTimersByTime(3 * STEP_INTERVAL);
+    vi.useRealTimers();
+
+    await expectText("Move 25 of 31");
+    release("ArrowLeft");
   });
 });

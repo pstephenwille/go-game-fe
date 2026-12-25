@@ -1,6 +1,6 @@
 import type { Engine } from "@pstephenwille/go-game-engine";
 import { useParams } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Message } from "../message.tsx";
 import type { GameRecord, Move, Point } from "../services/gameplay.ts";
 import { useServices } from "../services/services.ts";
@@ -68,7 +68,10 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
   const opponent = useOpponent(game);
   const [notice, setNotice] = useState<string>();
   const { gameId, moves } = game;
-  const standing = readStanding(engine, game, playerId);
+  const standing = useMemo(
+    () => readStanding(engine, game, playerId),
+    [engine, game, playerId],
+  );
   const { myColor, gameEnd, dueMove, score, isMyTurn } = standing;
   useTurnTitle(isMyTurn);
   const replay = useReplay(game);
@@ -116,10 +119,10 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
     );
 
   const chosenDead = isChoosingDeadStones ? deadStoneChoice.chosen : [];
-  const markedDead =
-    engine.dueMove(shownGame) === "answer"
-      ? [...stonesAwaitingAnswer(engine, shownGame), ...chosenDead]
-      : chosenDead;
+  const markedDead = [
+    ...stonesAwaitingAnswer(engine, shownGame),
+    ...chosenDead,
+  ];
   const shownScore = isAtLatestMove ? score : undefined;
 
   function controls() {
