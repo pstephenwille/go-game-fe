@@ -15,6 +15,7 @@ import { MoveButtons } from "./move-buttons.tsx";
 import { MOVE_PROBLEMS } from "./move-problems.ts";
 import { RematchControls } from "./rematch-controls.tsx";
 import { removedDeadStones } from "./removed-dead-stones.ts";
+import { ReplayControls } from "./replay-controls.tsx";
 import { ScoreTable } from "./score-table.tsx";
 import { readStanding } from "./standing.ts";
 import {
@@ -25,6 +26,7 @@ import { useEngine } from "./use-engine.ts";
 import { useGame } from "./use-game.ts";
 import { useMakeMove } from "./use-make-move.ts";
 import { useOpponent } from "./use-opponent.ts";
+import { useReplay } from "./use-replay.ts";
 import { useTurnTitle } from "./use-turn-title.ts";
 
 const WHITES_ANSWER =
@@ -69,6 +71,8 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
   const standing = readStanding(engine, game, playerId);
   const { myColor, gameEnd, dueMove, score, isMyTurn } = standing;
   useTurnTitle(isMyTurn);
+  const replay = useReplay(game);
+  const { shownGame, isAtLatestMove } = replay;
 
   const { makeMove, isSending } = useMakeMove(follower);
   const isAnsweringProposal =
@@ -78,7 +82,7 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
     game,
     isAnsweringProposal ? "acceptance" : "dead-stone-proposal",
   );
-  const canMove = isMyTurn && !isSending;
+  const canMove = isMyTurn && !isSending && isAtLatestMove;
   const isChoosingDeadStones =
     canMove && (dueMove === "dead-stone-proposal" || isAnsweringProposal);
   const moveNumber = moves.length + 1;
@@ -113,9 +117,10 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
 
   const chosenDead = isChoosingDeadStones ? deadStoneChoice.chosen : [];
   const markedDead =
-    dueMove === "answer"
-      ? [...stonesAwaitingAnswer(engine, game), ...chosenDead]
+    engine.dueMove(shownGame) === "answer"
+      ? [...stonesAwaitingAnswer(engine, shownGame), ...chosenDead]
       : chosenDead;
+  const shownScore = isAtLatestMove ? score : undefined;
 
   function controls() {
     if (gameEnd) {
@@ -126,6 +131,11 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
           opponent={opponent}
         />
       );
+    }
+    if (!isAtLatestMove) {
+      return isMyTurn ? (
+        <p className="text-muted">Go to the latest Move to make yours.</p>
+      ) : undefined;
     }
     if (dueMove === "dead-stone-proposal") {
       return isMyTurn ? (
@@ -198,12 +208,12 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
       board={
         <>
           <Board
-            game={game}
-            stones={engine.stonesOnBoard(game)}
-            score={score}
+            game={shownGame}
+            stones={engine.stonesOnBoard(shownGame)}
+            score={shownScore}
             colorToPlace={canMove && !dueMove ? myColor : undefined}
             markedDead={markedDead}
-            removedDead={removedDeadStones(engine, game, score)}
+            removedDead={removedDeadStones(engine, shownGame, shownScore)}
             onChoose={choose}
           />
           {notice && <Message>{notice}</Message>}
@@ -211,10 +221,11 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
       }
       controls={
         <div className="flex flex-col gap-5">
+          <ReplayControls replay={replay} />
           {score && <ScoreTable score={score} />}
           {controls()}
           <CaptureCounts
-            captures={engine.captures(game)}
+            captures={engine.captures(shownGame)}
             myColor={myColor}
             opponent={opponent}
           />
