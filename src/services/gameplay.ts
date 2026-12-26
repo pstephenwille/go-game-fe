@@ -138,6 +138,23 @@ export interface Gameplay {
   connect(gameId: string, onMove: (move: Move) => void): Promise<Connection>;
 }
 
+/**
+ * A browser can leave a connection open long after the device goes offline,
+ * so waiting only for it to close would hide that no Moves can arrive.
+ */
+function whenClosedOrOffline(socket: WebSocket): Promise<void> {
+  return new Promise((resolve) => {
+    const stopListening = new AbortController();
+    const finish = () => {
+      stopListening.abort();
+      resolve();
+    };
+    const { signal } = stopListening;
+    socket.addEventListener("close", finish, { signal });
+    window.addEventListener("offline", finish, { signal });
+  });
+}
+
 export function createGameplay(
   send: SendRequest,
   websocketUrl: string,
@@ -199,9 +216,7 @@ export function createGameplay(
       socket.addEventListener("message", ({ data }) => {
         onMove(moveIn(JSON.parse(data)));
       });
-      const closed = new Promise<void>((resolve) => {
-        socket.addEventListener("close", () => resolve());
-      });
+      const closed = whenClosedOrOffline(socket);
       await new Promise<void>((resolve, reject) => {
         socket.addEventListener("open", () => resolve());
         socket.addEventListener("close", () =>
