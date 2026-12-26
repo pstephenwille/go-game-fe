@@ -1,6 +1,7 @@
 import { Amplify } from "aws-amplify";
 import { signOut } from "aws-amplify/auth";
 import { Hub } from "aws-amplify/utils";
+import { flushSync } from "react-dom";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -37,6 +38,13 @@ function storeSignIn(): void {
     fakeToken({ playerId, email }),
   );
   localStorage.setItem(`${prefix}.someone.refreshToken`, "refresh-token");
+}
+
+/** Updates the page before returning, so a test can tell that nothing changed. */
+function failToRefreshSignIn(error: DOMException): void {
+  flushSync(() =>
+    Hub.dispatch("auth", { event: "tokenRefresh_failure", data: { error } }),
+  );
 }
 
 async function expectAccount(text: string): Promise<void> {
@@ -90,8 +98,7 @@ test("a Player whose sign-in has expired becomes a visitor", async () => {
   await render(<ShowAccount />);
   await expectAccount(`player ${playerId} ${email}`);
 
-  const error = new DOMException("Expired", "NotAuthorizedException");
-  Hub.dispatch("auth", { event: "tokenRefresh_failure", data: { error } });
+  failToRefreshSignIn(new DOMException("Expired", "NotAuthorizedException"));
 
   await expectAccount("visitor");
 });
@@ -101,8 +108,7 @@ test("a Player who loses their connection stays signed in", async () => {
   await render(<ShowAccount />);
   await expectAccount(`player ${playerId} ${email}`);
 
-  const error = new DOMException("Offline", "NetworkError");
-  Hub.dispatch("auth", { event: "tokenRefresh_failure", data: { error } });
+  failToRefreshSignIn(new DOMException("Offline", "NetworkError"));
 
   await expectAccount(`player ${playerId} ${email}`);
 });
