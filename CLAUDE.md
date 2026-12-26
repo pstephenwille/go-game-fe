@@ -13,6 +13,8 @@ The website where people sign up, challenge a friend and play Go. A React app bu
 
 - Lint and typecheck: `pnpm check`
 - Test: `pnpm test`
+- Mutation check: runs only on GitHub, on each pull request, because it breaks the changed files in place. It tries at most 40 small breaks in the lines you changed in `src/` and `public/`, for at most 5 minutes, and blocks the merge if the tests miss one. For each one it lists, add a test, or an exception with its reason to `mutation-testing.json` if the break makes no difference (go-game-org-ai ADR 0004). It can miss a gap, so passing doesn't mean that every line is tested.
+- Unfinished work: a skipped test, or a function marked `Unfinished: <url>`, may merge only with the full URL of an open issue in a block comment directly above it. To check before pushing, run `node ../go-game-org-ai/mutation-checks/src/check-unfinished-work-cli.ts`.
 - Run locally against the `dev` services: `scripts/use-dev-services.sh` once, then `pnpm dev`
 - Deploy: merging to `master` deploys the shared `dev` stage to https://go.swille.site, then runs the two-player test.
 - Two-player test: `e2e/` plays a Game on the deployed site in two browsers. It runs after every deploy here, in `go-game-players` and in `go-game-gameplay`, and once a month. To try a local copy of the site, run `pnpm build && pnpm vite preview`, then `SITE_URL=http://localhost:4173 pnpm test` in `e2e`.
