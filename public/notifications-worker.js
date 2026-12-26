@@ -1,6 +1,7 @@
 const UNNAMED_OPPONENT = "Your friend";
 
 function describeNotification({ reason, opponentPlayerName }) {
+  if (!reason) return "Something happened in your Game";
   const opponent = opponentPlayerName ?? UNNAMED_OPPONENT;
   const againstOpponent = opponentPlayerName
     ? ` against ${opponentPlayerName}`
