@@ -24,7 +24,7 @@ async function findTabsWith(gameId) {
     type: "window",
     includeUncontrolled: true,
   });
-  return tabs.filter(({ url }) => new URL(url).pathname === gamePath(gameId));
+  return tabs.filter(({ url }) => gamePath(gameId) === new URL(url).pathname);
 }
 
 async function notifyPlayer(notification) {
