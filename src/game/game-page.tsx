@@ -51,10 +51,12 @@ export function GamePage() {
   }
   if (!game || !engine) return <Message>Loading…</Message>;
   return (
-    <>
-      <PlayGame game={game} engine={engine} follower={follower} />
-      {isReconnecting && <Message>Reconnecting…</Message>}
-    </>
+    <PlayGame
+      game={game}
+      engine={engine}
+      follower={follower}
+      isReconnecting={isReconnecting}
+    />
   );
 }
 
@@ -62,9 +64,10 @@ interface PlayGameProps {
   game: GameRecord;
   engine: Engine;
   follower: GameFollower;
+  isReconnecting: boolean;
 }
 
-function PlayGame({ game, engine, follower }: PlayGameProps) {
+function PlayGame({ game, engine, follower, isReconnecting }: PlayGameProps) {
   const { playerId, gameplay } = useServices();
   const opponent = useOpponent(game);
   const [notice, setNotice] = useState<string>();
@@ -209,6 +212,7 @@ function PlayGame({ game, engine, follower }: PlayGameProps) {
           <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">
             <span role="status">{describeGame(game, standing, opponent)}</span>
           </h1>
+          {isReconnecting && <Message>Reconnecting…</Message>}
         </>
       }
       board={

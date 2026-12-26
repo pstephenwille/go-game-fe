@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { point, shadeAt, touch } from "./support/board.ts";
 import { FakeServices, problem } from "./support/fake-services.ts";
 import { openPage } from "./support/open-page.tsx";
+import { usePhoneScreen } from "./support/screens.ts";
 
 const gameId = crypto.randomUUID();
 
@@ -572,6 +573,18 @@ describe("In a real Game", () => {
       await expect
         .element(page.getByText(RECONNECTING))
         .not.toBeInTheDocument();
+    });
+
+    test("a Player on a phone sees that the page is reconnecting without scrolling", async () => {
+      await usePhoneScreen();
+      setGame();
+      await openAsWhite();
+      await expectText(OPPONENTS_TURN);
+
+      services.acceptsConnections = false;
+      goOffline();
+
+      await expect.element(page.getByText(RECONNECTING)).toBeInViewport();
     });
   });
 
