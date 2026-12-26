@@ -25,6 +25,7 @@ export default mergeConfig(
     },
     test: {
       include: ["test/**/*.test.tsx"],
+      testTimeout: 5_000,
       unstubGlobals: true,
       setupFiles: ["test/support/setup.ts"],
       browser: {
