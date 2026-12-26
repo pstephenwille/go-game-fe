@@ -550,6 +550,31 @@ describe("In a real Game", () => {
     await expect.element(page.getByText(RECONNECTING)).not.toBeInTheDocument();
   });
 
+  describe("When a Player's device goes offline, and the browser doesn't close the connection to the Game", () => {
+    const goOffline = () => window.dispatchEvent(new Event("offline"));
+    const comeBackOnline = () => window.dispatchEvent(new Event("online"));
+
+    afterEach(comeBackOnline);
+
+    test("the page says it is reconnecting, and shows the Opponent's Stone once the device is back online", async () => {
+      setGame();
+      await openAsWhite();
+      await expectText(OPPONENTS_TURN);
+
+      services.acceptsConnections = false;
+      goOffline();
+      await expectText(RECONNECTING);
+      setGame(first);
+      services.acceptsConnections = true;
+      comeBackOnline();
+
+      await expect.element(point(5, 5, "black stone")).toBeVisible();
+      await expect
+        .element(page.getByText(RECONNECTING))
+        .not.toBeInTheDocument();
+    });
+  });
+
   test("a Stone placed while the page opens appears", async () => {
     setGame();
     const reply = services.hold(readGame);
