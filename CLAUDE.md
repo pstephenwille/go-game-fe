@@ -13,6 +13,7 @@ The website where people sign up, challenge a friend and play Go. A React app bu
 
 - Lint and typecheck: `pnpm check`
 - Test: `pnpm test`
+- Text for Help: `help-text/` turns the tests in `test/` and `e2e/` into plain English, which each deploy uploads for Help to learn the site from (go-game-domain ADR 0016). To read it, run `node help-text/write-help-text-cli.ts <folder>`. To test only that, run `pnpm test:help-text`.
 - Mutation check: runs only on GitHub, on each pull request, because it breaks the changed files in place. It tries at most 40 small breaks in the lines you changed in `src/` and `public/`, for at most 5 minutes, and blocks the merge if the tests miss one. For each one it lists, add a test, or an exception with its reason to `mutation-testing.json` if the break makes no difference (go-game-org-ai ADR 0004). It can miss a gap, so passing doesn't mean that every line is tested.
 - Unfinished work: a skipped test, or a function marked `Unfinished: <url>`, may merge only with the full URL of an open issue in a block comment directly above it. To check before pushing, run `node ../go-game-org-ai/mutation-checks/src/check-unfinished-work-cli.ts`.
 - Run locally against the `dev` services: `scripts/use-dev-services.sh` once, then `pnpm dev`

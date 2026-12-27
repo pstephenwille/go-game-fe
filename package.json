@@ -9,8 +9,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "check": "biome check . && tsc && tsc -p tsconfig.infra.json",
-    "test": "vitest run"
+    "check": "biome check . && tsc && tsc -p tsconfig.infra.json && tsc -p tsconfig.help-text.json",
+    "test": "vitest run && pnpm test:help-text",
+    "test:help-text": "vitest run --config vitest.help-text.config.ts"
   },
   "dependencies": {
     "@aws-amplify/ui-react": "6.15.8",
@@ -25,6 +26,8 @@
     "tailwindcss": "4.3.5"
   },
   "devDependencies": {
+    "@babel/parser": "8.1.9",
+    "@babel/types": "8.1.8",
     "@biomejs/biome": "2.6.10",
     "@pstephenwille/go-game-domain": "0.23.2",
     "@pstephenwille/go-game-help-bot": "0.4.0",
