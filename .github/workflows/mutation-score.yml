@@ -1,0 +1,102 @@
+name: Mutation score
+
+on:
+  workflow_run:
+    workflows: [Deploy]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      every-mutant:
+        description: Try every mutant again, on ten machines
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency: mutation-score
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      needs-every-part: ${{ steps.measure.outputs.needs-every-part }}
+      commit: ${{ steps.measure.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com
+          scope: "@pstephenwille"
+      - run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: pnpm playwright install --only-shell chromium
+      - id: measure
+        uses: pstephenwille/go-game-org-ai/actions/measure-browser-mutation-score@v0.13.0
+        with:
+          stage: changes
+          every-mutant: ${{ inputs.every-mutant || false }}
+
+  part:
+    needs: changes
+    if: needs.changes.outputs.needs-every-part == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      matrix:
+        part: [1/10, 2/10, 3/10, 4/10, 5/10, 6/10, 7/10, 8/10, 9/10, 10/10]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.changes.outputs.commit }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com
+          scope: "@pstephenwille"
+      - run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: pnpm playwright install --only-shell chromium
+      - uses: pstephenwille/go-game-org-ai/actions/measure-browser-mutation-score@v0.13.0
+        with:
+          stage: part
+          part: ${{ matrix.part }}
+
+  combine:
+    needs: [changes, part]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.changes.outputs.commit }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pstephenwille/go-game-org-ai/actions/measure-browser-mutation-score@v0.13.0
+        with:
+          stage: combine
+
+  publish:
+    needs: [changes, combine]
+    if: ${{ !cancelled() && (needs.combine.result == 'success' || (needs.changes.result == 'success' && needs.changes.outputs.needs-every-part == 'false')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: pstephenwille/go-game-org-ai/actions/publish-mutation-score@v0.13.0
