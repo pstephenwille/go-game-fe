@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ES2024"], "types": ["node"] },
+  "include": ["help-text"],
+  "exclude": []
+}
