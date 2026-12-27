@@ -28,7 +28,7 @@ jobs:
       - name: Install SST types for the infrastructure typecheck
         run: pnpm sst install --stage dev
       - run: pnpm check
-      - uses: pstephenwille/go-game-org-ai/actions/check-unfinished-work@v0.11.1
+      - uses: pstephenwille/go-game-org-ai/actions/check-unfinished-work@v0.11.2
       - run: pnpm playwright install --only-shell chromium
       - run: pnpm test
       - name: Typecheck the two-player test
@@ -54,4 +54,4 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: pnpm playwright install --only-shell chromium
-      - uses: pstephenwille/go-game-org-ai/actions/check-changed-mutants@v0.11.1
+      - uses: pstephenwille/go-game-org-ai/actions/check-changed-mutants@v0.11.2
