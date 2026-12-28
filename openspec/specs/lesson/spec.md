@@ -30,6 +30,11 @@ The lesson SHALL be open to everyone, with or without an account. It SHALL show 
 - **WHEN** the learner chooses any other Point
 - **THEN** no Stone is placed, they are told why, and they can try again
 
+#### Scenario: Rules engine doesn't load
+
+- **WHEN** the rules engine can't be loaded
+- **THEN** the lesson says "The lesson didn't load. Reload the page."
+
 ### Requirement: Lead people to the lesson
 
 The landing page, and the page where a friend accepts a Challenge, SHALL link to the lesson.

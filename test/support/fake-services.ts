@@ -51,6 +51,7 @@ export class FakeServices {
   readonly requests: ReceivedRequest[] = [];
   readonly connections: FakeConnection[] = [];
   acceptsConnections = true;
+  private isEngineBroken = false;
   /** Lets the site send what a Player mistyped, which breaks the contract. */
   allowBadRequests = false;
   private readonly answers = new Map<string, Answer>([
@@ -79,9 +80,12 @@ export class FakeServices {
       "fetch",
       (input: RequestInfo | URL, options?: RequestInit) => {
         const request = new Request(input, options);
-        return new URL(request.url).origin === location.origin
-          ? realFetch(request)
-          : this.respond(request);
+        if (new URL(request.url).origin !== location.origin) {
+          return this.respond(request);
+        }
+        return this.isEngineBroken && request.url.includes(".wasm")
+          ? Promise.reject(new TypeError("Failed to fetch"))
+          : realFetch(request);
       },
     );
   }
@@ -93,6 +97,11 @@ export class FakeServices {
   /** Makes a request fail, as when the service can't be reached. */
   breakRequest(request: string): void {
     this.answers.delete(request);
+  }
+
+  /** Makes loading the rules engine fail, unless an earlier test in the same file loaded it. */
+  breakEngine(): void {
+    this.isEngineBroken = true;
   }
 
   /** Delays the answer to each new connection until the returned function is called. */

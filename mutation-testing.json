@@ -96,6 +96,126 @@
       "line": "if (candidates.length === 0 || engine.dueMove(game) !== \"answer\") return [];",
       "mutation": "replace [] with [\"Stryker was here\"]",
       "reason": "The text is no Point, so the Board marks nothing."
+    },
+    {
+      "file": "src/game/game-page.tsx",
+      "line": "const { gameId } = useParams({ from: \"/players-only/games/$gameId\" });",
+      "mutation": "replace { from: \"/players-only/games/$gameId\" } with {}",
+      "reason": "This page is shown only at that address, so it reads the same id either way."
+    },
+    {
+      "file": "src/game/move-problems.ts",
+      "line": "\"point-off-board\": \"That Point is not on the Board.\",",
+      "mutation": "replace \"That Point is not on the Board.\" with \"\"",
+      "reason": "The Board has only its own Points to choose from."
+    },
+    {
+      "file": "src/game/move-problems.ts",
+      "line": "\"game-ended\": \"The Game has ended.\",",
+      "mutation": "replace \"The Game has ended.\" with \"\"",
+      "reason": "The page never makes this Move, or sends this answer, when it isn't allowed, so nobody sees this text."
+    },
+    {
+      "file": "src/game/move-problems.ts",
+      "line": "\"You both passed, so propose the Dead Stones first.\",",
+      "mutation": "replace \"You both passed, so propose the Dead Stones first.\" with \"\"",
+      "reason": "The page never makes this Move, or sends this answer, when it isn't allowed, so nobody sees this text."
+    },
+    {
+      "file": "src/game/move-problems.ts",
+      "line": "\"answer-due\": \"Accept or dispute the marked Stones first.\",",
+      "mutation": "replace \"Accept or dispute the marked Stones first.\" with \"\"",
+      "reason": "The page never makes this Move, or sends this answer, when it isn't allowed, so nobody sees this text."
+    },
+    {
+      "file": "src/game/move-problems.ts",
+      "line": "\"Dead Stones are proposed only after you both pass.\",",
+      "mutation": "replace \"Dead Stones are proposed only after you both pass.\" with \"\"",
+      "reason": "The page never makes this Move, or sends this answer, when it isn't allowed, so nobody sees this text."
+    },
+    {
+      "file": "src/game/move-problems.ts",
+      "line": "\"no-candidates-to-answer\": \"There are no marked Stones to answer.\",",
+      "mutation": "replace \"There are no marked Stones to answer.\" with \"\"",
+      "reason": "The page never makes this Move, or sends this answer, when it isn't allowed, so nobody sees this text."
+    },
+    {
+      "file": "src/game/move-problems.ts",
+      "line": "\"candidates-not-allowed\": \"Only White marks Stones dead while accepting.\",",
+      "mutation": "replace \"Only White marks Stones dead while accepting.\" with \"\"",
+      "reason": "The page never makes this Move, or sends this answer, when it isn't allowed, so nobody sees this text."
+    },
+    {
+      "file": "src/game/use-engine.ts",
+      "line": "queryKey: [\"engine\"],",
+      "mutation": "replace \"engine\" with \"\"",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/game/use-engine.ts",
+      "line": "queryKey: [\"engine\"],",
+      "mutation": "replace [\"engine\"] with []",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/game/use-game.ts",
+      "line": "const LOADING: GameView = { isReconnecting: false };",
+      "mutation": "replace { isReconnecting: false } with {}",
+      "reason": "Without a Game, the page says that it is loading either way."
+    },
+    {
+      "file": "src/game/use-game.ts",
+      "line": "const LOADING: GameView = { isReconnecting: false };",
+      "mutation": "replace false with true",
+      "reason": "Without a Game, the page says that it is loading either way."
+    },
+    {
+      "file": "src/game/use-held-arrow-keys.ts",
+      "line": "}, []);",
+      "mutation": "replace [] with [\"Stryker was here\"]",
+      "reason": "The text never changes, so the keys are still set up only once."
+    },
+    {
+      "file": "src/game/use-rematch.ts",
+      "line": "millisecondsSinceGameEnd < OFFER_EXPECTED_MILLISECONDS",
+      "mutation": "replace millisecondsSinceGameEnd < OFFER_EXPECTED_MILLISECONDS with millisecondsSinceGameEnd <= OFFER_EXPECTED_MILLISECONDS",
+      "reason": "It differs for one millisecond."
+    },
+    {
+      "file": "src/game/use-rematch.ts",
+      "line": "const queryKey = [\"rematch\", endedGameId];",
+      "mutation": "replace \"rematch\" with \"\"",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/game/use-rematch.ts",
+      "line": "onError: () => queryClient.invalidateQueries({ queryKey }),",
+      "mutation": "replace { queryKey } with {}",
+      "reason": "It reads the rest of the page again too, which shows the same."
+    },
+    {
+      "file": "src/game/use-rematch.ts",
+      "line": "void navigate({ to: \"/games/$gameId\", params: { gameId } }),",
+      "mutation": "replace \"/games/$gameId\" with \"\"",
+      "reason": "An empty address means the page the Player is on, which is already a Game's page."
+    },
+    {
+      "file": "src/game/use-rematch.ts",
+      "line": "[navigate],",
+      "mutation": "replace [navigate] with []",
+      "reason": "The router never replaces this function."
+    },
+    {
+      "file": "src/game/use-rematch.ts",
+      "line": "\"challenge-already-accepted\",",
+      "mutation": "replace \"challenge-already-accepted\" with \"\"",
+      "reason": "By the time the error would show, the page has gone to the new Game."
+    },
+    {
+      "file": "src/game/write-sgf.ts",
+      "line": "if (gameEnd?.reason === \"resignation\") {",
+      "mutation": "replace gameEnd?.reason with gameEnd.reason",
+      "reason": "Only an ended Game can be downloaded."
     }
   ]
 }

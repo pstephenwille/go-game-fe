@@ -5,8 +5,8 @@ import { useAccount } from "../accounts/account.ts";
 import { ChallengeButton } from "../challenges/challenge-button.tsx";
 import { Board } from "../game/board.tsx";
 import { BoardLayout } from "../game/board-layout.tsx";
-import { removedDeadStones } from "../game/removed-dead-stones.ts";
 import { ScoreTable } from "../game/score-table.tsx";
+import { stonesBeforeScoring } from "../game/stones-before-scoring.ts";
 import { useEngine } from "../game/use-engine.ts";
 import { Message } from "../message.tsx";
 import { describePractice } from "./describe-practice.ts";
@@ -71,7 +71,7 @@ function Welcome({ engine }: { engine: Engine }) {
             score={score}
             colorToPlace={isPlaying ? engine.colorToMove(record) : undefined}
             markedDead={markedDead}
-            removedDead={removedDeadStones(engine, record, score)}
+            stonesBeforeScoring={stonesBeforeScoring(engine, record, score)}
             onChoose={choose}
           />
           {notice && <Message>{notice}</Message>}

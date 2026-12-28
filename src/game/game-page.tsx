@@ -15,10 +15,10 @@ import type { GameFollower, Refusal } from "./game-follower.ts";
 import { MoveButtons } from "./move-buttons.tsx";
 import { MOVE_PROBLEMS } from "./move-problems.ts";
 import { RematchControls } from "./rematch-controls.tsx";
-import { removedDeadStones } from "./removed-dead-stones.ts";
 import { ReplayControls } from "./replay-controls.tsx";
 import { ScoreTable } from "./score-table.tsx";
 import { readStanding } from "./standing.ts";
+import { stonesBeforeScoring } from "./stones-before-scoring.ts";
 import {
   stonesAwaitingAnswer,
   useDeadStoneChoice,
@@ -82,8 +82,7 @@ function PlayGame({ game, engine, follower, isReconnecting }: PlayGameProps) {
   const { shownGame, isAtLatestMove } = replay;
 
   const { makeMove, isSending } = useMakeMove(follower);
-  const isAnsweringProposal =
-    dueMove === "answer" && moves.at(-1)?.type === "dead-stone-proposal";
+  const isAnsweringProposal = moves.at(-1)?.type === "dead-stone-proposal";
   const deadStoneChoice = useDeadStoneChoice(
     engine,
     game,
@@ -223,7 +222,11 @@ function PlayGame({ game, engine, follower, isReconnecting }: PlayGameProps) {
             score={shownScore}
             colorToPlace={canMove && !dueMove ? myColor : undefined}
             markedDead={markedDead}
-            removedDead={removedDeadStones(engine, shownGame, shownScore)}
+            stonesBeforeScoring={stonesBeforeScoring(
+              engine,
+              shownGame,
+              shownScore,
+            )}
             onChoose={choose}
           />
           {notice && <Message>{notice}</Message>}

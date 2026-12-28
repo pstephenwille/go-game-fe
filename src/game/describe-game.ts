@@ -20,7 +20,7 @@ export function describeGame(
       ? "You both passed. Choose the White Stones you think are dead."
       : `You both passed. It's ${opponent.name}'s turn to propose the Dead Stones.`;
   }
-  if (dueMove === "answer" && lastMove?.type === "acceptance") {
+  if (lastMove?.type === "acceptance") {
     return isMyTurn
       ? `${opponent.nameAtStart} accepted, and marked Black Stones dead. It's your turn to accept or dispute.`
       : `You accepted, and marked Black Stones dead. It's ${opponent.name}'s turn to accept or dispute.`;

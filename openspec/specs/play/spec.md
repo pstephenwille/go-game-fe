@@ -30,6 +30,11 @@ A Game's page SHALL show its Board, every Stone on it, the Player's own Color an
 - **WHEN** anyone else opens the Game, or no such Game exists
 - **THEN** they are told so, and no Board is shown
 
+#### Scenario: Rules engine doesn't load
+
+- **WHEN** the rules engine can't be loaded
+- **THEN** the page says "The Game didn't load. Reload the page."
+
 ### Requirement: Place a Stone
 
 A Player SHALL be able to place a Stone on an empty Point on their turn. The page SHALL check the Placement with the rules engine before sending it.
@@ -272,14 +277,28 @@ A Player SHALL be able to pass on their turn, without confirming.
 - **WHEN** Gameplay rejects a Pass
 - **THEN** the page tells the Player and shows the Game as Gameplay has it
 
-### Requirement: Remind Players to capture dead Stones
+### Requirement: Say what follows when both pass
 
-While a Game goes on, the page SHALL show next to Pass: "Before you pass, capture any Stones that can't survive. Every Stone left on the Board counts."
+While a Player can pass, the page SHALL show below Pass what happens when both do.
 
-#### Scenario: Game in progress
+#### Scenario: No Dispute yet
 
-- **WHEN** a Player opens a Game that has not ended
-- **THEN** they see the reminder
+- **WHEN** a Player opens a Game that has not ended and has no Dispute
+- **THEN** they see "When you both pass, Black proposes which White Stones are dead."
+
+#### Scenario: After a Dispute
+
+- **WHEN** a Player opens a Game that has not ended and has a Dispute
+- **THEN** they see "After the Dispute, every Stone left on the Board counts when you both pass."
+
+### Requirement: Explain a proposal or answer that isn't accepted
+
+A Dead Stone Proposal, an Acceptance or a Dispute that Gameplay rejects SHALL be explained.
+
+#### Scenario: Rejected
+
+- **WHEN** Gameplay rejects one of them
+- **THEN** the page tells the Player which was not accepted, and they can send it again
 
 ### Requirement: Resign
 
@@ -316,7 +335,17 @@ Once a Game has ended, the page SHALL say so, and SHALL let neither Player make 
 
 #### Scenario: Both Players passed
 
-- **WHEN** Black passes and then White passes
+- **WHEN** Black passes and then White passes, and there has been no Dispute
+- **THEN** the Game goes on, and Black is asked for a Dead Stone Proposal
+
+#### Scenario: Dead Stones agreed
+
+- **WHEN** an Acceptance leaves no marked Stones to answer
+- **THEN** both are told who won
+
+#### Scenario: Both Players passed after a Dispute
+
+- **WHEN** Black passes and then White passes after a Dispute
 - **THEN** both are told who won
 
 #### Scenario: Black passes last
@@ -327,7 +356,7 @@ Once a Game has ended, the page SHALL say so, and SHALL let neither Player make 
 #### Scenario: No more Moves
 
 - **WHEN** a Game has ended
-- **THEN** choosing a Point sends nothing, no Stone is previewed, and the buttons and the reminder are gone
+- **THEN** choosing a Point sends nothing, no Stone is previewed, and the buttons and the text below them are gone
 
 #### Scenario: Reloading
 
@@ -499,6 +528,16 @@ The Game page SHALL let each Player step through the Moves already made, during 
 - **WHEN** a Player holds the left or right arrow key
 - **THEN** the Moves step by quickly at a steady rate, until the key is released or there are no more Moves that way
 
+#### Scenario: Pressing the other arrow key
+
+- **WHEN** a Player holds one arrow key and presses the other
+- **THEN** the Moves step by the other way
+
+#### Scenario: Alt, Ctrl, Cmd or Shift held too
+
+- **WHEN** a Player presses an arrow key while holding Alt, Ctrl, Cmd or Shift
+- **THEN** the Move shown does not change
+
 #### Scenario: Typing
 
 - **WHEN** a Player presses an arrow key while typing
@@ -530,7 +569,7 @@ An ended Game's page SHALL let both Players download the Game as an SGF file, wh
 
 #### Scenario: Player without a name
 
-- **WHEN** a Player has no Player Name
+- **WHEN** a Player has no Player Name, or it cannot be read
 - **THEN** the file leaves that name out
 
 #### Scenario: Game in progress
