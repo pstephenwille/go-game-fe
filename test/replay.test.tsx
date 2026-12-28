@@ -241,6 +241,15 @@ describe("Replay on a Game's page, while the Game is in progress", () => {
     await expectText("White passed.");
   });
 
+  it("says only which Move is shown when that Move placed a Stone", async () => {
+    setGame(...gameWithACapture);
+    await openPage(gamePath, alanPlaysWhite);
+    const moveNumber = page.getByText("Move 3 of 3", { exact: true });
+    await expect.element(moveNumber).toBeVisible();
+
+    expect(moveNumber.element().parentElement?.textContent).toBe("Move 3 of 3");
+  });
+
   it("isn't offered before the first Move", async () => {
     setGame();
     await openPage(gamePath, adaPlaysBlack);
@@ -432,8 +441,8 @@ describe("Holding an arrow key on a Game's page", () => {
     madeAt: MADE_AT,
   }));
 
-  function holdDown(key: string): void {
-    window.dispatchEvent(new KeyboardEvent("keydown", { key }));
+  function holdDown(key: string, modifiers: KeyboardEventInit = {}): void {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key, ...modifiers }));
   }
 
   function release(key: string): void {
@@ -511,6 +520,45 @@ describe("Holding an arrow key on a Game's page", () => {
     vi.useRealTimers();
 
     await expectText("Move 29 of 30");
+  });
+
+  it.each<[string, KeyboardEventInit]>([
+    ["Alt", { altKey: true }],
+    ["Ctrl", { ctrlKey: true }],
+    ["Cmd", { metaKey: true }],
+    ["Shift", { shiftKey: true }],
+  ])(
+    "doesn't step while %s is held too, since the browser has its own use for that",
+    async (_name, modifiers) => {
+      holdDown("ArrowLeft", modifiers);
+      release("ArrowLeft");
+      holdDown("ArrowLeft");
+      release("ArrowLeft");
+      vi.useRealTimers();
+
+      await expectText("Move 29 of 30");
+    },
+  );
+
+  it("changes direction when the Player presses the other arrow key before releasing the first", async () => {
+    holdDown("ArrowLeft");
+    vi.advanceTimersByTime(HOLD_DELAY + 9 * STEP_INTERVAL);
+    holdDown("ArrowRight");
+    vi.advanceTimersByTime(HOLD_DELAY + 4 * STEP_INTERVAL);
+    vi.useRealTimers();
+
+    await expectText("Move 25 of 30");
+    release("ArrowRight");
+  });
+
+  it("goes on when another key is released", async () => {
+    holdDown("ArrowLeft");
+    release("ArrowRight");
+    vi.advanceTimersByTime(HOLD_DELAY + 9 * STEP_INTERVAL);
+    vi.useRealTimers();
+
+    await expectText("Move 20 of 30");
+    release("ArrowLeft");
   });
 
   it("stops at the first Move", async () => {

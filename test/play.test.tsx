@@ -519,6 +519,35 @@ describe("In a real Game", () => {
     expect(services.received(placeStone)).toHaveLength(1);
   });
 
+  test("two clicks on a Point, faster than the page can redraw, send one Placement", async () => {
+    setGame();
+    services.answer(placeStone, { status: 201, body: first });
+    await openAsBlack();
+    await expectText(YOUR_TURN);
+    const chosenPoint = point(5, 5, "empty").element() as HTMLElement;
+
+    chosenPoint.click();
+    chosenPoint.click();
+
+    await expect.element(point(5, 5, "black stone")).toBeVisible();
+    expect(services.received(placeStone)).toHaveLength(1);
+  });
+
+  test("a Player can place another Stone once their Opponent has answered the first, without reloading", async () => {
+    setGame();
+    services.answer(placeStone, { status: 201, body: first });
+    await openAsBlack();
+    await point(5, 5, "empty").click();
+    await expectText(OPPONENTS_TURN);
+    announce(second);
+    await expectText(YOUR_TURN);
+    services.answer(placeStone, { status: 201, body: placement(3, 7, 5) });
+
+    await point(7, 5, "empty").click();
+
+    await expect.element(point(7, 5, "black stone")).toBeVisible();
+  });
+
   test("a Stone can be placed with the keyboard alone", async () => {
     setGame();
     services.answer(placeStone, {
@@ -1123,8 +1152,24 @@ describe("In a real Game", () => {
     await expect.element(point(5, 5, "black stone")).toBeVisible();
   });
 
-  test("Players are told that a Dead Stone Proposal follows when both pass", async () => {
+  test("the message that a Pass was not accepted goes away once the Player passes again", async () => {
     setGame();
+    services.answer(passes, problem(409, "stale-move-number"));
+    await openAsBlack();
+    await passButton().click();
+    await expectText("Your Pass was not accepted.");
+    services.answer(passes, { status: 201, body: pass(1) });
+
+    await passButton().click();
+
+    await expectText("You passed. It's your friend's turn.");
+    await expect
+      .element(page.getByText("Your Pass was not accepted."))
+      .not.toBeInTheDocument();
+  });
+
+  test("Players are told that a Dead Stone Proposal follows when both pass", async () => {
+    setGame(first);
 
     await openAsWhite();
 
@@ -1174,6 +1219,19 @@ describe("In a real Game", () => {
 
     await resignButton().click();
     await confirmation().getByRole("button", { name: "Keep playing" }).click();
+
+    await expect.element(confirmation()).not.toBeInTheDocument();
+    await expectText(YOUR_TURN);
+    expect(services.received(resignations)).toEqual([]);
+  });
+
+  test("pressing Escape when asked to confirm a Resignation goes back to the Game, and nothing is sent", async () => {
+    setGame();
+    await openAsBlack();
+    await resignButton().click();
+    await expect.element(confirmation()).toBeVisible();
+
+    await userEvent.keyboard("{Escape}");
 
     await expect.element(confirmation()).not.toBeInTheDocument();
     await expectText(YOUR_TURN);
@@ -1341,6 +1399,25 @@ describe("In a real Game", () => {
     expect(await shadeOfMarkAt(whitePoint)).toBe("white");
   });
 
+  test("a Game that ended without Dead Stones doesn't mention any", async () => {
+    setGame(...endedGame);
+
+    await openAsBlack();
+
+    await expect.element(page.getByRole("table")).toBeVisible();
+    await expect
+      .element(page.getByText(/Dead Stones? (was|were) removed/))
+      .not.toBeInTheDocument();
+  });
+
+  test("a Game that ended with one Dead Stone says that it was removed", async () => {
+    setGame(...threeWhiteStrings, proposal(9, [9, 9]), acceptance(10));
+
+    await openAsBlack();
+
+    await expectText("1 Dead Stone was removed.");
+  });
+
   test("no Point is marked once a Player has resigned", async () => {
     setGame(...passedGame.slice(0, 4), resignation(5));
 
@@ -1489,6 +1566,27 @@ describe("In a real Game", () => {
 
     await expectText("Only your Opponent's Stones can be marked dead.");
     expect(markedDead().elements()).toHaveLength(0);
+  });
+
+  test("Black cannot choose an empty Point as a Candidate, and is told why", async () => {
+    setGame(...proposalDue);
+    await openAsBlack();
+
+    await point(5, 5, "empty").click();
+
+    await expectText("There is no Stone on that Point.");
+    expect(markedDead().elements()).toHaveLength(0);
+  });
+
+  test("a rejected Dead Stone Proposal is explained, and Black can propose again", async () => {
+    setGame(...proposalDue);
+    services.answer(proposals, problem(409, "stale-move-number"));
+    await openAsBlack();
+
+    await proposeButton().click();
+
+    await expectText("Your Dead Stone Proposal was not accepted.");
+    await expect.element(proposeButton()).toBeEnabled();
   });
 
   test("Propose Dead Stones sends Black's Candidates to White", async () => {
@@ -1664,6 +1762,37 @@ describe("In a real Game", () => {
         expect(markedDead().elements()).toHaveLength(2);
       });
 
+      test("comes with an explanation that White may mark Black Stones too, and of what each choice does", async () => {
+        setGame(...whiteGroupProposed);
+
+        await openAsWhite();
+
+        await expectText(
+          /You may also mark Black Stones you think are dead.*If you dispute, the Game goes on/,
+        );
+      });
+
+      test.each([
+        {
+          answer: "Acceptance",
+          request: acceptances,
+          answerButton: acceptButton,
+        },
+        { answer: "Dispute", request: disputes, answerButton: disputeButton },
+      ])(
+        "is explained when Gameplay rejects the $answer, and White can answer again",
+        async ({ answer, request, answerButton }) => {
+          setGame(...whiteGroupProposed);
+          services.answer(request, problem(409, "stale-move-number"));
+          await openAsWhite();
+
+          await answerButton().click();
+
+          await expectText(`Your ${answer} was not accepted.`);
+          await expect.element(answerButton()).toBeEnabled();
+        },
+      );
+
       test("can clear a Black Stone it marked", async () => {
         setGame(...whiteGroupProposed);
         await openAsWhite();
@@ -1730,6 +1859,19 @@ describe("In a real Game", () => {
         );
         expect(markedDead().elements()).toHaveLength(3);
         await expect.element(markedStone(1, 2, "black")).toBeVisible();
+      });
+
+      test("comes with an explanation of what each choice does, and no offer to mark more Stones", async () => {
+        setGame(...whiteMarkedBlack);
+
+        await openAsBlack();
+
+        await expectText(
+          /If you accept, every marked Stone is removed.*If you dispute, none are removed and you play next/,
+        );
+        await expect
+          .element(page.getByText(/You may also mark/))
+          .not.toBeInTheDocument();
       });
 
       test("can accept them, which ends the Game with all of them removed", async () => {

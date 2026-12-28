@@ -54,6 +54,11 @@ A visitor SHALL be able to make both sides' Moves on the practice Board, under t
 - **WHEN** a visitor touches an empty Point
 - **THEN** a Stone is previewed, and touching the same Point again places it
 
+#### Scenario: Rules engine doesn't load
+
+- **WHEN** the rules engine can't be loaded
+- **THEN** the landing page says "The Board didn't load. Reload the page."
+
 ### Requirement: Start over
 
 A visitor SHALL be able to clear the practice Board.

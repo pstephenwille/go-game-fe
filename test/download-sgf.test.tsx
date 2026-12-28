@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
-import { FakeServices } from "./support/fake-services.ts";
+import { FakeServices, problem } from "./support/fake-services.ts";
 import { openPage } from "./support/open-page.tsx";
 
 const gameId = crypto.randomUUID();
@@ -71,7 +71,11 @@ function setPlayer(playerId: string, playerName?: string): void {
 
 const downloadButton = () => page.getByRole("button", { name: "Download SGF" });
 
-async function download(): Promise<{ fileName: string; content: string }> {
+async function download(): Promise<{
+  fileName: string;
+  content: string;
+  mediaType: string;
+}> {
   const createUrl = vi.spyOn(URL, "createObjectURL");
   let fileName = "";
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
@@ -82,7 +86,7 @@ async function download(): Promise<{ fileName: string; content: string }> {
   await downloadButton().click();
   const file = createUrl.mock.calls[0]?.[0] as Blob;
   vi.restoreAllMocks();
-  return { fileName, content: await file.text() };
+  return { fileName, content: await file.text(), mediaType: file.type };
 }
 
 beforeEach(() => {
@@ -104,9 +108,10 @@ describe("Download SGF on an ended Game's page", () => {
       .element(page.getByText("Alan.Turing won by 7.5 points."))
       .toBeVisible();
 
-    const { fileName, content } = await download();
+    const { fileName, content, mediaType } = await download();
 
     expect(fileName).toBe("go-game-2026-12-22.sgf");
+    expect(mediaType).toBe("application/x-go-sgf");
     expect(content).toBe(
       [
         "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]RU[AGA]DT[2026-12-22]RE[W+7.5]PB[Ada.Lovelace]PW[Alan.Turing]",
@@ -198,6 +203,40 @@ describe("Download SGF on an ended Game's page", () => {
 
     expect(content).toContain("PB[Ada.Lovelace]");
     expect(content).not.toContain("PW");
+  });
+
+  it.each([
+    ["Black", adaPlaysBlack, "PW[Alan.Turing]", "PB"],
+    ["White", alanPlaysWhite, "PB[Ada.Lovelace]", "PW"],
+  ])(
+    "leaves out %s's name when it can't be read",
+    async (_color, unreadPlayerId, otherName, leftOutProperty) => {
+      services.answer(
+        `GET /players/${unreadPlayerId}`,
+        problem(401, "unauthenticated"),
+      );
+      setGame([["black", "resignation"]]);
+      await openPage(gamePath, adaPlaysBlack);
+
+      const { content } = await download();
+
+      expect(content).toContain(otherName);
+      expect(content).not.toContain(leftOutProperty);
+    },
+  );
+
+  it("can't be pressed until both Player Names have been read", async () => {
+    const letNameArrive = services.hold(`GET /players/${alanPlaysWhite}`);
+    setGame([["black", "resignation"]]);
+    await openPage(gamePath, alanPlaysWhite);
+    await expect
+      .element(page.getByText("You play White against Ada.Lovelace."))
+      .toBeVisible();
+    await expect.element(downloadButton()).toBeDisabled();
+
+    letNameArrive();
+
+    await expect.element(downloadButton()).toBeEnabled();
   });
 
   it("saves the whole Game while the Player looks at an earlier Move", async () => {

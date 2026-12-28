@@ -57,7 +57,7 @@ export function writeSgf(
     playerNames.black && `PB[${playerNames.black}]`,
     playerNames.white && `PW[${playerNames.white}]`,
   ];
-  const root = `;${properties.filter(Boolean).join("")}`;
+  const root = `;${properties.join("")}`;
   const moves = game.moves.flatMap((move) => writeMove(move) ?? []);
   return `(${[root, ...moves].join("\n")})\n`;
 }
