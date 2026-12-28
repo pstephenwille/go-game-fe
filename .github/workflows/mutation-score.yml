@@ -39,7 +39,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: pnpm playwright install --only-shell chromium
       - id: measure
-        uses: pstephenwille/go-game-org-ai/actions/measure-browser-mutation-score@v0.13.2
+        uses: pstephenwille/go-game-org-ai/actions/measure-browser-mutation-score@v0.14.1
         with:
           stage: changes
           every-mutant: ${{ inputs.every-mutant || false }}
@@ -69,7 +69,7 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: pnpm playwright install --only-shell chromium
-      - uses: pstephenwille/go-game-org-ai/actions/measure-browser-mutation-score@v0.13.2
+      - uses: pstephenwille/go-game-org-ai/actions/measure-browser-mutation-score@v0.14.1
         with:
           stage: part
           part: ${{ matrix.part }}
@@ -87,7 +87,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - uses: pstephenwille/go-game-org-ai/actions/measure-browser-mutation-score@v0.13.2
+      - uses: pstephenwille/go-game-org-ai/actions/measure-browser-mutation-score@v0.14.1
         with:
           stage: combine
 
@@ -99,4 +99,4 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: pstephenwille/go-game-org-ai/actions/publish-mutation-score@v0.13.2
+      - uses: pstephenwille/go-game-org-ai/actions/publish-mutation-score@v0.14.1
