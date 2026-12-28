@@ -59,15 +59,17 @@ export class FakeServices {
     ["GET /rematches", { status: 200, body: { rematches: [] } }],
   ]);
   private readonly held = new Map<string, Promise<void>>();
+  private connectionsAnswered = Promise.resolve();
 
   constructor() {
     const connections = this.connections;
     const acceptsConnections = () => this.acceptsConnections;
+    const answered = () => this.connectionsAnswered;
     vi.stubGlobal(
       "WebSocket",
       class extends FakeConnection {
         constructor(url: string) {
-          super(url, acceptsConnections());
+          super(url, acceptsConnections(), answered());
           connections.push(this);
         }
       },
@@ -86,6 +88,18 @@ export class FakeServices {
 
   answer(request: string, { status, body }: Answer): void {
     this.answers.set(request, { status, body });
+  }
+
+  /** Makes a request fail, as when the service can't be reached. */
+  breakRequest(request: string): void {
+    this.answers.delete(request);
+  }
+
+  /** Delays the answer to each new connection until the returned function is called. */
+  holdConnections(): () => void {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    this.connectionsAnswered = promise;
+    return resolve;
   }
 
   /** Delays the reply to a request until the returned function is called. */

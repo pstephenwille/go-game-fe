@@ -165,6 +165,29 @@ describe("After a Game between Ada and Grace ends", () => {
   });
 });
 
+describe("When Ada goes to the new Game while the ended one is still being read", () => {
+  it("the ended Game doesn't appear on the new Game's page", async () => {
+    services.answer(offerRematch, { status: 200, body: acceptedByGrace });
+    const opened = await openPage(endedGamePath, adaId);
+    await expect.element(button("Rematch")).toBeVisible();
+    const readEndedGame = `GET ${endedGamePath}`;
+    const reply = services.hold(readEndedGame);
+    services.dropConnections();
+    await expect
+      .poll(() => services.received(readEndedGame).length)
+      .toBeGreaterThan(1);
+
+    await button("Rematch").click();
+    await expect.poll(() => opened.path()).toBe(newGamePath);
+    await expect.element(button("Resign")).toBeVisible();
+    reply();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    await expect.element(button("Resign")).toBeVisible();
+    await expect.element(button("Rematch")).not.toBeInTheDocument();
+  });
+});
+
 describe("While Ada waits for Grace to answer a Rematch", () => {
   beforeEach(() => setLatestRematch(offerFromAda));
 

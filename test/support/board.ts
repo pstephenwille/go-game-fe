@@ -23,14 +23,44 @@ const WOOD_WARMTH = 60;
 const DARKEST_WHITE_STONE = 180;
 const LIGHTEST_BLACK_STONE = 90;
 /** Off center, clear of the lines, the last-placed mark and the Stone's highlight. */
-const SAMPLE_ACROSS = 0.62;
-const SAMPLE_DOWN = 0.66;
+const OFF_CENTER = { across: 0.62, down: 0.66 };
+/** Where a mark on a Stone or an empty Point is. */
+const CENTER = { across: 0.5, down: 0.5 };
+/** A line that ends this close to the edge of its Point reaches it. */
+const LINE_END_TOLERANCE_PIXELS = 1;
 
 /**
  * Reads the color drawn at a Point, which its label cannot vouch for: a Stone
  * could be labeled correctly yet drawn invisible or in the wrong Color.
  */
-export async function shadeAt(locator: Locator): Promise<Shade> {
+export function shadeAt(locator: Locator): Promise<Shade> {
+  return readShade(locator, OFF_CENTER);
+}
+
+export function shadeOfMarkAt(locator: Locator): Promise<Shade> {
+  return readShade(locator, CENTER);
+}
+
+/** Which neighbors the Board's lines lead to from a Point. */
+export function directionsOfLines(locator: Locator) {
+  const element = locator.element();
+  const edges = element.getBoundingClientRect();
+  const lines = [...element.querySelectorAll("line")].map((line) =>
+    line.getBoundingClientRect(),
+  );
+  const reach = LINE_END_TOLERANCE_PIXELS;
+  return {
+    left: lines.some(({ left }) => left <= edges.left + reach),
+    right: lines.some(({ right }) => right >= edges.right - reach),
+    up: lines.some(({ top }) => top <= edges.top + reach),
+    down: lines.some(({ bottom }) => bottom >= edges.bottom - reach),
+  };
+}
+
+async function readShade(
+  locator: Locator,
+  { across, down }: { across: number; down: number },
+): Promise<Shade> {
   const base64 = await page.screenshot({ element: locator, save: false });
   const image = new Image();
   image.src = `data:image/png;base64,${base64}`;
@@ -42,8 +72,8 @@ export async function shadeAt(locator: Locator): Promise<Shade> {
   if (!context) throw new Error("The test browser cannot read pixels");
   context.drawImage(image, 0, 0);
   const [red, green, blue] = context.getImageData(
-    Math.floor(image.width * SAMPLE_ACROSS),
-    Math.floor(image.height * SAMPLE_DOWN),
+    Math.floor(image.width * across),
+    Math.floor(image.height * down),
     1,
     1,
   ).data;
