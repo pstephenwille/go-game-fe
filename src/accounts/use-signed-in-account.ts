@@ -7,12 +7,23 @@ import { identityToken, readSignedInPlayer } from "./identity.ts";
 
 const NETWORK_ERROR = "NetworkError";
 
-export function useSignedInAccount(settings: Settings): Account {
+interface SignedInAccount {
+  account: Account;
+  /** Whether the browser has a sign-in that could not be read, such as while offline. */
+  hasFailed: boolean;
+}
+
+export function useSignedInAccount(settings: Settings): SignedInAccount {
   const [account, setAccount] = useState<Account>({ status: "loading" });
-  const [failure, setFailure] = useState<unknown>();
+  const [hasFailed, setHasFailed] = useState(false);
 
   useEffect(() => {
     const becomeVisitor = () => setAccount({ status: "visitor" });
+
+    function reportFailure(error: unknown): void {
+      console.error(error);
+      setHasFailed(true);
+    }
 
     async function readAccount(): Promise<void> {
       const player = await readSignedInPlayer();
@@ -22,17 +33,16 @@ export function useSignedInAccount(settings: Settings): Account {
     }
 
     const stopListening = Hub.listen("auth", ({ payload }) => {
-      if (payload.event === "signedIn") readAccount().catch(setFailure);
+      if (payload.event === "signedIn") readAccount().catch(reportFailure);
       if (payload.event === "signedOut") becomeVisitor();
       if (payload.event === "tokenRefresh_failure") {
         const isOffline = payload.data.error?.name === NETWORK_ERROR;
         if (!isOffline) becomeVisitor();
       }
     });
-    readAccount().catch(setFailure);
+    readAccount().catch(reportFailure);
     return stopListening;
   }, [settings]);
 
-  if (failure) throw failure;
-  return account;
+  return { account, hasFailed };
 }

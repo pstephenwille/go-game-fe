@@ -21,6 +21,7 @@ export const FAKE_SETTINGS: Settings = {
   notificationPublicKey: "test-key",
 };
 
+const JSON_MEDIA_TYPE = "application/json";
 const NO_CONTENT = 204;
 const FIRST_ERROR_STATUS = 400;
 /** What the services send for every refusal, as the contracts say. */
@@ -59,6 +60,7 @@ export class FakeServices {
     ["GET /challenges", { status: 200, body: { challenges: [] } }],
     ["GET /rematches", { status: 200, body: { rematches: [] } }],
   ]);
+  private readonly unexplainedAnswers = new Map<string, Response>();
   private readonly held = new Map<string, Promise<void>>();
   private connectionsAnswered = Promise.resolve();
 
@@ -92,6 +94,16 @@ export class FakeServices {
 
   answer(request: string, { status, body }: Answer): void {
     this.answers.set(request, { status, body });
+  }
+
+  /** Answers a request the way something in front of a service does, such as a firewall, without a problem the site can read. */
+  answerWithoutProblem(request: string, status: number, mediaType?: string) {
+    const page = new TextEncoder().encode("<h1>Request blocked</h1>");
+    const headers = mediaType ? { "content-type": mediaType } : undefined;
+    this.unexplainedAnswers.set(
+      request,
+      new Response(page, { status, headers }),
+    );
   }
 
   /** Makes a request fail, as when the service can't be reached. */
@@ -142,6 +154,10 @@ export class FakeServices {
     const name = `${request.method} ${pathname}`;
     const text = await request.text();
     const requestBody = text ? JSON.parse(text) : undefined;
+    const requestMediaType = request.headers.get("content-type");
+    if (text && requestMediaType !== JSON_MEDIA_TYPE) {
+      throw new Error(`${name} was sent as ${requestMediaType}, not as JSON`);
+    }
     if (!this.allowBadRequests) {
       assertRequest(service, request.method, pathname, requestBody);
     }
@@ -153,6 +169,8 @@ export class FakeServices {
       browserId: request.headers.get("help-browser-id"),
     });
 
+    const unexplainedAnswer = this.unexplainedAnswers.get(name);
+    if (unexplainedAnswer) return unexplainedAnswer.clone();
     const answer = this.answers.get(name);
     if (!answer) throw new Error(`No answer was set for ${name}`);
     const { status, body } = answer;
@@ -160,7 +178,7 @@ export class FakeServices {
     await this.held.get(name);
     if (status === NO_CONTENT) return new Response(null, { status });
     const mediaType =
-      status >= FIRST_ERROR_STATUS ? PROBLEM_MEDIA_TYPE : "application/json";
+      status >= FIRST_ERROR_STATUS ? PROBLEM_MEDIA_TYPE : JSON_MEDIA_TYPE;
     return new Response(JSON.stringify(body), {
       status,
       headers: { "content-type": mediaType },

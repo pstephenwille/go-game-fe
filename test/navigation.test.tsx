@@ -61,6 +61,12 @@ describe("on a computer", () => {
   });
 });
 
+test("an address that leads nowhere says that there is no such page", async () => {
+  await openPageAs(VISITOR, "/somewhere");
+
+  await expect.element(page.getByText("There is no such page.")).toBeVisible();
+});
+
 test("a visitor is offered Sign in instead of Profile and Sign out", async () => {
   await useComputerScreen();
   const app = await openPageAs(VISITOR, "/somewhere");

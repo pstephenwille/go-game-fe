@@ -44,6 +44,20 @@ Every page except the landing page SHALL ask a signed-out visitor to sign in, an
 - **WHEN** a visitor is asked to sign in and chooses Home instead
 - **THEN** they see the landing page
 
+### Requirement: Say when a sign-in can't be read
+
+The site SHALL say when it can't tell who someone is, instead of showing an empty page.
+
+#### Scenario: Offline when a sign-in is due for renewal
+
+- **WHEN** someone who signed in earlier opens the site, and their sign-in can't be renewed because the connection is lost
+- **THEN** they are told "The site didn't load. Reload the page."
+
+#### Scenario: Connection lost with the site open
+
+- **WHEN** a Player loses their connection while the site is open
+- **THEN** they stay signed in
+
 ### Requirement: Sign out
 
 A Player SHALL be able to sign out from any page.

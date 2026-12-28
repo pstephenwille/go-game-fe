@@ -216,6 +216,72 @@
       "line": "if (gameEnd?.reason === \"resignation\") {",
       "mutation": "replace gameEnd?.reason with gameEnd.reason",
       "reason": "Only an ended Game can be downloaded."
+    },
+    {
+      "file": "src/accounts/account.ts",
+      "line": "export const AccountContext = createContext<Account>({ status: \"loading\" });",
+      "mutation": "replace { status: \"loading\" } with {}",
+      "reason": "The site always says who is signed in, so this is never read."
+    },
+    {
+      "file": "src/accounts/account.ts",
+      "line": "export const AccountContext = createContext<Account>({ status: \"loading\" });",
+      "mutation": "replace \"loading\" with \"\"",
+      "reason": "The site always says who is signed in, so this is never read."
+    },
+    {
+      "file": "src/accounts/use-signed-in-account.ts",
+      "line": "if (payload.event === \"tokenRefresh_failure\") {",
+      "mutation": "replace payload.event === \"tokenRefresh_failure\" with true",
+      "reason": "The library's other events come while someone is already a visitor, or carry nothing to read."
+    },
+    {
+      "file": "src/accounts/use-signed-in-account.ts",
+      "line": "const isOffline = payload.data.error?.name === NETWORK_ERROR;",
+      "mutation": "replace payload.data.error?.name with payload.data.error.name",
+      "reason": "The library always sends the error with this event."
+    },
+    {
+      "file": "src/accounts/use-signed-in-account.ts",
+      "line": "}, [settings]);",
+      "mutation": "replace [settings] with []",
+      "reason": "The settings never change while the site is open."
+    },
+    {
+      "file": "src/pages.tsx",
+      "line": "if (account.status === \"player\") {",
+      "mutation": "replace account.status === \"player\" with true",
+      "reason": "Only a Player is offered Sign out."
+    },
+    {
+      "file": "src/pages.tsx",
+      "line": "context: { signOut: () => undefined },",
+      "mutation": "replace { signOut: () => undefined } with {}",
+      "reason": "Pages always replaces it before anything is shown."
+    },
+    {
+      "file": "src/services/help.ts",
+      "line": "const BROWSER_ID_KEY = \"help-browser-id\";",
+      "mutation": "replace \"help-browser-id\" with \"\"",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/services/request.ts",
+      "line": "const mediaType = response.headers.get(\"content-type\")?.split(\";\")[0] ?? \"\";",
+      "mutation": "replace \"\" with \"Stryker was here!\"",
+      "reason": "Neither text is the type of a problem."
+    },
+    {
+      "file": "src/services/request.ts",
+      "line": "if (mediaType !== PROBLEM_MEDIA_TYPE) return \"unknown\";",
+      "mutation": "replace \"unknown\" with \"\"",
+      "reason": "Nothing acts on this code, only on the ones a service sends."
+    },
+    {
+      "file": "src/services/request.ts",
+      "line": "return code ?? \"unknown\";",
+      "mutation": "replace \"unknown\" with \"\"",
+      "reason": "Nothing acts on this code, only on the ones a service sends."
     }
   ]
 }

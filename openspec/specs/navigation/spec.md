@@ -45,6 +45,29 @@ Every page SHALL offer a menu: for a signed-in Player, Home, Your Games, Help Bo
 - **WHEN** a Player opens the menu on a narrow screen and presses Escape
 - **THEN** it closes, and the Menu button has focus
 
+### Requirement: Say when an address leads nowhere
+
+The site SHALL say so when no page has the address someone opened.
+
+#### Scenario: Unknown address
+
+- **WHEN** someone opens an address that no page has
+- **THEN** they are told "There is no such page."
+
+### Requirement: Try again when something can't be fetched
+
+The site SHALL try three more times to fetch what a page shows before it says that it didn't load, unless the service refuses.
+
+#### Scenario: Service not reached
+
+- **WHEN** a service can't be reached, or has an error of its own
+- **THEN** the site tries three more times, waiting longer each time, and then says that it didn't load
+
+#### Scenario: Service refuses
+
+- **WHEN** a service refuses the request
+- **THEN** the site says so at once, without trying again
+
 ### Requirement: Fit the screen
 
 Every page SHALL fit a phone-sized screen without scrolling sideways.

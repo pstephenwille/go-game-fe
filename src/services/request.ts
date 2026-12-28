@@ -24,7 +24,7 @@ export function retryUnlessRefused(
   return !(failure instanceof ServiceProblem) && failureCount < NETWORK_RETRIES;
 }
 
-async function readProblemCode(response: Response): Promise<string> {
+export async function readProblemCode(response: Response): Promise<string> {
   const mediaType = response.headers.get("content-type")?.split(";")[0] ?? "";
   if (mediaType !== PROBLEM_MEDIA_TYPE) return "unknown";
   const { code }: { code?: string } = await response.json();
