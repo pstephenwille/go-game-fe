@@ -82,12 +82,6 @@
     {
       "file": "src/game/use-dead-stone-choice.ts",
       "line": "\"candidates\" in move ? (move.candidates ?? []) : [],",
-      "mutation": "replace \"candidates\" in move with true",
-      "reason": "A Move without candidates adds none either way."
-    },
-    {
-      "file": "src/game/use-dead-stone-choice.ts",
-      "line": "\"candidates\" in move ? (move.candidates ?? []) : [],",
       "mutation": "replace [] with [\"Stryker was here\"]",
       "reason": "A Move that has the field always has a list in it."
     },
