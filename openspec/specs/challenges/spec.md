@@ -15,6 +15,16 @@ A Player SHALL be able to create a Challenge and get a link to send to a friend.
 - **WHEN** a Player challenges a friend
 - **THEN** they see a link to that Challenge, and that it is waiting for the friend
 
+#### Scenario: Copying the link by hand
+
+- **WHEN** the Player clicks the box with the link
+- **THEN** the whole link is selected
+
+#### Scenario: Going back
+
+- **WHEN** the Player sees the link and chooses the browser's Back button
+- **THEN** they see the page they were on before "Challenge a friend", not the form
+
 #### Scenario: Friend accepts
 
 - **WHEN** the friend accepts while the Player is waiting
@@ -33,6 +43,21 @@ A Player SHALL be able to accept a Challenge by opening its link.
 
 - **WHEN** a Player opens another Player's link and accepts
 - **THEN** they are taken to the Game
+
+#### Scenario: Going back
+
+- **WHEN** a Player accepts a Challenge and chooses the browser's Back button in the Game
+- **THEN** they see the page they were on before the Challenge
+
+#### Scenario: Acceptance fails
+
+- **WHEN** accepting fails for any other reason than those below
+- **THEN** they are told "That didn't work. Try again."
+
+#### Scenario: Challenge does not load
+
+- **WHEN** a Challenge cannot be read for any other reason than those below
+- **THEN** they are told "The Challenge didn't load. Reload the page."
 
 #### Scenario: Already taken
 

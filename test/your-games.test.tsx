@@ -368,3 +368,14 @@ describe("Game History on Your Games", () => {
     await expect.poll(() => app.path()).toBe(`/games/${game.gameId}`);
   });
 });
+
+test("while the Games are still loading, the page says so, and not that they didn't load", async () => {
+  const letThemLoad = services.hold("GET /games");
+  await openPage("/games", playerId);
+
+  await expect.element(page.getByText("Loading…")).toBeVisible();
+  await expect.element(page.getByText(/didn't load/)).not.toBeInTheDocument();
+  letThemLoad();
+
+  await expect.element(page.getByText("Loading…")).not.toBeInTheDocument();
+});

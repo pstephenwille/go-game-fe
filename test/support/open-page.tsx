@@ -10,6 +10,8 @@ import { FAKE_SETTINGS } from "./fake-services.ts";
 interface OpenedPage {
   path(): string;
   goBack(): void;
+  /** Opens another address in the same tab, as choosing a link in a message does. */
+  visit(path: string): void;
   signOut: Mock<() => void>;
   become(account: Account): Promise<void>;
 }
@@ -50,6 +52,7 @@ export async function openPageAs(
   return {
     path: () => router.state.location.pathname,
     goBack: () => router.history.back(),
+    visit: (visited) => router.history.push(visited),
     signOut,
     become: (current) => rerender(pagesFor(current)),
   };

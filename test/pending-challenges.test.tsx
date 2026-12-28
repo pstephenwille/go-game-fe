@@ -184,3 +184,14 @@ test("a cancel that fails keeps the Pending Challenge and says to try again", as
     .toBeVisible();
   await expect.element(pendingChallenges().first()).toBeVisible();
 });
+
+test("while the Pending Challenges are still loading, the page says so, and not that they didn't load", async () => {
+  const letThemLoad = services.hold("GET /challenges");
+  await openPage("/games", playerId);
+
+  await expect.element(page.getByText("Loading…")).toBeVisible();
+  await expect.element(page.getByText(/didn't load/)).not.toBeInTheDocument();
+  letThemLoad();
+
+  await expect.element(page.getByText("Loading…")).not.toBeInTheDocument();
+});

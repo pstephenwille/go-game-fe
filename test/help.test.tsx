@@ -105,6 +105,15 @@ describe("A visitor on a computer opens Help from the menu", () => {
     await expect.element(askButton()).toBeDisabled();
   });
 
+  test("can't ask a question of only spaces", async () => {
+    await openPageAs(VISITOR, "/");
+
+    await helpButton().click();
+    await questionBox().fill("   ");
+
+    await expect.element(askButton()).toBeDisabled();
+  });
+
   test(`can't type a question longer than ${LONGEST_QUESTION} characters`, async () => {
     await openPageAs(VISITOR, "/");
 
@@ -148,6 +157,36 @@ describe("The Help Bot's reply has several sentences", () => {
       await shownReply("1. Open Your Games.\n2. Press Cancel."),
     ).toHaveProperty("innerText", "1. Open Your Games.\n2. Press Cancel.");
   });
+
+  test.each([
+    [
+      "one space after the number of a step that is indented",
+      "Do this:\n  1. Open Your Games.",
+      "Do this:\n  1. Open Your Games.",
+    ],
+    [
+      "one space after the number of a step from 10 up",
+      "10. Open Your Games.",
+      "10. Open Your Games.",
+    ],
+    [
+      "two spaces after a sentence that ends with a number",
+      "The limit is 20. Ask again tomorrow.",
+      "The limit is 20.  Ask again tomorrow.",
+    ],
+    [
+      "two spaces before a sentence that starts with a quotation mark",
+      'It says so. "Your turn" is in the title.',
+      'It says so.  "Your turn" is in the title.',
+    ],
+    [
+      "two spaces between sentences that came with three",
+      "Open Your Games.   Press Cancel.",
+      "Open Your Games.  Press Cancel.",
+    ],
+  ])("shows %s", async (_rule, reply, shown) => {
+    expect(await shownReply(reply)).toHaveProperty("innerText", shown);
+  });
 });
 
 describe("A visitor types a question to Help and presses Enter", () => {
@@ -162,6 +201,29 @@ describe("A visitor types a question to Help and presses Enter", () => {
     expect(
       services.received(askQuestion).map((request) => request.body),
     ).toEqual([{ question: QUESTION }]);
+  });
+
+  test("adds no new line to the question", async () => {
+    services.hold(askQuestion);
+    await openPageAs(VISITOR, "/");
+    await helpButton().click();
+    await questionBox().fill(QUESTION);
+
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => services.received(askQuestion)).toHaveLength(1);
+
+    await expect.element(questionBox()).toHaveValue(QUESTION);
+  });
+
+  test("asks nothing before Enter is pressed", async () => {
+    await openPageAs(VISITOR, "/");
+    await helpButton().click();
+    await questionBox().click();
+
+    await userEvent.keyboard("Komi");
+
+    await expect.element(questionBox()).toHaveValue("Komi");
+    expect(services.received(askQuestion)).toHaveLength(0);
   });
 
   test("with Shift held down, starts a new line instead of asking", async () => {

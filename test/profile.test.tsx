@@ -86,6 +86,17 @@ test("a Player cannot overwrite a name that did not load", async () => {
   await expect.element(nameBox()).not.toBeInTheDocument();
 });
 
+test("a profile that is still loading says so", async () => {
+  setPlayerName("Ada.Lovelace");
+  const letPlayerBeRead = services.hold(readPlayer);
+  await openPage("/profile", playerId);
+
+  await expectText("Loading…");
+  letPlayerBeRead();
+
+  await expect.element(nameBox()).toHaveValue("Ada.Lovelace");
+});
+
 test("a Player saves a name", async () => {
   setPlayerName();
   services.answer(choosePlayerName, {

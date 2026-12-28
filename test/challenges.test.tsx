@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import {
   CHALLENGE_CREATED_AT,
@@ -13,6 +13,7 @@ const challengePath = `/challenges/${challengeId}`;
 const gamePath = `/games/${gameId}`;
 const readChallenge = `GET ${challengePath}`;
 const acceptChallenge = `POST ${challengePath}/acceptance`;
+const ONE_MINUTE_MILLISECONDS = 60_000;
 const creator = crypto.randomUUID();
 const friend = crypto.randomUUID();
 const pendingBody = {
@@ -182,6 +183,109 @@ test("a Player is told when a Challenge is taken", async () => {
     .toBeVisible();
 });
 
+const failureMessage = () => page.getByText("That didn't work. Try again.");
+
+test("only an Acceptance that fails says to try again", async () => {
+  services.answer(readChallenge, friendsPending);
+  services.answer(acceptChallenge, problem(401, "unauthenticated"));
+  await openPage(challengePath);
+  const acceptButton = page.getByRole("button", { name: "Accept" });
+  await expect.element(acceptButton).toBeVisible();
+  await expect.element(failureMessage()).not.toBeInTheDocument();
+
+  await acceptButton.click();
+
+  await expect.element(failureMessage()).toBeVisible();
+  await expect.element(acceptButton).toBeEnabled();
+});
+
+test("clicking the box with the link selects the whole link, ready to copy", async () => {
+  services.answer(readChallenge, pending);
+  await openPage(challengePath, creator);
+  const linkBox = page.getByLabelText("Link for your friend");
+
+  await linkBox.click();
+
+  const { selectionStart, selectionEnd, value } =
+    linkBox.element() as HTMLInputElement;
+  expect(value.slice(selectionStart ?? 0, selectionEnd ?? 0)).toBe(
+    location.origin + challengePath,
+  );
+});
+
+describe("The browser's Back button", () => {
+  test("goes from a new Challenge's link to the page before the form, not to the form", async () => {
+    services.answer("POST /challenges", { ...pending, status: 201 });
+    services.answer(readChallenge, pending);
+    const app = await openPage("/games", creator);
+    await page.getByRole("button", { name: "Challenge a friend" }).click();
+    await page.getByRole("button", { name: "Create Challenge" }).click();
+    await expect.poll(() => app.path()).toBe(challengePath);
+
+    app.goBack();
+
+    await expect.poll(() => app.path()).toBe("/games");
+  });
+
+  test("goes from a Game to the page before the Challenge that was accepted, not to the Challenge", async () => {
+    services.answer(readChallenge, friendsPending);
+    services.answer(acceptChallenge, accepted);
+    const app = await openPage("/games", creator);
+    app.visit(challengePath);
+    await page.getByRole("button", { name: "Accept" }).click();
+    await expect.poll(() => app.path()).toBe(gamePath);
+
+    app.goBack();
+
+    await expect.poll(() => app.path()).toBe("/games");
+  });
+});
+
+describe("While a Challenge is still being read", () => {
+  test("its page says that it is loading", async () => {
+    services.answer(readChallenge, pending);
+    const letChallengeBeRead = services.hold(readChallenge);
+    await openPage(challengePath, creator);
+    await expect.poll(() => services.received(readChallenge)).toHaveLength(1);
+
+    await expect.element(page.getByText("Loading…")).toBeVisible();
+    letChallengeBeRead();
+
+    await expect
+      .element(page.getByLabelText("Link for your friend"))
+      .toBeVisible();
+  });
+
+  test("its page doesn't show the link of the Challenge that the Player looked at before", async () => {
+    const otherPath = `/challenges/${crypto.randomUUID()}`;
+    const readOther = `GET ${otherPath}`;
+    services.answer(readChallenge, pending);
+    services.answer(readOther, pending);
+    services.hold(readOther);
+    const app = await openPage(challengePath, creator);
+    await expect
+      .element(page.getByLabelText("Link for your friend"))
+      .toBeVisible();
+
+    app.visit(otherPath);
+
+    await expect.element(page.getByText("Loading…")).toBeVisible();
+    await expect
+      .element(page.getByLabelText("Link for your friend"))
+      .not.toBeInTheDocument();
+  });
+});
+
+test("a Challenge that can't be read says to reload the page", async () => {
+  services.answer(readChallenge, problem(401, "unauthenticated"));
+
+  await openPage(challengePath);
+
+  await expect
+    .element(page.getByText("The Challenge didn't load. Reload the page."))
+    .toBeVisible();
+});
+
 const NO_LONGER_ACTIVE = "This Challenge link is no longer active.";
 
 test("a link to a Challenge that is gone, or never was, is no longer active", async () => {
@@ -190,6 +294,21 @@ test("a link to a Challenge that is gone, or never was, is no longer active", as
   await openPage(challengePath);
 
   await expect.element(page.getByText(NO_LONGER_ACTIVE)).toBeVisible();
+});
+
+test("the page of a Challenge that is gone doesn't keep asking for it", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  services.answer(readChallenge, problem(404, "challenge-not-found"));
+  await openPage(challengePath);
+  await expect.element(page.getByText(NO_LONGER_ACTIVE)).toBeVisible();
+
+  vi.advanceTimersByTime(ONE_MINUTE_MILLISECONDS);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  expect(services.received(readChallenge)).toHaveLength(1);
 });
 
 test("after a Cancellation, pressing Accept says the link is no longer active", async () => {

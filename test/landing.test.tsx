@@ -127,6 +127,30 @@ describe("On the practice Board", () => {
     await expectText("Black passed. White's turn.");
   });
 
+  test("after White passes, the page says so and gives Black the turn", async () => {
+    await openLandingPage();
+    await point(5, 5, "empty").click();
+    await expectText("White's turn.");
+
+    await passButton().click();
+
+    await expectText("White passed. Black's turn.");
+  });
+
+  test("the reason why a Placement was refused goes away after a Pass", async () => {
+    await openLandingPage();
+    await point(5, 5, "empty").click();
+    await point(5, 5, "black stone").click();
+    await expectText("There is already a Stone on that Point.");
+
+    await passButton().click();
+
+    await expectText("White passed. Black's turn.");
+    await expect
+      .element(page.getByText("There is already a Stone on that Point."))
+      .not.toBeInTheDocument();
+  });
+
   test("once both sides pass, the dead White Stones are chosen and the Game is scored", async () => {
     await openLandingPage();
     await point(5, 5, "empty").click();
@@ -154,6 +178,9 @@ describe("On the practice Board", () => {
     expect(
       page.getByRole("button", { name: /white stone$/ }).query(),
     ).toBeNull();
+    await expect
+      .element(page.getByText("The Game has ended."))
+      .not.toBeInTheDocument();
     expect(services.requests).toEqual([]);
   });
 
@@ -168,6 +195,15 @@ describe("On the practice Board", () => {
     await point(5, 5, "black stone").click();
 
     await expectText("Only your Opponent's Stones can be marked dead.");
+
+    await page.getByRole("button", { name: "Score" }).click();
+
+    await expectText(/^Black won by/);
+    await expect
+      .element(
+        page.getByText("Only your Opponent's Stones can be marked dead."),
+      )
+      .not.toBeInTheDocument();
   });
 
   test("the Start over button clears the Board", async () => {
@@ -397,11 +433,16 @@ test("a Challenge that fails can be tried again", async () => {
     body: pending,
   });
   await openPage("/challenges/new", creator);
-  await page.getByRole("button", { name: "Create Challenge" }).click();
+  const createButton = page.getByRole("button", { name: "Create Challenge" });
+  await expect.element(createButton).toBeVisible();
+  await expect
+    .element(page.getByText("That didn't work. Try again."))
+    .not.toBeInTheDocument();
+  await createButton.click();
   await expectText("That didn't work. Try again.");
 
   services.answer("POST /challenges", { status: 201, body: pending });
-  await page.getByRole("button", { name: "Create Challenge" }).click();
+  await createButton.click();
 
   await expect
     .element(page.getByLabelText("Link for your friend"))

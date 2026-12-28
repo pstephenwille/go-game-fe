@@ -49,6 +49,11 @@ A visitor SHALL be able to make both sides' Moves on the practice Board, under t
 - **WHEN** a visitor passes for Black and then for White
 - **THEN** they see which Color won and by how much, the score table and the marked Points, and no more Stones can be placed
 
+#### Scenario: Choosing a Point after the end
+
+- **WHEN** the practice Game has been scored and a visitor chooses a Point
+- **THEN** nothing changes, and no message is shown
+
 #### Scenario: Touch
 
 - **WHEN** a visitor touches an empty Point
