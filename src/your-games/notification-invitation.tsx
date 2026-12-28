@@ -20,7 +20,7 @@ export function NotificationInvitation() {
   const [wasBlocked] = useState(
     () => notifications.areSupported() && notifications.areBlocked(),
   );
-  useSaveNotificationsAgain(areOn === true);
+  useSaveNotificationsAgain();
 
   function dismiss() {
     localStorage.setItem(DISMISSED_KEY, "yes");

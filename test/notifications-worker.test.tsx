@@ -35,13 +35,18 @@ let handlers: Map<string, Handler>;
 const showNotification = vi.fn();
 const openWindow = vi.fn();
 
+/** A browser leaves out tabs that were open before this script started, unless asked for them. */
+async function matchAll({ type = "", includeUncontrolled = false } = {}) {
+  return type === "window" && includeUncontrolled ? tabs : [];
+}
+
 /** Runs the script here, because the test browser delivers no Notifications. */
 async function startWorker(): Promise<void> {
   const script = await (await fetch("/notifications-worker.js")).text();
   const scope = {
     location,
     registration: { showNotification },
-    clients: { matchAll: async () => tabs, openWindow },
+    clients: { matchAll, openWindow },
     addEventListener: (type: string, handler: Handler) =>
       handlers.set(type, handler),
   };

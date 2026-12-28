@@ -53,7 +53,7 @@ export function useTurnOffNotifications() {
 }
 
 /** Repairs an address that Gameplay lost, or that another Player last used. */
-export function useSaveNotificationsAgain(areOn: boolean): void {
+export function useSaveNotificationsAgain(): void {
   const { notifications } = useServices();
   useQuery({
     queryKey: ["notifications-saved"],
@@ -61,7 +61,7 @@ export function useSaveNotificationsAgain(areOn: boolean): void {
       await notifications.saveAgain();
       return true;
     },
-    enabled: areOn,
+    enabled: notifications.areSupported(),
     retry: false,
   });
 }

@@ -26,9 +26,13 @@ export class FakePush {
     this.turnOn(),
   );
   readonly register = vi.fn(async (_url: string) => this.registration);
+  private answered = Promise.resolve();
   private readonly registration = {
     pushManager: {
-      getSubscription: async () => this.subscription,
+      getSubscription: async () => {
+        await this.answered;
+        return this.subscription;
+      },
       subscribe: this.subscribe,
     },
   };
@@ -46,6 +50,23 @@ export class FakePush {
       ready: Promise.resolve(this.registration),
       getRegistration: async () => this.registration,
     } as unknown as ServiceWorkerContainer);
+  }
+
+  /** Delays the browser's answer to whether Notifications are on until the returned function is called. */
+  holdAnswer(): () => void {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    this.answered = promise;
+    return resolve;
+  }
+
+  /** Delays turning Notifications on in the browser until the returned function is called. */
+  holdSubscribing(): () => void {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    this.subscribe.mockImplementationOnce(async () => {
+      await promise;
+      return this.turnOn();
+    });
+    return resolve;
   }
 
   /** Puts the browser in the state it is in after a Player turns Notifications on. */
