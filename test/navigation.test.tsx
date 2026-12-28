@@ -213,6 +213,30 @@ describe("on a phone", () => {
     expectNoSidewaysScroll();
   });
 
+  test.each([
+    [
+      "a Player",
+      player(),
+      ["Home", "Your Games", "Help Bot", "Profile", "Sign out"],
+    ],
+    ["a visitor", VISITOR, ["Home", "Help Bot", "Sign in"]],
+  ])(
+    "the menu offers %s only their own choices",
+    async (_name, account, choices) => {
+      await openPageAs(account, "/");
+
+      await menuButton().click();
+
+      await expect.element(page.getByRole("menu")).toBeVisible();
+      expect(
+        page
+          .getByRole("menuitem")
+          .elements()
+          .map((choice) => choice.textContent),
+      ).toEqual(choices);
+    },
+  );
+
   test("the choices are hidden until the menu is opened", async () => {
     await openPage(challengePath);
     await expect.element(menuButton()).toBeVisible();

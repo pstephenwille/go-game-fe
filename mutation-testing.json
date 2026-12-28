@@ -384,6 +384,108 @@
       "line": "localStorage.setItem(DISMISSED_KEY, \"yes\");",
       "mutation": "replace \"yes\" with \"\"",
       "reason": "Only whether a value is there matters."
+    },
+    {
+      "file": "src/challenges/challenge-page.tsx",
+      "line": "const { challengeId } = useParams({\nfrom: \"/players-only/challenges/$challengeId\",\n});",
+      "mutation": "replace {… with {}",
+      "reason": "This page is shown only at that address, so it reads the same id either way."
+    },
+    {
+      "file": "src/challenges/challenge-page.tsx",
+      "line": "queryKey: [\"challenge\", challengeId],",
+      "mutation": "replace \"challenge\" with \"\"",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/help/help-panel.tsx",
+      "line": "event.currentTarget.form?.requestSubmit();",
+      "mutation": "replace event.currentTarget.form?.requestSubmit with event.currentTarget.form.requestSubmit",
+      "reason": "The question box is always in a form."
+    },
+    {
+      "file": "src/landing/saved-practice.ts",
+      "line": "if (visitorsMoves === null || localStorage.getItem(key) !== null) return;",
+      "mutation": "replace visitorsMoves === null with false",
+      "reason": "Reading a Board that isn't there fails, which also leaves the Board empty."
+    },
+    {
+      "file": "src/landing/saved-practice.ts",
+      "line": "if (playerId) takeOverFromVisitor();",
+      "mutation": "replace playerId with true",
+      "reason": "A visitor's Board is already the visitors' Board, so there is nothing to take over."
+    },
+    {
+      "file": "src/landing/saved-practice.ts",
+      "line": "if (saved === null) return [];",
+      "mutation": "replace saved === null with false",
+      "reason": "Reading a Board that isn't there fails, which also leaves the Board empty."
+    },
+    {
+      "file": "src/landing/saved-practice.ts",
+      "line": "const VISITORS_KEY = \"practice-board:visitor\";",
+      "mutation": "replace \"practice-board:visitor\" with \"\"",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/landing/use-practice-board.ts",
+      "line": "markedDead: isChoosingDeadStones ? deadStoneChoice.chosen : [],",
+      "mutation": "replace [] with [\"Stryker was here\"]",
+      "reason": "The text is no Point, so it marks nothing."
+    },
+    {
+      "file": "src/profile/use-player.ts",
+      "line": "return [\"player\", playerId];",
+      "mutation": "replace \"player\" with \"\"",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/your-games/game-lists.tsx",
+      "line": "queryKey: [\"games\"],",
+      "mutation": "replace \"games\" with \"\"",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/your-games/game-lists.tsx",
+      "line": "queryKey: [\"games\"],",
+      "mutation": "replace [\"games\"] with []",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/your-games/pending-challenge-list.tsx",
+      "line": "const PENDING_CHALLENGES_KEY = [\"pending-challenges\"];",
+      "mutation": "replace \"pending-challenges\" with \"\"",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/your-games/pending-challenge-list.tsx",
+      "line": "const PENDING_CHALLENGES_KEY = [\"pending-challenges\"];",
+      "mutation": "replace [\"pending-challenges\"] with []",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/your-games/waiting-rematch-list.tsx",
+      "line": "queryKey: [\"waiting-rematches\"],",
+      "mutation": "replace \"waiting-rematches\" with \"\"",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/your-games/waiting-rematch-list.tsx",
+      "line": "queryKey: [\"waiting-rematches\"],",
+      "mutation": "replace [\"waiting-rematches\"] with []",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/your-games/pending-challenge-list.tsx",
+      "line": "listed?.filter((challenge) => challenge.challengeId !== challengeId),",
+      "mutation": "replace listed?.filter with listed.filter",
+      "reason": "A Challenge can be canceled only from a list that is there."
+    },
+    {
+      "file": "src/accounts/identity.ts",
+      "line": "if (!token) throw new Error(\"No one is signed in\");",
+      "mutation": "replace !token with false",
+      "reason": "Without a sign-in, using it on the next line fails too."
     }
   ]
 }

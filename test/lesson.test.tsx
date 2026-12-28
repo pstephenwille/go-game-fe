@@ -97,6 +97,15 @@ describe("The first step of the lesson, about Liberties", () => {
     await expectText("There is already a Stone on that Point.");
   });
 
+  it("leads to the next step, and doesn't offer Challenge a friend yet", async () => {
+    await openLesson();
+
+    await point(5, 4, "empty").click();
+
+    await expect.element(button("Next")).toBeVisible();
+    await expect.element(button("Challenge a friend")).not.toBeInTheDocument();
+  });
+
   it("places no second Stone after the right one", async () => {
     await openLesson();
     await point(5, 4, "empty").click();
@@ -139,6 +148,14 @@ describe("The third step of the lesson, about Strings", () => {
     await openLesson();
     await finishLibertiesStep();
     await finishCaptureStep();
+  });
+
+  it("keeps both White Stones when the learner chooses another Point, says why, and doesn't offer Challenge a friend yet", async () => {
+    await point(1, 1, "empty").click();
+
+    await expectText("That Point isn't their last Liberty. Try again.");
+    await expect.poll(() => whiteStones().elements().length).toBe(2);
+    await expect.element(button("Challenge a friend")).not.toBeInTheDocument();
   });
 
   it("removes both connected White Stones when the learner takes their last shared Liberty, and ends with Challenge a friend", async () => {
