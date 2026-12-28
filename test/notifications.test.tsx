@@ -1,10 +1,11 @@
 import "../src/styles.css";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { FakePush } from "./support/fake-push.ts";
 import { FakeServices, problem } from "./support/fake-services.ts";
 import { openPage, player, VISITOR } from "./support/open-page.tsx";
 import { useComputerScreen, usePhoneScreen } from "./support/screens.ts";
+import { skipWaits, stopSkippingWaits } from "./support/waits.ts";
 
 const playerId = crypto.randomUUID();
 const turnOnNotifications = "PUT /notification-subscription";
@@ -34,6 +35,20 @@ async function expectText(text: string): Promise<void> {
 async function expectNoInvitation(): Promise<void> {
   await expectText("You have no Games in progress.");
   await expect.element(turnOnButton()).not.toBeInTheDocument();
+}
+
+async function signOut(app: Awaited<ReturnType<typeof openPage>>) {
+  app.signOut.mockClear();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect.poll(() => app.signOut).toHaveBeenCalled();
+  await app.become(VISITOR);
+}
+
+/** With waits skipped, another try would follow within a few redraws. */
+async function letAnotherTryHappen(): Promise<void> {
+  for (let redraw = 0; redraw < 20; redraw += 1) {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
 }
 
 beforeEach(async () => {
@@ -155,7 +170,59 @@ test("Your Games saves the browser's address again when Notifications are on", a
     .toMatchObject([{ body: { endpoint } }]);
 });
 
+test("Your Games doesn't keep trying when Gameplay refuses to save the browser's address again", async () => {
+  onTestFinished(stopSkippingWaits);
+  push.turnOn();
+  services.answer(turnOnNotifications, problem(401, "unauthenticated"));
+  skipWaits();
+
+  await openPage("/games", playerId);
+  await expect
+    .poll(() => services.received(turnOnNotifications).length)
+    .toBeGreaterThan(0);
+  await letAnotherTryHappen();
+
+  expect(services.received(turnOnNotifications)).toHaveLength(1);
+});
+
 describe("the switch on Profile", () => {
+  test("can't be used until the browser has said whether Notifications are on", async () => {
+    const letBrowserAnswer = push.holdAnswer();
+    await openPage("/profile", playerId);
+    await expect.element(notificationSwitch()).toBeDisabled();
+
+    letBrowserAnswer();
+
+    await expect.element(notificationSwitch()).toBeEnabled();
+  });
+
+  test("can't be used again while it turns Notifications on", async () => {
+    const letGameplayAnswer = services.hold(turnOnNotifications);
+    await openPage("/profile", playerId);
+    await expect.element(notificationSwitch()).toBeEnabled();
+
+    await flipSwitch();
+    await expect.element(notificationSwitch()).toBeDisabled();
+    letGameplayAnswer();
+
+    await expect.element(notificationSwitch()).toBeEnabled();
+    await expect.element(notificationSwitch()).toBeChecked();
+  });
+
+  test("can't be used again while it turns Notifications off", async () => {
+    push.turnOn();
+    const letGameplayAnswer = services.hold(turnOffNotifications);
+    await openPage("/profile", playerId);
+    await expect.element(notificationSwitch()).toBeChecked();
+
+    await flipSwitch();
+    await expect.element(notificationSwitch()).toBeDisabled();
+    letGameplayAnswer();
+
+    await expect.element(notificationSwitch()).toBeEnabled();
+    await expect.element(notificationSwitch()).not.toBeChecked();
+  });
+
   test("turns Notifications on", async () => {
     await openPage("/profile", playerId);
     await expect.element(notificationSwitch()).not.toBeChecked();
@@ -276,6 +343,22 @@ describe("signing back in, after signing out with Notifications on", () => {
     expect(push.requestPermission).not.toHaveBeenCalled();
   });
 
+  test("turns them back on only once, not again at the Player's next visit", async () => {
+    const app = await signOutWithNotificationsOn();
+    await app.become(player(playerId));
+    await expect
+      .poll(() => services.received(turnOnNotifications))
+      .toHaveLength(1);
+    await expect.poll(() => push.subscription).not.toBeNull();
+
+    await app.become(VISITOR);
+    await app.become(player(playerId));
+    await page.getByRole("link", { name: "Profile" }).click();
+    await expect.element(notificationSwitch()).toBeChecked();
+
+    expect(services.received(turnOnNotifications)).toHaveLength(1);
+  });
+
   test("shows the switch on Profile as on", async () => {
     const app = await signOutWithNotificationsOn();
 
@@ -295,6 +378,30 @@ describe("signing back in, after signing out with Notifications on", () => {
     await expectNoInvitation();
     letGameplayAnswer();
     await expectNoInvitation();
+  });
+
+  test("never shows the invitation on Your Games while the browser is still turning them back on", async () => {
+    const app = await signOutWithNotificationsOn();
+    const letBrowserTurnOn = push.holdSubscribing();
+
+    await app.become(player(playerId));
+    await page.getByRole("link", { name: "Your Games" }).click();
+
+    await expectNoInvitation();
+    letBrowserTurnOn();
+    await expect.poll(() => push.subscription).not.toBeNull();
+    await expectNoInvitation();
+  });
+
+  test("leaves Notifications off when Gameplay refuses, and the switch on Profile can still be used", async () => {
+    const app = await signOutWithNotificationsOn();
+    services.answer(turnOnNotifications, problem(401, "unauthenticated"));
+
+    await app.become(player(playerId));
+    await page.getByRole("link", { name: "Profile" }).click();
+
+    await expect.element(notificationSwitch()).toBeEnabled();
+    await expect.element(notificationSwitch()).not.toBeChecked();
   });
 
   test("leaves Notifications off for a different Player", async () => {
@@ -339,6 +446,29 @@ describe("signing back in, after signing out with Notifications on", () => {
 
     await expect.poll(() => push.subscription).not.toBeNull();
   });
+});
+
+test("Notifications stay off after a Player switched them off, even if turning them back on had failed earlier", async () => {
+  push.turnOn();
+  services.answer(turnOnNotifications, problem(401, "unauthenticated"));
+  const app = await openPage("/profile", playerId);
+  await signOut(app);
+  await app.become(player(playerId));
+  await page.getByRole("link", { name: "Profile" }).click();
+  await expect.element(notificationSwitch()).toBeEnabled();
+  services.answer(turnOnNotifications, DONE);
+  await flipSwitch();
+  await expect.element(notificationSwitch()).toBeChecked();
+  await flipSwitch();
+  await expect.element(notificationSwitch()).not.toBeChecked();
+
+  await signOut(app);
+  await app.become(player(playerId));
+  await page.getByRole("link", { name: "Profile" }).click();
+
+  await expect.element(notificationSwitch()).toBeEnabled();
+  await expect.element(notificationSwitch()).not.toBeChecked();
+  expect(push.subscription).toBeNull();
 });
 
 test("Notifications that a Player switched off stay off after signing out and back in", async () => {

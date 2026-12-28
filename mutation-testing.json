@@ -282,6 +282,108 @@
       "line": "return code ?? \"unknown\";",
       "mutation": "replace \"unknown\" with \"\"",
       "reason": "Nothing acts on this code, only on the ones a service sends."
+    },
+    {
+      "file": "src/notifications/browser-notifications.ts",
+      "line": "if (!keys) throw new Error(\"The browser gave no keys for its Notifications\");",
+      "mutation": "replace !keys with false",
+      "reason": "Without keys, reading them on the next line fails too."
+    },
+    {
+      "file": "src/notifications/browser-notifications.ts",
+      "line": "if (!subscription) return;",
+      "mutation": "replace !subscription with false",
+      "reason": "With nothing to turn off, it fails without a message, and Notifications stay off."
+    },
+    {
+      "file": "src/notifications/browser-notifications.ts",
+      "line": "localStorage.setItem(pausedKey, \"yes\");",
+      "mutation": "replace \"yes\" with \"\"",
+      "reason": "Only whether a value is there matters."
+    },
+    {
+      "file": "src/notifications/browser-notifications.ts",
+      "line": "if (subscription)",
+      "mutation": "replace subscription with true",
+      "reason": "With no address to save, it fails without a message, and nothing is sent."
+    },
+    {
+      "file": "src/notifications/use-notifications.ts",
+      "line": "const NOTIFICATIONS_KEY = [\"notifications\"];",
+      "mutation": "replace \"notifications\" with \"\"",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/notifications/use-notifications.ts",
+      "line": "const NOTIFICATIONS_KEY = [\"notifications\"];",
+      "mutation": "replace [\"notifications\"] with []",
+      "reason": "It reads other things on the page again too, which shows the same."
+    },
+    {
+      "file": "src/notifications/use-notifications.ts",
+      "line": "queryKey: [\"notifications-resumed\"],",
+      "mutation": "replace \"notifications-resumed\" with \"\"",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/notifications/use-notifications.ts",
+      "line": "queryKey: [\"notifications-resumed\"],",
+      "mutation": "replace [\"notifications-resumed\"] with []",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/notifications/use-notifications.ts",
+      "line": "await notifications?.resumeAfterSignIn();",
+      "mutation": "replace notifications?.resumeAfterSignIn with notifications.resumeAfterSignIn",
+      "reason": "This runs only for a Player, who always has them."
+    },
+    {
+      "file": "src/notifications/use-notifications.ts",
+      "line": "enabled: notifications?.areSupported() ?? false,",
+      "mutation": "replace false with true",
+      "reason": "Without a Player there is nothing to resume."
+    },
+    {
+      "file": "src/notifications/use-notifications.ts",
+      "line": "return true;",
+      "mutation": "replace true with false",
+      "reason": "Nothing reads this value."
+    },
+    {
+      "file": "src/notifications/use-notifications.ts",
+      "line": "networkMode: \"always\",",
+      "mutation": "replace \"always\" with \"\"",
+      "reason": "The site treats every value but \"online\" the same here, so it still works offline."
+    },
+    {
+      "file": "src/notifications/use-notifications.ts",
+      "line": "queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),",
+      "mutation": "replace { queryKey: NOTIFICATIONS_KEY } with {}",
+      "reason": "It reads the rest of the page again too, which shows the same."
+    },
+    {
+      "file": "src/notifications/use-notifications.ts",
+      "line": "queryKey: [\"notifications-saved\"],",
+      "mutation": "replace \"notifications-saved\" with \"\"",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/notifications/use-notifications.ts",
+      "line": "queryKey: [\"notifications-saved\"],",
+      "mutation": "replace [\"notifications-saved\"] with []",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/your-games/notification-invitation.tsx",
+      "line": "const DISMISSED_KEY = \"notification-invitation-dismissed\";",
+      "mutation": "replace \"notification-invitation-dismissed\" with \"\"",
+      "reason": "It is only a name that nothing else on the site uses."
+    },
+    {
+      "file": "src/your-games/notification-invitation.tsx",
+      "line": "localStorage.setItem(DISMISSED_KEY, \"yes\");",
+      "mutation": "replace \"yes\" with \"\"",
+      "reason": "Only whether a value is there matters."
     }
   ]
 }
