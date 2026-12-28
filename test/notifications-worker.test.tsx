@@ -152,7 +152,7 @@ test("choosing a Notification opens its Game", async () => {
   expect(openWindow).toHaveBeenCalledExactlyOnceWith(gamePath);
 });
 
-test("choosing a Notification goes to the tab its Game is already in", async () => {
+test("choosing a Notification goes to the tab its Game is already in, even one opened before Notifications were turned on", async () => {
   addTab("/");
   const tab = addTab(gamePath);
 

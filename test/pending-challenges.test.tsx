@@ -167,7 +167,7 @@ test("canceling the only Pending Challenge leaves none", async () => {
     .toBeVisible();
 });
 
-test("a cancel that fails keeps the Pending Challenge and says to try again", async () => {
+test("only a cancel that fails says to try again, and it keeps the Pending Challenge", async () => {
   setPendingChallenges(pending(olderId, 19, "2026-12-14T09:00:00.000Z"));
   services.answer(
     `DELETE /challenges/${olderId}`,
@@ -175,13 +175,12 @@ test("a cancel that fails keeps the Pending Challenge and says to try again", as
   );
 
   await openPage("/games", playerId);
+  const failureMessage = page.getByText("That didn't work. Try again.");
+  await expect.element(pendingChallenges().first()).toBeVisible();
+  await expect.element(failureMessage).not.toBeInTheDocument();
   await page.getByRole("button", { name: "Cancel Challenge" }).click();
 
-  await expect
-    .element(
-      pendingChallenges().first().getByText("That didn't work. Try again."),
-    )
-    .toBeVisible();
+  await expect.element(failureMessage).toBeVisible();
   await expect.element(pendingChallenges().first()).toBeVisible();
 });
 
