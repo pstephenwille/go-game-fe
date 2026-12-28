@@ -1,7 +1,6 @@
 import { createContext, useContext } from "react";
-import { ServiceProblem } from "./request.ts";
+import { readProblemCode, ServiceProblem } from "./request.ts";
 
-const PROBLEM_MEDIA_TYPE = "application/problem+json";
 const BROWSER_ID_KEY = "help-browser-id";
 
 /** A question and Help's answer to it, with the signature Help needs to trust it as an earlier answer. */
@@ -13,13 +12,6 @@ export interface Exchange {
 
 export interface Help {
   ask(question: string, earlierAnswers: Exchange[]): Promise<Exchange>;
-}
-
-async function problemCode(response: Response): Promise<string | undefined> {
-  const mediaType = response.headers.get("content-type")?.split(";")[0] ?? "";
-  if (mediaType !== PROBLEM_MEDIA_TYPE) return undefined;
-  const { code }: { code?: string } = await response.json();
-  return code;
 }
 
 /** A random id this browser keeps, so Help counts its questions apart from others at the same address. */
@@ -52,9 +44,7 @@ export function createHelp(apiUrl: string): Help {
           await response.json();
         return { question, answer, signature };
       }
-      const code = await problemCode(response);
-      if (code) throw new ServiceProblem(code);
-      throw new Error(`Help answered ${response.status}`);
+      throw new ServiceProblem(await readProblemCode(response));
     },
   };
 }
