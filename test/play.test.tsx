@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { point, shadeAt, touch } from "./support/board.ts";
+import {
+  directionsOfLines,
+  point,
+  shadeAt,
+  shadeOfMarkAt,
+  touch,
+} from "./support/board.ts";
 import { FakeServices, problem } from "./support/fake-services.ts";
 import { openPage } from "./support/open-page.tsx";
 import { usePhoneScreen } from "./support/screens.ts";
@@ -263,6 +269,25 @@ afterEach(() => {
 /** Longer than the first two waits before reconnecting, 500 and 1000 milliseconds. */
 const LONGER_THAN_TWO_RETRIES_MILLISECONDS = 1_700;
 
+/** Longer than any request that would follow at once takes to be sent. */
+const MOMENT_MILLISECONDS = 150;
+
+function waitFor(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+/** White has three Strings: two in the last column, and two in the last row. */
+const threeWhiteStrings = [
+  placement(1, 1, 2),
+  placement(2, 9, 9),
+  placement(3, 2, 1),
+  placement(4, 9, 5),
+  placement(5, 1, 3),
+  placement(6, 5, 9),
+  pass(7),
+  pass(8),
+];
+
 const cornerCapture = [
   placement(1, 2, 1),
   placement(2, 1, 1),
@@ -385,6 +410,50 @@ describe("In a real Game", () => {
     expect(await shadeAt(point(5, 5, "black stone"))).toBe("black");
     expect(await shadeAt(point(6, 5, "white stone"))).toBe("white");
     expect(await shadeAt(point(4, 5, "empty"))).toBe("wood");
+  });
+
+  test("the lines of the Board stop at its edges, and join every Point inside it to its neighbors", async () => {
+    setGame();
+    await openAsBlack();
+    await expectText(YOUR_TURN);
+
+    expect(directionsOfLines(point(1, 1, "empty"))).toEqual({
+      left: false,
+      up: false,
+      right: true,
+      down: true,
+    });
+    expect(directionsOfLines(point(9, 9, "empty"))).toEqual({
+      left: true,
+      up: true,
+      right: false,
+      down: false,
+    });
+    expect(directionsOfLines(point(4, 6, "empty"))).toEqual({
+      left: true,
+      up: true,
+      right: true,
+      down: true,
+    });
+  });
+
+  test("the Board is a square, with its columns side by side", async () => {
+    setGame();
+    await openAsBlack();
+    await expectText(YOUR_TURN);
+
+    const positionOf = (column: number, row: number) =>
+      point(column, row, "empty").element().getBoundingClientRect();
+    const topLeft = positionOf(1, 1);
+    const topRight = positionOf(9, 1);
+    const bottomLeft = positionOf(1, 9);
+
+    expect(topRight.top).toBeCloseTo(topLeft.top, 0);
+    expect(bottomLeft.left).toBeCloseTo(topLeft.left, 0);
+    expect(topRight.left - topLeft.left).toBeCloseTo(
+      bottomLeft.top - topLeft.top,
+      0,
+    );
   });
 
   test("a Game that has only just started appears once it exists", async () => {
@@ -512,6 +581,18 @@ describe("In a real Game", () => {
     expect(searchParams.get("token")).toBe("identity-token");
   });
 
+  test("an announced Stone appears without reading the whole Game again", async () => {
+    setGame();
+    await openAsWhite();
+    await expectText(OPPONENTS_TURN);
+
+    announce(first);
+
+    await expect.element(point(5, 5, "black stone")).toBeVisible();
+    await waitFor(MOMENT_MILLISECONDS);
+    expect(services.received(readGame)).toHaveLength(1);
+  });
+
   test("a Stone announced twice appears once", async () => {
     setGame();
     await openAsWhite();
@@ -600,6 +681,72 @@ describe("In a real Game", () => {
     await expect.element(point(5, 5, "black stone")).toBeVisible();
   });
 
+  test("every Stone placed while the page opens appears", async () => {
+    setGame();
+    const reply = services.hold(readGame);
+    await openAsWhite();
+    await expect.poll(() => services.received(readGame)).toHaveLength(1);
+
+    announce(first);
+    announce(second);
+    reply();
+
+    await expect.element(point(6, 5, "white stone")).toBeVisible();
+    await expect.element(point(5, 5, "black stone")).toBeVisible();
+  });
+
+  describe("When a Game can't be read, such as during an outage", () => {
+    test("it appears once it can be read again", async () => {
+      services.breakRequest(readGame);
+      await openAsBlack();
+      await expect
+        .poll(() => services.received(readGame).length)
+        .toBeGreaterThan(0);
+
+      setGame();
+
+      await expect
+        .element(page.getByText(YOUR_TURN), { timeout: 3_000 })
+        .toBeVisible();
+    });
+
+    test("the page keeps trying after 30 seconds, and doesn't say that there is no such Game", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      services.breakRequest(readGame);
+      await openAsBlack();
+      await expect
+        .poll(() => services.received(readGame).length)
+        .toBeGreaterThan(0);
+
+      vi.setSystemTime(Date.now() + 31_000);
+      const readsSoFar = services.received(readGame).length;
+      await expect
+        .poll(() => services.received(readGame).length, { timeout: 3_000 })
+        .toBeGreaterThan(readsSoFar);
+      await waitFor(MOMENT_MILLISECONDS);
+
+      await expect
+        .element(page.getByText("There is no such Game."))
+        .not.toBeInTheDocument();
+      setGame();
+      await expect
+        .element(page.getByText(YOUR_TURN), { timeout: 3_000 })
+        .toBeVisible();
+    }, 10_000);
+  });
+
+  test("the page waits longer before each new try to connect", async () => {
+    setGame();
+    services.acceptsConnections = false;
+    await openAsBlack();
+    await expect.poll(() => services.connections.length).toBeGreaterThan(0);
+
+    await waitFor(LONGER_THAN_TWO_RETRIES_MILLISECONDS);
+
+    expect(services.connections.length).toBeGreaterThan(1);
+    expect(services.connections.length).toBeLessThanOrEqual(3);
+  });
+
   test("an outdated Game Record removes no Stones", async () => {
     setGame(first);
     await openAsWhite();
@@ -637,6 +784,37 @@ describe("In a real Game", () => {
     );
 
     expect(services.connections).toHaveLength(connectionCount);
+  });
+
+  test("leaving a Game while the page is reconnecting stops it from trying", async () => {
+    setGame();
+    await openAsBlack();
+    await expectText(YOUR_TURN);
+    services.acceptsConnections = false;
+    services.dropConnections();
+    await expectText(RECONNECTING);
+
+    await page.getByRole("link", { name: "Go" }).click();
+    await expect.element(page.getByText(RECONNECTING)).not.toBeInTheDocument();
+    const connectionCount = services.connections.length;
+    await waitFor(LONGER_THAN_TWO_RETRIES_MILLISECONDS);
+
+    expect(services.connections).toHaveLength(connectionCount);
+  });
+
+  test("leaving a Game before it has connected closes the connection once it opens", async () => {
+    setGame();
+    const answerConnections = services.holdConnections();
+    await openAsBlack();
+    await expect.poll(() => services.connections).toHaveLength(1);
+    const onClose = vi.fn();
+    services.connections[0].addEventListener("close", onClose);
+    await page.getByRole("link", { name: "Go" }).click();
+    await expect.element(page.getByText("Loading…")).not.toBeInTheDocument();
+
+    answerConnections();
+
+    await expect.poll(() => onClose.mock.calls.length).toBeGreaterThan(0);
   });
 
   test("only the last Stone placed is marked", async () => {
@@ -736,6 +914,57 @@ describe("In a real Game", () => {
       .toHaveStyle({ opacity: PREVIEW_OPACITY });
     await expect.element(previewAt(2, 2)).toHaveStyle({ opacity: "0" });
     expect(services.received(placeStone)).toEqual([]);
+  });
+
+  test("a preview is gone when the Player's next Turn comes, so one touch can't place a Stone", async () => {
+    setGame();
+    services.answer(passes, { status: 201, body: pass(1) });
+    await openAsBlack();
+    await expectText(YOUR_TURN);
+    touch(point(2, 2, "empty"));
+    await expectText(TAP_AGAIN);
+
+    await passButton().click();
+    await expectText("You passed. It's your friend's turn.");
+    announce(second);
+    await expectText(YOUR_TURN);
+
+    await expect.element(page.getByText(TAP_AGAIN)).not.toBeInTheDocument();
+    await expect.element(previewAt(2, 2)).toHaveStyle({ opacity: "0" });
+    touch(point(2, 2, "empty"));
+    await expectText(TAP_AGAIN);
+    expect(services.received(placeStone)).toEqual([]);
+  });
+
+  test("a preview is gone while the Player's Pass is being sent", async () => {
+    setGame();
+    services.answer(passes, { status: 201, body: pass(1) });
+    const reply = services.hold(passes);
+    await openAsBlack();
+    await expectText(YOUR_TURN);
+    touch(point(2, 2, "empty"));
+    await expectText(TAP_AGAIN);
+
+    await passButton().click();
+
+    await expect.element(page.getByText(TAP_AGAIN)).not.toBeInTheDocument();
+    reply();
+    await expectText("You passed. It's your friend's turn.");
+  });
+
+  test("a preview is gone once the Placement is refused, with the reason", async () => {
+    setGame(placement(1, 2, 1), placement(2, 9, 9), placement(3, 1, 2));
+    await openAsWhite();
+    await expectText(YOUR_TURN);
+
+    touch(point(1, 1, "empty"));
+    await expectText(TAP_AGAIN);
+    touch(point(1, 1, "empty"));
+
+    await expectText(
+      "That Placement would leave your Stones with no Liberties.",
+    );
+    await expect.element(page.getByText(TAP_AGAIN)).not.toBeInTheDocument();
   });
 
   test("touching a Point on the Opponent's turn previews nothing", async () => {
@@ -1096,6 +1325,22 @@ describe("In a real Game", () => {
     expect(mark.elements()).toHaveLength(2);
   });
 
+  test("each mark on a surrounded Point has the Color that the Point counts toward", async () => {
+    setGame(...endedGame);
+
+    await openAsBlack();
+
+    const blackPoint = page.getByRole("button", {
+      name: "Column 1, row 1, empty, counts toward Black",
+    });
+    const whitePoint = page.getByRole("button", {
+      name: "Column 9, row 9, empty, counts toward White",
+    });
+    await expect.element(blackPoint).toBeVisible();
+    expect(await shadeOfMarkAt(blackPoint)).toBe("black");
+    expect(await shadeOfMarkAt(whitePoint)).toBe("white");
+  });
+
   test("no Point is marked once a Player has resigned", async () => {
     setGame(...passedGame.slice(0, 4), resignation(5));
 
@@ -1218,6 +1463,22 @@ describe("In a real Game", () => {
 
     await expect.element(point(9, 8, "white stone")).toBeVisible();
     expect(markedDead().elements()).toHaveLength(0);
+  });
+
+  test("Black can mark several Strings, and unmarking one leaves the others marked", async () => {
+    setGame(...threeWhiteStrings);
+    await openAsBlack();
+
+    await point(9, 9, "white stone").click();
+    await point(9, 5, "white stone").click();
+    await point(5, 9, "white stone").click();
+    await expect.element(markedPoint(5, 9)).toBeVisible();
+    expect(markedDead().elements()).toHaveLength(3);
+    await markedPoint(9, 5).click();
+
+    await expect.element(point(9, 5, "white stone")).toBeVisible();
+    await expect.element(markedPoint(9, 9)).toBeVisible();
+    await expect.element(markedPoint(5, 9)).toBeVisible();
   });
 
   test("Black cannot choose a Black Stone as a Candidate, and is told why", async () => {
@@ -1422,6 +1683,41 @@ describe("In a real Game", () => {
       ...whiteGroupProposed,
       acceptanceMarking(8, [1, 2]),
     ];
+
+    test("a cross that stands out is drawn on each marked Stone, and on no other", async () => {
+      setGame(...whiteMarkedBlack);
+
+      await openAsBlack();
+
+      await expect.element(markedStone(1, 2, "black")).toBeVisible();
+      expect(page.getByTestId("dead-mark").elements()).toHaveLength(3);
+      expect(await shadeOfMarkAt(markedStone(1, 2, "black"))).toBe("white");
+      expect(await shadeOfMarkAt(markedStone(9, 9, "white"))).toBe("black");
+      expect(await shadeOfMarkAt(point(2, 1, "black stone"))).toBe("black");
+    });
+
+    test("once Black accepts, only the removed Stones stay on the Board, faded", async () => {
+      setGame(...whiteMarkedBlack, acceptance(9, "black"));
+
+      await openAsBlack();
+
+      await expectText("3 Dead Stones were removed.");
+      const removed = page.getByTestId("removed-dead-stone");
+      expect(removed.elements()).toHaveLength(3);
+      for (const name of [
+        /^Column 1, row 2, dead black stone/,
+        /^Column 9, row 8, dead white stone/,
+        /^Column 9, row 9, dead white stone/,
+      ]) {
+        await expect
+          .element(
+            page
+              .getByRole("button", { name })
+              .getByTestId("removed-dead-stone"),
+          )
+          .toHaveStyle({ opacity: "0.4" });
+      }
+    });
 
     describe("Black's answer to White's marked Stones", () => {
       test("is asked for, with both Players' marked Stones shown", async () => {

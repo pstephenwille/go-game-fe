@@ -1,3 +1,101 @@
 {
-  "testsRunInBrowser": true
+  "testsRunInBrowser": true,
+  "exceptions": [
+    {
+      "file": "src/game/game-follower.ts",
+      "line": "private view: GameView = { isReconnecting: false };",
+      "mutation": "replace { isReconnecting: false } with {}",
+      "reason": "The page shows nothing of a Game until it has been read, and that sets whether it is reconnecting."
+    },
+    {
+      "file": "src/game/game-follower.ts",
+      "line": "private view: GameView = { isReconnecting: false };",
+      "mutation": "replace false with true",
+      "reason": "The page shows nothing of a Game until it has been read, and that sets whether it is reconnecting."
+    },
+    {
+      "file": "src/game/game-follower.ts",
+      "line": "if (this.isStopped || this.view.refusal) return;",
+      "mutation": "replace this.isStopped || this.view.refusal with false",
+      "reason": "The loop checks both again before it does anything else, and a stopped or refused Game shows no change until then."
+    },
+    {
+      "file": "src/game/game-follower.ts",
+      "line": "if (this.isStopped || this.view.refusal) return;",
+      "mutation": "replace this.isStopped || this.view.refusal with this.isStopped && this.view.refusal",
+      "reason": "The loop checks both again before it does anything else, and a stopped or refused Game shows no change until then."
+    },
+    {
+      "file": "src/game/game-follower.ts",
+      "line": "this.show({ isReconnecting: this.view.game !== undefined });",
+      "mutation": "replace this.view.game !== undefined with true",
+      "reason": "Without a Game, the page says that it is loading either way."
+    },
+    {
+      "file": "src/game/game-follower.ts",
+      "line": "move.moveNumber > (this.view.game?.moves.length ?? 0);",
+      "mutation": "replace this.view.game?.moves with this.view.game.moves",
+      "reason": "This runs only once there is a Game."
+    },
+    {
+      "file": "src/game/game-follower.ts",
+      "line": "current !== undefined && candidate.moves.length < current.moves.length;",
+      "mutation": "replace candidate.moves.length < current.moves.length with candidate.moves.length <= current.moves.length",
+      "reason": "Moves are only ever added to a Game, so two records of the same length hold the same Moves."
+    },
+    {
+      "file": "src/game/board.tsx",
+      "line": "markedDead = [],",
+      "mutation": "replace [] with [\"Stryker was here\"]",
+      "reason": "The text is no Point, so it marks nothing."
+    },
+    {
+      "file": "src/game/board.tsx",
+      "line": "const previewedPoint = isPreviewCurrent ? preview?.point : undefined;",
+      "mutation": "replace preview?.point with preview.point",
+      "reason": "A preview is current only when there is one."
+    },
+    {
+      "file": "src/game/board.tsx",
+      "line": "points?.some((listed) => isSamePoint(listed, point)) ?? false;",
+      "mutation": "replace points?.some with points.some",
+      "reason": "The Board always has a list here, even when it is empty."
+    },
+    {
+      "file": "src/game/board.tsx",
+      "line": "points?.some((listed) => isSamePoint(listed, point)) ?? false;",
+      "mutation": "replace false with true",
+      "reason": "The Board always has a list here, even when it is empty."
+    },
+    {
+      "file": "src/game/board.tsx",
+      "line": "key={`${point.column}-${point.row}`}",
+      "mutation": "replace `${point.column}-${point.row}` with ``",
+      "reason": "The Points of a Board never change their number or order, so React matches them up without a key."
+    },
+    {
+      "file": "src/game/board.tsx",
+      "line": "const isStarPoint = STAR_POINTS_BY_BOARD_SIZE[boardSize]?.some((starPoint) =>",
+      "mutation": "replace STAR_POINTS_BY_BOARD_SIZE[boardSize]?.some with STAR_POINTS_BY_BOARD_SIZE[boardSize].some",
+      "reason": "A Board Size is always 9, 13 or 19, and each has Star Points."
+    },
+    {
+      "file": "src/game/use-dead-stone-choice.ts",
+      "line": "\"candidates\" in move ? (move.candidates ?? []) : [],",
+      "mutation": "replace [] with [\"Stryker was here\"]",
+      "reason": "A Move that has the field always has a list in it."
+    },
+    {
+      "file": "src/game/use-dead-stone-choice.ts",
+      "line": "if (candidates.length === 0 || engine.dueMove(game) !== \"answer\") return [];",
+      "mutation": "replace candidates.length === 0 with false",
+      "reason": "Without candidates the result is empty anyway. This only saves asking the engine."
+    },
+    {
+      "file": "src/game/use-dead-stone-choice.ts",
+      "line": "if (candidates.length === 0 || engine.dueMove(game) !== \"answer\") return [];",
+      "mutation": "replace [] with [\"Stryker was here\"]",
+      "reason": "The text is no Point, so the Board marks nothing."
+    }
+  ]
 }

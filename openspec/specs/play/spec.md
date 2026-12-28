@@ -78,6 +78,30 @@ The opponent's Stones SHALL appear without reloading the page, each exactly once
 - **WHEN** the connection drops and the opponent places a Stone before it is back
 - **THEN** the Player is told that the page is reconnecting, and the Stone appears once it has
 
+#### Scenario: Still not connected
+
+- **WHEN** the page tries to connect again and fails
+- **THEN** it waits half a second before the next try, then twice as long each time, up to 10 seconds
+
+#### Scenario: Outage
+
+- **WHEN** the Game can't be read for a reason other than that it doesn't exist or isn't the Player's
+- **THEN** the page keeps trying, and never says that there is no such Game
+
+### Requirement: Show dead Stones
+
+The Board SHALL show which Stones are marked dead, and which were removed as dead.
+
+#### Scenario: Marked dead
+
+- **WHEN** a Stone is chosen or proposed as dead
+- **THEN** it stays on the Board with a cross on it, in a Color that stands out
+
+#### Scenario: Removed
+
+- **WHEN** an Acceptance ends the Game
+- **THEN** each Dead Stone stays visible on its Point, faded, in its own Color
+
 ### Requirement: Confirm a Placement made by touch
 
 Touching an empty Point on the Player's turn SHALL preview their Stone there. Touching the same Point again SHALL place it.

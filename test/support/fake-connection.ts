@@ -2,10 +2,12 @@ export class FakeConnection extends EventTarget {
   readonly url: URL;
   private isOpen = false;
 
-  constructor(url: string, isAccepted: boolean) {
+  constructor(url: string, isAccepted: boolean, answered = Promise.resolve()) {
     super();
     this.url = new URL(url);
-    setTimeout(() => (isAccepted ? this.open() : this.close()));
+    void answered.then(() =>
+      setTimeout(() => (isAccepted ? this.open() : this.close())),
+    );
   }
 
   receive(event: object): void {
