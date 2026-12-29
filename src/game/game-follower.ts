@@ -17,7 +17,7 @@ export interface GameView {
   game?: GameRecord;
   refusal?: Refusal;
   isReconnecting: boolean;
-  isLateToStart: boolean;
+  isLateToStart?: boolean;
 }
 
 function retryDelay(failureCount: number): number {
@@ -39,7 +39,7 @@ export class GameFollower {
   private readonly onChange: (view: GameView) => void;
   private readonly startedAt = Date.now();
   private readonly latestMoves = new Map<number, Move>();
-  private view: GameView = { isReconnecting: false, isLateToStart: false };
+  private view: GameView = { isReconnecting: false };
   private connection?: Connection;
   private isStopped = false;
 

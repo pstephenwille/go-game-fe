@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useServices } from "../services/services.ts";
 import { GameFollower, type GameView } from "./game-follower.ts";
 
-const LOADING: GameView = { isReconnecting: false, isLateToStart: false };
+const LOADING: GameView = { isReconnecting: false };
 
 export function useGame(gameId: string) {
   const { gameplay, players } = useServices();

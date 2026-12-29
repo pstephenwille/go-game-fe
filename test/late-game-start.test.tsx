@@ -123,6 +123,7 @@ describe("After a Challenge is accepted, while its Game hasn't been created yet"
   }, 15_000);
 
   test("if the site can't find out whether the Game was started, the page keeps trying, and doesn't say that there is no such Game", async () => {
+    const logWarning = vi.spyOn(console, "warn").mockReturnValue();
     services.breakRequest(readGameStart);
     await openGamePage();
     waitOver30Seconds();
@@ -133,6 +134,9 @@ describe("After a Challenge is accepted, while its Game hasn't been created yet"
     await triesAgain();
 
     await expectMessage(LOADING);
+    expect(logWarning).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringContaining("/start") }),
+    );
     createGame();
     await expectMessage(YOUR_TURN);
   }, 20_000);
