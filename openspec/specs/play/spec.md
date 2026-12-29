@@ -25,6 +25,16 @@ A Game's page SHALL show its Board, every Stone on it, the Player's own Color an
 - **WHEN** a Player opens a Game that has only just started and does not exist yet
 - **THEN** it appears once it does
 
+#### Scenario: Game late to start
+
+- **WHEN** 30 seconds have passed and a Game that was started still doesn't exist
+- **THEN** its Players are told that it is taking longer than usual, and it opens by itself once it exists
+
+#### Scenario: Failed Start
+
+- **WHEN** the Game still doesn't exist 20 hours after its Challenge was accepted
+- **THEN** its Players are told that it was called off, and to create a new Challenge
+
 #### Scenario: Not their Game
 
 - **WHEN** anyone else opens the Game, or no such Game exists

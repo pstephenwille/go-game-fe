@@ -474,6 +474,7 @@ describe("In a real Game", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     services.acceptsConnections = false;
     services.answer(readGame, problem(404, "game-not-found"));
+    services.answer(`${readGame}/start`, problem(404, "game-not-found"));
     await openAsBlack();
 
     vi.setSystemTime(Date.now() + 31_000);

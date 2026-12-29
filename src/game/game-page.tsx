@@ -35,20 +35,27 @@ const WHITES_ANSWER =
 const BLACKS_ANSWER =
   "If you accept, every marked Stone is removed and the Game is scored. If you dispute, none are removed and you play next, and once you both pass again every Stone left on the Board counts.";
 
+const LATE_TO_START =
+  "This Game is taking longer than usual to start. It will open here when it's ready, or you can come back later.";
+
 const REFUSALS: Record<Refusal, string> = {
   "not-your-game": "You don't play in this Game.",
   "game-not-found": "There is no such Game.",
+  "failed-start":
+    "This Game couldn't be started, so it was called off. Please create a new Challenge.",
 };
 
 export function GamePage() {
   const { gameId } = useParams({ from: "/players-only/games/$gameId" });
-  const { game, refusal, isReconnecting, follower } = useGame(gameId);
+  const { game, refusal, isReconnecting, isLateToStart, follower } =
+    useGame(gameId);
   const { engine, isEngineMissing } = useEngine();
 
   if (refusal) return <Message>{REFUSALS[refusal]}</Message>;
   if (isEngineMissing) {
     return <Message>The Game didn't load. Reload the page.</Message>;
   }
+  if (!game && isLateToStart) return <Message>{LATE_TO_START}</Message>;
   if (!game || !engine) return <Message>Loading…</Message>;
   return (
     <PlayGame
