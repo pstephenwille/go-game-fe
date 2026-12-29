@@ -29,6 +29,12 @@ export interface AcceptedChallenge {
 
 export type Challenge = PendingChallenge | AcceptedChallenge;
 
+export interface GameStart {
+  gameId: string;
+  startedAt: string;
+  canStillStart: boolean;
+}
+
 export interface Player {
   playerId: string;
   playerName?: string;
@@ -40,6 +46,7 @@ export interface Players {
   listPendingChallenges(): Promise<PendingChallenge[]>;
   cancelChallenge(challengeId: string): Promise<void>;
   acceptChallenge(challengeId: string): Promise<AcceptedChallenge>;
+  readGameStart(gameId: string): Promise<GameStart>;
   readLatestRematch(endedGameId: string): Promise<LatestRematch>;
   listPendingRematches(): Promise<PendingRematch[]>;
   offerRematch(endedGameId: string): Promise<Rematch>;
@@ -70,6 +77,8 @@ export function createPlayers(send: SendRequest): Players {
         "POST",
         `/challenges/${challengeId}/acceptance`,
       ) as Promise<AcceptedChallenge>,
+    readGameStart: (gameId) =>
+      send("GET", `/games/${gameId}/start`) as Promise<GameStart>,
     readLatestRematch: (endedGameId) =>
       send("GET", `/games/${endedGameId}/rematch`) as Promise<LatestRematch>,
     listPendingRematches: async () => {

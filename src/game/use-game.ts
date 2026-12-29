@@ -5,11 +5,11 @@ import { GameFollower, type GameView } from "./game-follower.ts";
 const LOADING: GameView = { isReconnecting: false };
 
 export function useGame(gameId: string) {
-  const { gameplay } = useServices();
+  const { gameplay, players } = useServices();
   const [view, setView] = useState(LOADING);
   const follower = useMemo(
-    () => new GameFollower(gameplay, gameId, setView),
-    [gameplay, gameId],
+    () => new GameFollower(gameplay, players, gameId, setView),
+    [gameplay, players, gameId],
   );
 
   useEffect(() => {

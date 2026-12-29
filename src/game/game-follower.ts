@@ -4,18 +4,20 @@ import type {
   GameRecord,
   Move,
 } from "../services/gameplay.ts";
+import type { Players } from "../services/players.ts";
 import { isProblem } from "../services/request.ts";
 
 const NEW_GAME_PATIENCE_MILLISECONDS = 30_000;
 const FIRST_RETRY_MILLISECONDS = 500;
 const LONGEST_RETRY_MILLISECONDS = 10_000;
 
-export type Refusal = "not-your-game" | "game-not-found";
+export type Refusal = "not-your-game" | "game-not-found" | "failed-start";
 
 export interface GameView {
   game?: GameRecord;
   refusal?: Refusal;
   isReconnecting: boolean;
+  isLateToStart?: boolean;
 }
 
 function retryDelay(failureCount: number): number {
@@ -32,6 +34,7 @@ function wait(milliseconds: number): Promise<void> {
 /** Keeps one Game up to date until it is stopped. */
 export class GameFollower {
   private readonly gameplay: Gameplay;
+  private readonly players: Players;
   private readonly gameId: string;
   private readonly onChange: (view: GameView) => void;
   private readonly startedAt = Date.now();
@@ -42,10 +45,12 @@ export class GameFollower {
 
   constructor(
     gameplay: Gameplay,
+    players: Players,
     gameId: string,
     onChange: (view: GameView) => void,
   ) {
     this.gameplay = gameplay;
+    this.players = players;
     this.gameId = gameId;
     this.onChange = onChange;
   }
@@ -84,7 +89,7 @@ export class GameFollower {
       this.showLongest(await this.gameplay.readGame(this.gameId));
       return true;
     } catch (error) {
-      this.explain(error);
+      await this.explain(error);
       return false;
     }
   }
@@ -121,15 +126,42 @@ export class GameFollower {
     this.show({ game: { ...candidate, moves } });
   }
 
-  private explain(error: unknown): void {
+  private async explain(error: unknown): Promise<void> {
     if (isProblem(error, "not-your-game")) {
       this.show({ refusal: "not-your-game" });
     } else if (isProblem(error, "game-not-found")) {
-      const isTooLate =
+      const isLate =
         Date.now() - this.startedAt > NEW_GAME_PATIENCE_MILLISECONDS;
-      if (isTooLate) this.show({ refusal: "game-not-found" });
+      if (isLate) await this.explainLateGame();
     } else {
       console.warn(error);
+    }
+  }
+
+  /** Gameplay can't tell a Game it hasn't created yet from one that never was, but Players knows which were started. */
+  private async explainLateGame(): Promise<void> {
+    try {
+      const { canStillStart } = await this.players.readGameStart(this.gameId);
+      if (canStillStart) this.show({ isLateToStart: true });
+      else await this.callOffUnlessCreated();
+    } catch (error) {
+      if (isProblem(error, "game-not-found")) {
+        this.show({ refusal: "game-not-found" });
+      } else if (isProblem(error, "not-your-game")) {
+        this.show({ refusal: "not-your-game" });
+      } else {
+        console.warn(error);
+      }
+    }
+  }
+
+  /** Gameplay creates no Game once Players says it can't start, so only an answer after that is final. */
+  private async callOffUnlessCreated(): Promise<void> {
+    try {
+      this.showLongest(await this.gameplay.readGame(this.gameId));
+    } catch (error) {
+      if (!isProblem(error, "game-not-found")) throw error;
+      this.show({ refusal: "failed-start" });
     }
   }
 
