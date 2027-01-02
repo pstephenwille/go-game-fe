@@ -37,8 +37,8 @@ test("the site title is the GO icon", async () => {
 
   const title = page.getByRole("link", { name: "Go" });
   await expect.element(title).toBeVisible();
-  expect(getComputedStyle(title.element()).backgroundImage).toMatch(
-    /^url\("data:image\/svg\+xml,.*GO/,
+  expect(getComputedStyle(title.element()).backgroundImage).toContain(
+    "go-title-icon",
   );
 });
 
