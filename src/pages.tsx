@@ -126,9 +126,11 @@ function Layout() {
   return (
     <>
       <header className="flex items-center justify-between border-b border-border bg-surface py-2 pr-1 pl-3 sm:px-8">
-        <Link to="/" className="text-2xl font-bold tracking-tight">
-          Go
-        </Link>
+        <Link
+          to="/"
+          aria-label="Go"
+          className="block size-14 bg-[url(/favicon.svg)] bg-cover"
+        />
         <NavMenu signOut={() => void leave()} />
       </header>
       <main className="mx-auto flex max-w-5xl flex-col items-start gap-6 px-3 py-6 sm:px-8 sm:py-10">
