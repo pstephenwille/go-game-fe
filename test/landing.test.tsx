@@ -32,6 +32,16 @@ beforeEach(() => {
   services = new FakeServices();
 });
 
+test("the site title is the GO icon", async () => {
+  await openLandingPage();
+
+  const title = page.getByRole("link", { name: "Go" });
+  await expect.element(title).toBeVisible();
+  expect(getComputedStyle(title.element()).backgroundImage).toMatch(
+    /^url\("data:image\/svg\+xml,.*GO/,
+  );
+});
+
 test("a visitor sees what the site is for, and an empty Board", async () => {
   await openLandingPage();
 
