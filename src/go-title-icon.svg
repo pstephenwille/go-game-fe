@@ -25,7 +25,7 @@
 
   <rect width="64" height="64" rx="14" fill="url(#woodBg)" />
 
-  <g stroke="#1a140e" stroke-width="0.6" clip-path="url(#tile)">
+  <g stroke="#1a140e" stroke-width="0.6" stroke-opacity="0.4" clip-path="url(#tile)">
     <line x1="6" y1="0" x2="6" y2="64" />
     <line x1="12.5" y1="0" x2="12.5" y2="64" />
     <line x1="19" y1="0" x2="19" y2="64" />
