@@ -20,6 +20,7 @@ import { RequireSignIn } from "./accounts/require-sign-in.tsx";
 import { ChallengePage } from "./challenges/challenge-page.tsx";
 import { NewChallengePage } from "./challenges/new-challenge-page.tsx";
 import { GamePage } from "./game/game-page.tsx";
+import goIcon from "./go-icon.svg";
 import { LandingPage } from "./landing/landing-page.tsx";
 import { LessonPage } from "./lesson/lesson-page.tsx";
 import { Message } from "./message.tsx";
@@ -129,7 +130,8 @@ function Layout() {
         <Link
           to="/"
           aria-label="Go"
-          className="block size-14 bg-[url(/favicon.svg)] bg-cover"
+          className="block size-14 bg-cover"
+          style={{ backgroundImage: `url("${goIcon}")` }}
         />
         <NavMenu signOut={() => void leave()} />
       </header>
